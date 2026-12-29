@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v5.1.0)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="in-lobby" data-board-skin="wood" data-cursor-fx="gold">
+  <!-- Dual-Realm Atmospheric Nebulas & Rotating Yin-Yang Bagua (Bát Quái Âm Dương) -->
+  <div class="realm-backdrop" aria-hidden="true">
+    <div class="nebula nebula-east"></div>
+    <div class="nebula nebula-west"></div>
+    <svg class="celestial-mandala bagua-backdrop" viewBox="0 0 600 600" fill="none">
+      <defs>
+        <linearGradient id="gradGold" x1="0" y1="0" x2="600" y2="600">
+          <stop offset="0%" stop-color="#fde68a" />
+          <stop offset="50%" stop-color="#f59e0b" />
+          <stop offset="100%" stop-color="#b45309" />
+        </linearGradient>
+        <linearGradient id="gradDual" x1="0" y1="300" x2="600" y2="300">
+          <stop offset="0%" stop-color="#ef4444" />
+          <stop offset="50%" stop-color="#fde68a" />
+          <stop offset="100%" stop-color="#60a5fa" />
+        </linearGradient>
+        <radialGradient id="yangFill" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.72" />
+          <stop offset="70%" stop-color="#f5b942" stop-opacity="0.45" />
+          <stop offset="100%" stop-color="#b45309" stop-opacity="0.28" />
+        </radialGradient>
+        <radialGradient id="yinFill" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="#1e293b" stop-opacity="0.82" />
+          <stop offset="100%" stop-color="#020617" stop-opacity="0.92" />
+        </radialGradient>
+      </defs>
+
+      <!-- Outer Celestial Rings & Bagua Octagon -->
+      <circle cx="300" cy="300" r="290" stroke="url(#gradGold)" stroke-width="1.4" stroke-dasharray="6 9" opacity="0.55" />
+      <circle cx="300" cy="300" r="274" stroke="url(#gradGold)" stroke-width="2" opacity="0.55" />
+      <polygon points="300,32 490,110 568,300 490,490 300,568 110,490 32,300 110,110" stroke="url(#gradGold)" stroke-width="1.8" opacity="0.48" />
+      <polygon points="300,114 432,168 486,300 432,432 300,486 168,432 114,300 168,168" stroke="url(#gradDual)" stroke-width="1.4" opacity="0.42" />
+      <circle cx="300" cy="300" r="192" stroke="url(#gradGold)" stroke-width="1.5" opacity="0.48" />
+      <circle cx="300" cy="300" r="142" stroke="url(#gradDual)" stroke-width="1.2" stroke-dasharray="10 6" opacity="0.45" />
+
+      <!-- 8 Radial Dividers -->
+      <g stroke="url(#gradGold)" stroke-width="1" opacity="0.28">
+        <line x1="300" y1="32" x2="300" y2="114" />
+        <line x1="490" y1="110" x2="432" y2="168" />
+        <line x1="568" y1="300" x2="486" y2="300" />
+        <line x1="490" y1="490" x2="432" y2="432" />
+        <line x1="300" y1="568" x2="300" y2="486" />
+        <line x1="110" y1="490" x2="168" y2="432" />
+        <line x1="32" y1="300" x2="114" y2="300" />
+        <line x1="110" y1="110" x2="168" y2="168" />
+      </g>
+
+      <!-- 8 Bagua Trigrams (Tiên Thiên Bát Quái) -->
+      <g fill="url(#gradGold)" opacity="0.88">
+        <!-- 0° Càn ☰ (1,1,1) -->
+        <g transform="rotate(0 300 300)">
+          <rect x="262" y="54" width="76" height="8" rx="2" />
+          <rect x="262" y="70" width="76" height="8" rx="2" />
+          <rect x="262" y="86" width="76" height="8" rx="2" />
+        </g>
+        <!-- 45° Tốn ☴ (1,1,0) -->
+        <g transform="rotate(45 300 300)">
+          <rect x="262" y="54" width="76" height="8" rx="2" />
+          <rect x="262" y="70" width="76" height="8" rx="2" />
+          <rect x="262" y="86" width="33" height="8" rx="2" />
+          <rect x="305" y="86" width="33" height="8" rx="2" />
+        </g>
+        <!-- 90° Khảm ☵ (0,1,0) -->
+        <g transform="rotate(90 300 300)">
+          <rect x="262" y="54" width="33" height="8" rx="2" />
+          <rect x="305" y="54" width="33" height="8" rx="2" />
+          <rect x="262" y="70" width="76" height="8" rx="2" />
+          <rect x="262" y="86" width="33" height="8" rx="2" />
+          <rect x="305" y="86" width="33" height="8" rx="2" />
+        </g>
+        <!-- 135° Cấn ☶ (1,0,0) -->
+        <g transform="rotate(135 300 300)">
+          <rect x="262" y="54" width="76" height="8" rx="2" />
+          <rect x="262" y="70" width="33" height="8" rx="2" />
+          <rect x="305" y="70" width="33" height="8" rx="2" />
+          <rect x="262" y="86" width="33" height="8" rx="2" />
+          <rect x="305" y="86" width="33" height="8" rx="2" />
+        </g>
+        <!-- 180° Khôn ☷ (0,0,0) -->
+        <g transform="rotate(180 300 300)">
+          <rect x="262" y="54" width="33" height="8" rx="2" />
+          <rect x="305" y="54" width="33" height="8" rx="2" />
+          <rect x="262" y="70" width="33" height="8" rx="2" />
+          <rect x="305" y="70" width="33" height="8" rx="2" />
+          <rect x="262" y="86" width="33" height="8" rx="2" />
+          <rect x="305" y="86" width="33" height="8" rx="2" />
+        </g>
+        <!-- 225° Chấn ☳ (0,0,1) -->
+        <g transform="rotate(225 300 300)">
+          <rect x="262" y="54" width="33" height="8" rx="2" />
+          <rect x="305" y="54" width="33" height="8" rx="2" />
+          <rect x="262" y="70" width="33" height="8" rx="2" />
+          <rect x="305" y="70" width="33" height="8" rx="2" />
+          <rect x="262" y="86" width="76" height="8" rx="2" />
+        </g>
+        <!-- 270° Ly ☲ (1,0,1) -->
+        <g transform="rotate(270 300 300)">
+          <rect x="262" y="54" width="76" height="8" rx="2" />
+          <rect x="262" y="70" width="33" height="8" rx="2" />
+          <rect x="305" y="70" width="33" height="8" rx="2" />
+          <rect x="262" y="86" width="76" height="8" rx="2" />
+        </g>
+        <!-- 315° Đoài ☱ (0,1,1) -->
+        <g transform="rotate(315 300 300)">
+          <rect x="262" y="54" width="33" height="8" rx="2" />
+          <rect x="305" y="54" width="33" height="8" rx="2" />
+          <rect x="262" y="70" width="76" height="8" rx="2" />
+          <rect x="262" y="86" width="76" height="8" rx="2" />
+        </g>
+      </g>
+
+      <!-- Center Yin-Yang Taijitu (Thái Cực Âm Dương) -->
+      <g class="taiji-core">
+        <circle cx="300" cy="300" r="118" fill="url(#yinFill)" stroke="url(#gradGold)" stroke-width="2.4" />
+        <path d="M 300 182 A 118 118 0 0 1 300 418 A 59 59 0 0 1 300 300 A 59 59 0 0 0 300 182 Z" fill="url(#yangFill)" />
+        <!-- Fish Eyes (Ngư Nhãn) -->
+        <circle cx="300" cy="241" r="16" fill="url(#yangFill)" stroke="#fde68a" stroke-width="1.2" />
+        <circle cx="300" cy="359" r="16" fill="url(#yinFill)" stroke="#f59e0b" stroke-width="1.2" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Ambient Background Embers & Interactive Cursor VFX Canvases -->
+  <canvas id="bg-ambient-canvas" class="bg-ambient-canvas" aria-hidden="true"></canvas>
+  <canvas id="cursor-fx-canvas" class="cursor-fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Custom Magnetic Astral Reticle Ring -->
+  <div id="cursor-reticle" class="cursor-reticle" aria-hidden="true">
+    <div class="reticle-ring"></div>
+    <div class="reticle-core"></div>
+  </div>
+
+  <!-- Crimson Danger Vignette on Check & Hit Flash -->
+  <div id="danger-vignette" class="danger-vignette" aria-hidden="true"></div>
+
+  <!-- Cinematic VS Battle Entrance Overlay ("KHAI TRẬN") -->
+  <div id="battle-intro-overlay" class="battle-intro-overlay hidden" aria-hidden="true">
+    <div class="vs-wing vs-wing-east">
+      <div class="vs-wing-emblem" id="vs-east-icon">帥</div>
+      <div class="vs-wing-meta">
+        <span class="vs-wing-sub" id="vs-east-role">PHE CỜ TƯỚNG</span>
+        <strong class="vs-wing-name" id="vs-east-name">AI Tu Tiên</strong>
+      </div>
+    </div>
+    <div class="vs-center-seal">
+      <div class="vs-crossed-swords">⚔️</div>
+      <div class="vs-khai-tran">KHAI TRẬN</div>
+    </div>
+    <div class="vs-wing vs-wing-west">
+      <div class="vs-wing-meta">
+        <span class="vs-wing-sub" id="vs-west-role">PHE CỜ VUA</span>
+        <strong class="vs-wing-name" id="vs-west-name">Kỳ Thủ Đông Tây</strong>
+      </div>
+      <div class="vs-wing-emblem" id="vs-west-icon">🐉</div>
+    </div>
+  </div>
+
+  <!-- Update Notification Banner (kept intact for game.js) -->
+  <div id="update-banner" class="update-banner hidden" role="status" style="max-width:1320px;margin:10px auto 0;">
+    <span id="update-text">🔔 Đã có phiên bản mới!</span>
+    <div class="update-actions">
+      <a id="update-link" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm">⬇ Tải / Xem bản mới</a>
+      <button id="btn-dismiss-update" class="btn btn-secondary btn-sm">Để sau</button>
+    </div>
+  </div>
+
+  <!-- ==================== MÀN HÌNH 1: SẢNH CHÍNH (GAME HUB / LOBBY) ==================== -->
+  <section id="lobby-screen" class="lobby-screen">
+    <div class="lobby-container">
+      <!-- Top Hero: Brand + Personalized Player Profile Card -->
+      <div class="lobby-hero">
+        <div class="lobby-brand-block ornate-panel">
+          <div class="duel-emblem-bg" aria-hidden="true">
+            <span class="emblem-east">帥</span>
+            <span class="emblem-clash">⚔</span>
+            <span class="emblem-west">♔</span>
+          </div>
+          <div class="lobby-badge">✦ HUYỀN THOẠI ĐỐI KỲ • <span id="app-version-label">v5.1.0</span> ✦</div>
+          <h1 class="imperial-title">Đông Tây Đối Quyết</h1>
+          <p>Nơi chiến thuật phương Tây giao tranh cùng binh pháp phương Đông. Khắc danh hiệu của bạn và bước vào kỳ đài!</p>
+          <div class="lobby-quick-utils">
+            <button type="button" id="lobby-btn-rules" class="btn btn-glass btn-sm">📖 Bí Kíp Luật Cờ</button>
+            <button type="button" id="lobby-btn-report" class="btn btn-glass btn-sm">📊 Chiến Tích</button>
+            <button type="button" id="lobby-btn-settings" class="btn btn-glass btn-sm">🧠 Gemini Quân Sư</button>
+            <button type="button" id="btn-check-update" class="btn btn-glass btn-sm">🔄 Cập Nhật</button>
+          </div>
+        </div>
+
+        <!-- Personalized Player Profile Card -->
+        <div class="profile-card">
+          <div class="profile-top">
+            <button type="button" id="btn-edit-profile" class="profile-avatar-btn" title="Đổi linh thú &amp; hồ sơ cá nhân">
+              <span id="profile-avatar-display">🐉</span>
+              <span class="avatar-edit-badge">✎</span>
+            </button>
+            <div class="profile-identity">
+              <div class="profile-name-row">
+                <strong id="profile-name-display">Kỳ Thủ Đông Tây</strong>
+                <button type="button" id="btn-open-customize" class="btn-customize-pill">🎨 Cá nhân hóa</button>
+              </div>
+              <div id="profile-title-display" class="profile-rank-badge">🏅 Tân Thủ Nhập Môn</div>
+              <div id="profile-skin-label" class="profile-sub-meta">Bàn cờ: 🪵 Gỗ Cổ Điển • Phe tủ: ♔ Cờ Vua</div>
+            </div>
+          </div>
+
+          <div class="profile-stats-grid">
+            <div class="p-stat">
+              <span class="p-stat-val" id="p-stat-matches">0</span>
+              <span class="p-stat-lbl">Ván đã đấu</span>
+            </div>
+            <div class="p-stat">
+              <span class="p-stat-val accent" id="p-stat-winrate">—</span>
+              <span class="p-stat-lbl">Tỉ lệ thắng</span>
+            </div>
+            <div class="p-stat">
+              <span class="p-stat-val" id="p-stat-score">0 - 0</span>
+              <span class="p-stat-lbl">Đỏ vs Trắng</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logical 3-Step Entry Wizard -->
+      <div class="wizard-grid">
+        <!-- STEP 1: CHỌN THỂ LOẠI CỜ -->
+        <div class="wizard-step-card">
+          <div class="step-header">
+            <span class="step-num">1</span>
+            <div>
+              <h2>Chọn Thể Loại Cờ</h2>
+              <p>Bàn cờ và bộ quân bạn muốn giao đấu</p>
+            </div>
+          </div>
+
+          <div class="choice-list" id="lobby-variant-list">
+            <button type="button" class="choice-card active" data-variant="hybrid">
+              <div class="choice-icon hybrid-glow">⚔️</div>
+              <div class="choice-body">
+                <div class="choice-title-row">
+                  <strong>Cờ Lai Đông Tây</strong>
+                  <span class="tag-hot">Đặc sắc • 9×10</span>
+                </div>
+                <p>13 quân Cờ Vua đối đầu 16 quân Cờ Tướng trên bàn có Sông &amp; Cung.</p>
+              </div>
+            </button>
+
+            <button type="button" class="choice-card" data-variant="chess">
+              <div class="choice-icon">♔</div>
+              <div class="choice-body">
+                <div class="choice-title-row">
+                  <strong>Cờ Vua Cổ Điển</strong>
+                  <span class="tag-dim">Chuẩn 8×8</span>
+                </div>
+                <p>Đấu trí phương Tây truyền thống: Trắng &amp; Đen đầy đủ 16 quân mỗi bên.</p>
+              </div>
+            </button>
+
+            <button type="button" class="choice-card" data-variant="xiangqi">
+              <div class="choice-icon xiangqi-glow">帥</div>
+              <div class="choice-body">
+                <div class="choice-title-row">
+                  <strong>Cờ Tướng Truyền Thống</strong>
+                  <span class="tag-dim">Chuẩn 9×10</span>
+                </div>
+                <p>Pháo mã tranh hùng phương Đông giữa Quân Đỏ và Quân Đen.</p>
+              </div>
+            </button>
+
+            <button type="button" class="choice-card" data-variant="chess4p">
+              <div class="choice-icon gold-glow">👑</div>
+              <div class="choice-body">
+                <div class="choice-title-row">
+                  <strong>Cờ Vua 4 Người</strong>
+                  <span class="tag-online">14×14 • Bot / Online</span>
+                </div>
+                <p>Đại chiến chữ thập 4 phe (Đỏ, Lam, Vàng, Lục) — hỗ trợ điền Bot tự động.</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: CHỌN CHẾ ĐỘ CHƠI -->
+        <div class="wizard-step-card">
+          <div class="step-header">
+            <span class="step-num">2</span>
+            <div>
+              <h2>Chọn Chế Độ Chơi</h2>
+              <p id="step2-subtitle">Chọn đối thủ của bạn trong ván này</p>
+            </div>
+          </div>
+
+          <!-- Modes for 2-side variants (Hybrid / Chess / Xiangqi) -->
+          <div class="choice-list" id="lobby-mode-list">
+            <button type="button" class="choice-card active" data-mode="ai">
+              <div class="choice-icon">🤖</div>
+              <div class="choice-body">
+                <div class="choice-title-row">
+                  <strong>Đấu Với Máy (AI)</strong>
+                  <span class="tag-recommend">Khuyên dùng</span>
+                </div>
+                <p>Thử sức cùng các cảnh giới AI Tu Tiên từ nhập môn đến cao thủ.</p>
+              </div>
+            </button>
+
+            <button type="button" class="choice-card" data-mode="online">
+              <div class="choice-icon">🌐</div>
+              <div class="choice-body">
+                <div class="choice-title-row">
+                  <strong>Solo Online</strong>
+                  <span class="tag-online">3 Bản đồ độc quyền</span>
+                </div>
+                <p>Tạo mã phòng mời bạn bè. Mở khóa Bản đồ Tử Chiến (Chạy Bo) &amp; Cờ Bịp!</p>
+              </div>
+            </button>
+
+            <button type="button" class="choice-card" data-mode="pvp">
+              <div class="choice-icon">👥</div>
+              <div class="choice-body">
+                <div class="choice-title-row">
+                  <strong>2 Người Chung Máy</strong>
+                </div>
+                <p>Ngồi cạnh nhau thay phiên đi cờ trực tiếp trên cùng một màn hình.</p>
+              </div>
+            </button>
+
+            <button type="button" class="choice-card" data-mode="aivai">
+              <div class="choice-icon">⚡</div>
+              <div class="choice-body">
+                <div class="choice-title-row">
+                  <strong>Máy Đấu Máy (AI vs AI)</strong>
+                </div>
+                <p>Quan sát 2 cảnh giới AI tự giao chiến và thống kê cân bằng lực lượng.</p>
+              </div>
+            </button>
+          </div>
+
+          <!-- Dedicated explanation when 4-Player Chess is selected -->
+          <div id="lobby-4p-mode-box" class="fourp-mode-explain hidden">
+            <div class="fourp-explain-icon">👑</div>
+            <h3>Bàn Chữ Thập 4 Phe (Đỏ • Lam • Vàng • Lục)</h3>
+            <p>Chế độ Cờ Vua 4 Người tích hợp sẵn cả <strong>Đấu với 3 Bot AI</strong> lẫn <strong>Mở phòng Online 4 ghế</strong> trong cùng một bàn chờ trực quan.</p>
+            <ul class="fourp-highlights">
+              <li>🤖 Thiếu người? Tự động điền Bot Tu Tiên (Khuy Niết → Đạp Thiên) vào ghế trống.</li>
+              <li>🌐 Muốn rủ bạn? Bấm tạo mã phòng 4P và gửi mã cho tối đa 3 người bạn.</li>
+              <li>🏆 Ăn Vua (+20đ) để loại trực tiếp đối phương khỏi bàn đấu!</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- STEP 3: THIẾT LẬP TRƯỚC TRẬN & VÀO BÀN -->
+        <div class="wizard-step-card step-setup-card">
+          <div class="step-header">
+            <span class="step-num">3</span>
+            <div>
+              <h2>Thiết Lập Nhanh &amp; Vào Trận</h2>
+              <p id="step3-subtitle">Tùy chỉnh phe cầm và độ khó</p>
+            </div>
+          </div>
+
+          <div class="setup-panel-body">
+            <!-- Setup A: Vs AI -->
+            <div id="setup-ai" class="setup-block">
+              <div class="setup-field">
+                <label>Phe bạn muốn cầm:</label>
+                <div class="side-pill-group" id="lobby-side-picks">
+                  <button type="button" class="side-pill active" data-side="chess">
+                    <span class="sp-icon" id="sp-chess-icon">♔</span>
+                    <div>
+                      <strong id="sp-chess-title">Phe Cờ Vua (Trắng)</strong>
+                      <small id="sp-chess-sub">Cầm quân dưới • Hậu, Xe, Cận Vệ</small>
+                    </div>
+                  </button>
+                  <button type="button" class="side-pill" data-side="xiangqi">
+                    <span class="sp-icon xiangqi-text" id="sp-xq-icon">帥</span>
+                    <div>
+                      <strong id="sp-xq-title">Phe Cờ Tướng (Đỏ)</strong>
+                      <small id="sp-xq-sub">Đi tiên thủ • Song Pháo, Mã, Xe</small>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setup-field">
+                <label for="lobby-ai-level">🤖 Cảnh giới đối thủ AI:</label>
+                <select id="lobby-ai-level" class="ai-select full-w"></select>
+                <div id="lobby-ai-desc" class="setup-hint"></div>
+              </div>
+            </div>
+
+            <!-- Setup B: Solo Online -->
+            <div id="setup-online" class="setup-block hidden">
+              <div class="setup-field">
+                <label>🗺️ Chọn Bản đồ phòng Online (nếu bạn tạo phòng):</label>
+                <div class="mini-map-list" id="lobby-map-picks">
+                  <button type="button" class="mini-map-btn active" data-map="classic">
+                    <strong>🗺️ Cổ Điển</strong>
+                    <small>Thuần chiến thuật chuẩn mực</small>
+                  </button>
+                  <button type="button" class="mini-map-btn" data-map="deathmatch">
+                    <strong>🔥 Tử Chiến (Chạy Bo)</strong>
+                    <small>Bo Lôi Kiếp 5 vòng + Đọc Tâm Thuật + VFX</small>
+                  </button>
+                  <button type="button" class="mini-map-btn" data-map="bluff">
+                    <strong>🎭 Cờ Bịp (Úp Quân)</strong>
+                    <small>Xáo trộn &amp; ẩn danh toàn bộ quân 2 phe</small>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setup-field">
+                <label for="lobby-room-code">Hoặc có sẵn mã phòng từ bạn bè?</label>
+                <div class="quick-join-row">
+                  <input id="lobby-room-code" type="text" class="room-input" placeholder="Nhập mã (VD: A1B2C3)" maxlength="12" />
+                </div>
+                <small class="setup-hint">Để trống nếu bạn muốn tạo phòng mới sau khi vào bàn.</small>
+              </div>
+            </div>
+
+            <!-- Setup C: 2 Players Local -->
+            <div id="setup-pvp" class="setup-block hidden">
+              <div class="setup-field">
+                <label>👤 Đặt tên 2 Kỳ Thủ trên máy này:</label>
+                <div class="pvp-names-box">
+                  <div class="pvp-input-row">
+                    <span class="badge-side bottom-side">Quân Dưới</span>
+                    <input id="lobby-p1-name" type="text" class="room-input no-upper" placeholder="Tên người chơi 1" maxlength="24" />
+                  </div>
+                  <div class="pvp-input-row">
+                    <span class="badge-side top-side">Quân Trên</span>
+                    <input id="lobby-p2-name" type="text" class="room-input no-upper" placeholder="Kỳ Thủ Khách" value="Kỳ Thủ Khách" maxlength="24" />
+                  </div>
+                </div>
+              </div>
+              <div class="setup-hint" id="pvp-first-turn-hint">💡 Trong Cờ Lai 9×10, Phe Cờ Tướng (Đỏ - Quân Trên) được quyền đi trước.</div>
+            </div>
+
+            <!-- Setup D: AI vs AI -->
+            <div id="setup-aivai" class="setup-block hidden">
+              <div class="setup-field">
+                <label for="lobby-ai-red" class="xiangqi-text">帥 Cảnh giới AI Quân Trên (Đỏ/Đen):</label>
+                <select id="lobby-ai-red" class="ai-select full-w"></select>
+              </div>
+              <div class="setup-field">
+                <label for="lobby-ai-white" class="chess-text">♔ Cảnh giới AI Quân Dưới (Trắng/Đỏ):</label>
+                <select id="lobby-ai-white" class="ai-select full-w"></select>
+              </div>
+              <div class="setup-field">
+                <label for="lobby-ai-speed">⏱️ Tốc độ ra nước:</label>
+                <select id="lobby-ai-speed" class="ai-select full-w">
+                  <option value="120">Nhanh (120ms)</option>
+                  <option value="450" selected>Vừa phải (450ms)</option>
+                  <option value="1000">Chậm để quan sát (1s)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Setup E: 4-Player Chess -->
+            <div id="setup-4p" class="setup-block hidden">
+              <div class="setup-field">
+                <label>Bạn sẽ ngồi Ghế 🔴 Đỏ (Phía dưới):</label>
+                <div class="setup-summary-pill">
+                  <span id="setup-4p-player-preview">🐉 Kỳ Thủ Đông Tây</span> • Chủ phòng
+                </div>
+              </div>
+              <div class="setup-field">
+                <label for="lobby-4p-code">Có mã phòng 4 Người từ bạn bè?</label>
+                <input id="lobby-4p-code" type="text" class="room-input full-w" placeholder="Để trống nếu đấu với 3 Bot / Tạo phòng mới" maxlength="12" />
+              </div>
+              <div class="setup-hint">💡 Vào bàn bạn có thể bấm vào từng ghế để đổi cấp độ Bot hoặc mở mã Online.</div>
+            </div>
+
+            <!-- Quick Board Theme & Cursor FX Picker right inside Step 3 -->
+            <div class="setup-field skin-quick-picker">
+              <label>🎨 Chủ đề bàn cờ &amp; Hiệu ứng chuột:</label>
+              <div class="skin-dots" id="lobby-skin-dots">
+                <button type="button" class="skin-chip active" data-skin="wood" title="Gỗ Cổ Điển">🪵 Gỗ</button>
+                <button type="button" class="skin-chip" data-skin="jade" title="Ngọc Bích Đông Phương">🟢 Ngọc</button>
+                <button type="button" class="skin-chip" data-skin="obsidian" title="Huyền Thiết Tối Giản">🌑 Đá Đen</button>
+                <button type="button" class="skin-chip" data-skin="royal" title="Hoàng Kim Cung Điện">✨ Hoàng Kim</button>
+              </div>
+              <div class="fx-dots" id="lobby-fx-dots">
+                <button type="button" class="fx-chip active" data-fx="gold" title="Hiệu ứng chuột Kim Quang">✨ Kim Quang</button>
+                <button type="button" class="fx-chip" data-fx="thunder" title="Hiệu ứng chuột Lôi Kiếp">⚡ Lôi Điện</button>
+                <button type="button" class="fx-chip" data-fx="fire" title="Hiệu ứng chuột Hỏa Vũ">🔥 Hỏa Vũ</button>
+                <button type="button" class="fx-chip" data-fx="off" title="Tắt hạt theo chuột">🚫 Tắt FX</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Summary & Launch CTA -->
+          <div class="launch-footer">
+            <div class="launch-summary" id="launch-summary-text">
+              Sẵn sàng: <strong>Cờ Lai 9×10</strong> • <strong>Đấu với AI</strong>
+            </div>
+            <button type="button" id="btn-enter-arena" class="btn-launch-game">
+              <span class="launch-ornament">✦</span>
+              <span>⚔️ KHAI TRẬN NGAY</span>
+              <span class="launch-ornament">✦</span>
+            </button>
+            <button type="button" id="btn-resume-arena" class="btn btn-secondary full-w hidden">
+              ▶ Tiếp tục ván đang dở
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MÀN HÌNH 2: BÀN ĐẤU (CLEAN IN-GAME ARENA) ==================== -->
+  <div class="app-container arena-screen">
+    <!-- Clean, Focused Single-Row In-Game Top Bar -->
+    <header class="top-bar arena-top-bar">
+      <div class="arena-left-nav">
+        <button type="button" id="btn-back-lobby" class="btn btn-lobby-back btn-sm" title="Quay về Sảnh để đổi chế độ hoặc thể loại cờ">
+          🏠 Sảnh Chính
+        </button>
+        <div class="arena-match-context">
+          <strong id="arena-match-title">⚔️ Cờ Lai Đông Tây</strong>
+          <span id="arena-match-sub" class="arena-sub-pill">🤖 Đấu Máy</span>
+        </div>
+        <div class="arena-live-turn-pill" id="turn-card">
+          <span class="turn-indicator" id="turn-indicator"></span>
+          <span id="turn-text">Phe Cờ Vua (Trắng)</span>
+        </div>
+      </div>
+
+      <!-- Hidden original variant/mode switches kept in DOM so game.js & chess4p.js work 100% natively! -->
+      <div class="legacy-switches-hidden" aria-hidden="true">
+        <div class="variant-switch">
+          <button id="btn-var-hybrid" class="btn btn-chip active">⚔️ Cờ Lai</button>
+          <button id="btn-var-chess" class="btn btn-chip">♔ Cờ Vua</button>
+          <button id="btn-var-xiangqi" class="btn btn-chip">帥 Cờ Tướng</button>
+          <button id="btn-var-chess4p" class="btn btn-chip">👑 Cờ Vua 4P</button>
+        </div>
+        <div class="mode-switch">
+          <button id="btn-mode-pvp" class="btn btn-chip active">2 Người</button>
+          <button id="btn-mode-ai" class="btn btn-chip">Đấu Máy (AI)</button>
+          <button id="btn-mode-aivai" class="btn btn-chip">🤖 AI vs AI</button>
+          <button id="btn-mode-online" class="btn btn-chip">🌐 Solo Online</button>
+        </div>
+      </div>
+
+      <!-- Clean Icon-First Utility Controls -->
+      <div class="controls arena-controls">
+        <button type="button" id="btn-arena-customize" class="btn btn-glass btn-sm" title="Đổi giao diện bàn cờ &amp; hồ sơ">🎨 Giao diện</button>
+        <button id="btn-rules" class="btn btn-glass btn-sm" title="Xem luật chơi chi tiết">📖 Luật</button>
+        <button id="btn-sound" class="btn btn-glass btn-sm" title="Bật/tắt âm thanh">🔊</button>
+        <button id="btn-fullscreen" class="btn btn-glass btn-sm" title="Toàn màn hình bàn cờ">⛶ Full</button>
+        <button type="button" id="btn-arena-more" class="btn btn-glass btn-sm" title="Cài đặt Gemini AI &amp; Báo cáo thống kê">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Online Lobby Bar (Only visible in Solo Online mode) -->
+    <section id="online-bar" class="online-bar hidden">
+      <div class="online-row">
+        <div class="online-group">
+          <button id="btn-create-room" class="btn btn-primary">＋ Tạo phòng mới</button>
+          <div id="room-info" class="room-info hidden">
+            <span>Mã phòng:</span>
+            <strong id="room-code-display" class="room-code">------</strong>
+            <button id="btn-copy-room" class="btn btn-secondary btn-sm">📋 Copy mã / Link</button>
+          </div>
+        </div>
+
+        <div class="online-divider">hoặc</div>
+
+        <div class="online-group">
+          <input id="input-room-code" type="text" class="room-input" placeholder="Nhập mã phòng (vd: A1B2C3)" maxlength="12" />
+          <button id="btn-join-room" class="btn btn-secondary">Vào phòng</button>
+        </div>
+
+        <div id="online-status" class="online-status">Chưa kết nối phòng nào</div>
+      </div>
+
+      <div class="map-selector-wrap">
+        <div class="map-selector-label">🗺️ Bản đồ phòng Online (Chủ phòng chọn trước hoặc trong phòng):</div>
+        <div class="map-cards">
+          <button id="btn-map-classic" class="map-card active" type="button">
+            <div class="map-card-title">🗺️ Bản đồ Thường (Cổ Điển)</div>
+            <div class="map-card-desc">Đấu 9×10 chuẩn mực, thuần chiến thuật — không vòng bo, không đọc tâm thuật.</div>
+          </button>
+          <button id="btn-map-deathmatch" class="map-card" type="button">
+            <div class="map-card-title">🔥 Bản đồ Tử Chiến (Chỉ Online)</div>
+            <div class="map-card-desc">Bo Lôi Kiếp 5 vòng + Sĩ đi ngang + 👁️ Đọc Tâm Thuật + Meme chiếu tướng + ⚡ VFX Tiên Nghịch!</div>
+          </button>
+          <button id="btn-map-bluff" class="map-card" type="button">
+            <div class="map-card-title">🎭 Cờ Bịp (Ẩn Quân — Chỉ Online)</div>
+            <div class="map-card-desc">Xáo trộn lẫn cả 2 phe &amp; úp tất cả quân! Chỉ mình thấy Vua/Tướng của mình.</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deathmatch HUD -->
+    <section id="deathmatch-bar" class="deathmatch-bar hidden">
+      <div class="dm-storm-info">
+        <span class="dm-badge">🔥 TỬ CHIẾN</span>
+        <span id="storm-status" class="storm-status">🔴 Bo 1 (Đỏ): còn 10 nước (khóa giữa cột A &amp; I)</span>
+      </div>
+      <div class="dm-mind-group">
+        <span id="opp-mind-hint" class="opp-mind-hint">👁️ Đối thủ đang quan sát...</span>
+        <button id="btn-mind-read" class="btn btn-mind btn-sm" title="Soi quân đối thủ đang chọn trong 3 giây (hồi chiêu 5 lượt)">👁️ Đọc Tâm Thuật</button>
+        <button id="btn-exit-fullscreen" class="btn btn-secondary btn-sm hidden">✕ Thoát Full</button>
+      </div>
+    </section>
+
+    <!-- Side Negotiation Bar (Online) -->
+    <section id="negotiation-bar" class="negotiation-bar hidden">
+      <div class="neg-info">
+        <span class="neg-title">🤝 Thỏa thuận chọn phe:</span>
+        <span id="neg-summary" class="neg-summary">Hãy chọn phe bạn muốn cầm</span>
+      </div>
+      <div class="neg-actions">
+        <button id="btn-pick-chess" class="btn btn-secondary btn-sm">♔ Cầm Cờ Vua (Trắng)</button>
+        <button id="btn-pick-xiangqi" class="btn btn-secondary btn-sm">帥 Cầm Cờ Tướng (Đỏ)</button>
+        <button id="btn-pick-random" class="btn btn-primary btn-sm">🎲 Ngẫu nhiên</button>
+        <button id="btn-renegotiate" class="btn btn-secondary btn-sm hidden">⇄ Thỏa thuận lại</button>
+      </div>
+    </section>
+
+    <!-- Balanced 2-Zone Arena Layout: [Board + Integrated Player Bars] | [1 Unified Command Dock] -->
+    <main class="main-layout arena-balanced-layout">
+      <!-- ZONE 1: THE CENTERPIECE BOARD WITH INTEGRATED TOP/BOTTOM PLAYER STRIPS -->
+      <section class="board-section arena-board-col">
+        <div id="fs-mini-bar" class="fs-mini-bar hidden">
+          <span id="fs-turn-text" class="fs-turn-text">Lượt hiện tại</span>
+          <div class="fs-mini-actions">
+            <button id="btn-fs-sound" class="btn btn-secondary btn-sm">🔊</button>
+            <button id="btn-fs-exit" class="btn btn-primary btn-sm">✕ Thoát Full</button>
+          </div>
+        </div>
+
+        <!-- Integrated Top Player Dock (Opponent / Top Side) -->
+        <div class="player-dock top-dock" id="combatant-top">
+          <div class="dock-identity">
+            <div class="combatant-avatar" id="top-player-avatar">🤖</div>
+            <div class="combatant-info">
+              <div class="dock-name-line">
+                <strong id="top-player-name">Đối Thủ</strong>
+                <span class="dock-side-tag xiangqi-text" id="top-player-role">Phe Cờ Tướng</span>
+              </div>
+              <div class="dock-captured-row" title="Quân Phe Dưới đã bị Phe Trên ăn">
+                <span class="dock-cap-label">Đã ăn:</span>
+                <div class="captured-list compact-cap" id="captured-chess"></div>
+              </div>
+            </div>
+          </div>
+          <div class="dock-power-pill xiangqi-pill">
+            <span>Lực</span>
+            <strong id="score-xiangqi">36.0</strong>
+          </div>
+        </div>
+
+        <!-- 3D Sculpted Board Frame -->
+        <div class="board-frame" id="board-frame">
+          <div class="board-label-top hidden">PHE CỜ TƯỚNG (ĐỎ)</div>
+          <div class="board-wrap">
+            <div id="board" class="board" aria-label="Bàn cờ 9x10"></div>
+            <!-- Subtle Translucent Yin-Yang Bagua Watermark embedded right over the board surface -->
+            <svg class="board-bagua-watermark" viewBox="0 0 600 600" fill="none" aria-hidden="true">
+              <circle cx="300" cy="300" r="274" stroke="#f5b942" stroke-width="3" opacity="0.7" />
+              <polygon points="300,34 488,112 566,300 488,488 300,566 112,488 34,300 112,112" stroke="#f5b942" stroke-width="2.4" opacity="0.65" />
+              <circle cx="300" cy="300" r="192" stroke="#f5b942" stroke-width="2" opacity="0.6" />
+              <g fill="#f5b942" opacity="0.82">
+                <g transform="rotate(0 300 300)"><rect x="262" y="54" width="76" height="8" rx="2"/><rect x="262" y="70" width="76" height="8" rx="2"/><rect x="262" y="86" width="76" height="8" rx="2"/></g>
+                <g transform="rotate(45 300 300)"><rect x="262" y="54" width="76" height="8" rx="2"/><rect x="262" y="70" width="76" height="8" rx="2"/><rect x="262" y="86" width="33" height="8" rx="2"/><rect x="305" y="86" width="33" height="8" rx="2"/></g>
+                <g transform="rotate(90 300 300)"><rect x="262" y="54" width="33" height="8" rx="2"/><rect x="305" y="54" width="33" height="8" rx="2"/><rect x="262" y="70" width="76" height="8" rx="2"/><rect x="262" y="86" width="33" height="8" rx="2"/><rect x="305" y="86" width="33" height="8" rx="2"/></g>
+                <g transform="rotate(135 300 300)"><rect x="262" y="54" width="76" height="8" rx="2"/><rect x="262" y="70" width="33" height="8" rx="2"/><rect x="305" y="70" width="33" height="8" rx="2"/><rect x="262" y="86" width="33" height="8" rx="2"/><rect x="305" y="86" width="33" height="8" rx="2"/></g>
+                <g transform="rotate(180 300 300)"><rect x="262" y="54" width="33" height="8" rx="2"/><rect x="305" y="54" width="33" height="8" rx="2"/><rect x="262" y="70" width="33" height="8" rx="2"/><rect x="305" y="70" width="33" height="8" rx="2"/><rect x="262" y="86" width="33" height="8" rx="2"/><rect x="305" y="86" width="33" height="8" rx="2"/></g>
+                <g transform="rotate(225 300 300)"><rect x="262" y="54" width="33" height="8" rx="2"/><rect x="305" y="54" width="33" height="8" rx="2"/><rect x="262" y="70" width="33" height="8" rx="2"/><rect x="305" y="70" width="33" height="8" rx="2"/><rect x="262" y="86" width="76" height="8" rx="2"/></g>
+                <g transform="rotate(270 300 300)"><rect x="262" y="54" width="76" height="8" rx="2"/><rect x="262" y="70" width="33" height="8" rx="2"/><rect x="305" y="70" width="33" height="8" rx="2"/><rect x="262" y="86" width="76" height="8" rx="2"/></g>
+                <g transform="rotate(315 300 300)"><rect x="262" y="54" width="33" height="8" rx="2"/><rect x="305" y="54" width="33" height="8" rx="2"/><rect x="262" y="70" width="76" height="8" rx="2"/><rect x="262" y="86" width="76" height="8" rx="2"/></g>
+              </g>
+              <circle cx="300" cy="300" r="118" fill="#090d1a" fill-opacity="0.65" stroke="#fde68a" stroke-width="3" />
+              <path d="M 300 182 A 118 118 0 0 1 300 418 A 59 59 0 0 1 300 300 A 59 59 0 0 0 300 182 Z" fill="#fef3c7" fill-opacity="0.8" />
+              <circle cx="300" cy="241" r="16" fill="#fef3c7" />
+              <circle cx="300" cy="359" r="16" fill="#090d1a" />
+            </svg>
+            <canvas id="vfx-canvas" class="vfx-canvas" aria-hidden="true"></canvas>
+            <canvas id="battle-vfx-canvas" class="battle-vfx-canvas" aria-hidden="true"></canvas>
+            <div id="fx-overlay" class="fx-overlay hidden" aria-hidden="true">
+              <div id="fx-title" class="fx-title"></div>
+              <div id="fx-sub" class="fx-sub"></div>
+            </div>
+          </div>
+          <div class="board-label-bottom hidden">PHE CỜ VUA (TRẮNG)</div>
+          <span id="strip-top-tag" class="hidden"></span>
+          <span id="strip-bottom-tag" class="hidden"></span>
+        </div>
+
+        <!-- Integrated Bottom Player Dock (You / Bottom Side) -->
+        <div class="player-dock bottom-dock" id="combatant-bottom">
+          <div class="dock-identity">
+            <div class="combatant-avatar me" id="bottom-player-avatar">🐉</div>
+            <div class="combatant-info">
+              <div class="dock-name-line">
+                <strong id="bottom-player-name">Kỳ Thủ Đông Tây</strong>
+                <span class="dock-side-tag chess-text" id="bottom-player-role">Phe Cờ Vua</span>
+              </div>
+              <div class="dock-captured-row" title="Quân Phe Trên đã bị Phe Dưới ăn">
+                <span class="dock-cap-label">Đã ăn:</span>
+                <div class="captured-list compact-cap" id="captured-xiangqi"></div>
+              </div>
+            </div>
+          </div>
+          <div class="dock-power-pill chess-pill">
+            <span>Lực</span>
+            <strong id="score-chess">36.0</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- ZONE 2: ONE UNIFIED COMMAND DOCK (Score + Balance + AI Controls + Tabbed Log/Chat/Tips + Primary Actions) -->
+      <aside class="unified-command-dock card">
+        <!-- Status Alert Banner (only visible when Check / Checkmate / Draw) -->
+        <div class="status-banner hidden" id="status-banner"></div>
+
+        <!-- Compact Scoreboard + Material Power Gauge -->
+        <div class="dock-score-strip">
+          <div class="dock-score-row">
+            <span class="dock-score-side xiangqi-text">Trên <strong id="wins-xiangqi">0</strong></span>
+            <span class="dock-score-draw">Hòa <strong id="wins-draw">0</strong></span>
+            <span class="dock-score-side chess-text">Dưới <strong id="wins-chess">0</strong></span>
+            <button id="btn-reset-score" class="btn-icon-mini" title="Reset tỉ số về 0">↻</button>
+          </div>
+          <div class="material-bar-wrap compact-bar" title="Tương quan lực lượng">
+            <div class="material-bar-xiangqi" id="bar-xiangqi" style="width: 50%"></div>
+            <div class="material-bar-chess" id="bar-chess" style="width: 50%"></div>
+          </div>
+        </div>
+
+        <!-- Contextual AI Controls tucked neatly inside the Unified Dock (no separate top bar!) -->
+        <section id="ai-bar" class="dock-ai-box hidden">
+          <div id="ai-single-row" class="dock-ai-grid">
+            <div class="dock-ai-field">
+              <label for="sel-ai-level">🤖 Cảnh giới AI</label>
+              <select id="sel-ai-level" class="ai-select full-w"></select>
+            </div>
+            <div class="dock-ai-field">
+              <label for="sel-ai-side">Phe của bạn</label>
+              <select id="sel-ai-side" class="ai-select full-w">
+                <option value="chess">♔ Cờ Vua (Trắng)</option>
+                <option value="xiangqi">帥 Cờ Tướng (Đỏ)</option>
+              </select>
+            </div>
+            <div id="ai-level-desc" class="dock-ai-desc"></div>
+          </div>
+
+          <div id="ai-vs-ai-row" class="dock-ai-grid hidden">
+            <div class="dock-ai-field">
+              <label for="sel-ai-red" class="xiangqi-text">帥 AI Trên</label>
+              <select id="sel-ai-red" class="ai-select full-w"></select>
+            </div>
+            <div class="dock-ai-field">
+              <label for="sel-ai-white" class="chess-text">♔ AI Dưới</label>
+              <select id="sel-ai-white" class="ai-select full-w"></select>
+            </div>
+            <div class="dock-aivai-controls">
+              <select id="sel-ai-speed" class="ai-select">
+                <option value="120">Nhanh</option>
+                <option value="450" selected>Vừa</option>
+                <option value="1000">Chậm</option>
+              </select>
+              <button id="btn-aivai-toggle" class="btn btn-primary btn-sm">▶ Bắt đầu</button>
+              <label class="ai-toggle" style="font-size:0.74rem;"><input type="checkbox" id="chk-aivai-auto" checked /> Tự tiếp</label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Clean 3-Tab Switcher inside Unified Dock -->
+        <div class="dock-tabs" id="dock-tabs">
+          <button type="button" class="dock-tab active" data-tab="log">📜 Diễn Biến</button>
+          <button type="button" class="dock-tab" data-tab="chat">💬 Phòng Chat</button>
+          <button type="button" class="dock-tab" data-tab="tips">💡 Luật Nhanh</button>
+        </div>
+
+        <!-- Tab 1: Move History + Live AI Evaluation -->
+        <div class="dock-tab-pane active" id="pane-log">
+          <div class="dock-ai-eval hidden" id="ai-comment-card">
+            <span class="eval-badge">🧠 Quân Sư</span>
+            <div id="ai-comment" class="ai-comment">Chưa có nước đi.</div>
+          </div>
+          <ol id="move-history" class="move-history dock-history-list"></ol>
+        </div>
+
+        <!-- Tab 2: Online Chat -->
+        <div class="dock-tab-pane" id="pane-chat">
+          <div class="dock-chat-wrap" id="online-chat-card">
+            <div id="chat-messages" class="chat-messages">
+              <div class="chat-empty">Kết nối phòng Online để trò chuyện với đối thủ...</div>
+            </div>
+            <div class="chat-quick-row">
+              <button type="button" class="btn btn-secondary btn-xs chat-quick-btn" data-msg="😂 Gà quá!">😂</button>
+              <button type="button" class="btn btn-secondary btn-xs chat-quick-btn" data-msg="🔥 Nước hay đấy!">🔥</button>
+              <button type="button" class="btn btn-secondary btn-xs chat-quick-btn" data-msg="😱 Ối giồi ôi!">😱</button>
+              <button type="button" class="btn btn-secondary btn-xs chat-quick-btn" data-msg="⏳ Nhanh lên bro!">⏳</button>
+              <button type="button" class="btn btn-secondary btn-xs chat-quick-btn" data-msg="👏 Đánh tiếp ván nữa!">👏</button>
+            </div>
+            <div class="chat-input-row">
+              <input id="input-chat" type="text" class="room-input chat-input" placeholder="Nhắn tin... (Enter gửi)" maxlength="160" />
+              <button id="btn-send-chat" type="button" class="btn btn-primary btn-sm">Gửi</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Quick Balance Rules -->
+        <div class="dock-tab-pane" id="pane-tips">
+          <ul class="tips-list dock-tips-list">
+            <li><strong>13 vs 16:</strong> Cờ Vua 13 quân; Cờ Tướng đủ 16 quân &amp; đi trước.</li>
+            <li><strong>Hậu (♕):</strong> Đi chéo tối đa <strong>2 ô</strong>, ngang/dọc <strong>1 ô</strong>.</li>
+            <li><strong>Tịnh (♗) &amp; Tượng Đỏ (相):</strong> Đều đi chéo ≤ <strong>2 ô</strong>, qua sông tự do.</li>
+            <li><strong>Pháo (炮):</strong> Dùng quân cả 2 phe làm ngòi bắn!</li>
+            <li><strong>Lộ mặt:</strong> Vua &amp; Tướng không được nhìn thẳng mặt trên cùng cột dọc.</li>
+          </ul>
+        </div>
+
+        <!-- Dock Bottom Primary Match Actions (Always right at your thumb/cursor!) -->
+        <div class="dock-footer-actions">
+          <button id="btn-undo" class="btn btn-glass" title="Đi lại 1 nước">↩ Hoàn tác</button>
+          <button id="btn-reset" class="btn btn-primary">↻ Ván mới</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 4-Player Chess View -->
+    <section id="fourp-view" class="fourp-view hidden">
+      <div class="fourp-lobby card">
+        <div class="fourp-lobby-row">
+          <div class="online-group">
+            <button id="btn-4p-create" class="btn btn-primary">＋ Tạo phòng 4P Online</button>
+            <div id="fourp-room-info" class="room-info hidden">
+              <span>Mã phòng 4P:</span>
+              <strong id="fourp-room-code" class="room-code">------</strong>
+              <button id="btn-4p-copy" class="btn btn-secondary btn-sm">📋 Copy</button>
+            </div>
+          </div>
+          <div class="online-divider">hoặc</div>
+          <div class="online-group">
+            <input id="input-4p-code" type="text" class="room-input" placeholder="Nhập mã phòng 4P" maxlength="12" />
+            <button id="btn-4p-join" class="btn btn-secondary">Vào phòng</button>
+          </div>
+          <div id="fourp-status" class="online-status">Sẵn sàng: Tạo phòng Online hoặc chơi ngay với 3 Bot!</div>
+        </div>
+
+        <div class="fourp-seats" id="fourp-seats"></div>
+
+        <div class="fourp-actions">
+          <button id="btn-4p-fill-bots" class="btn btn-secondary btn-sm">🤖 Điền Bot vào ghế trống</button>
+          <button id="btn-4p-start" class="btn btn-primary">▶ Bắt đầu ván 4 Người</button>
+          <button id="btn-4p-reset" class="btn btn-secondary">↻ Ván mới</button>
+        </div>
+      </div>
+
+      <div class="fourp-layout">
+        <div class="fourp-board-wrap">
+          <div id="fourp-turn-banner" class="fourp-turn-banner">🔴 Lượt: Đỏ (Dưới)</div>
+          <div id="fourp-board" class="fourp-board" aria-label="Bàn cờ 4 người 14x14"></div>
+        </div>
+
+        <aside class="fourp-side">
+          <div class="card">
+            <div class="card-title">🏆 Bảng điểm 4 Người</div>
+            <div id="fourp-scores" class="fourp-scores"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">📜 Nhật ký nước đi 4P</div>
+            <ol id="fourp-history" class="move-history"></ol>
+          </div>
+          <div class="card">
+            <div class="card-title">📖 Luật Cờ Vua 4 Người</div>
+            <ul class="tips-list">
+              <li>Bàn chữ thập <strong>14×14</strong> (160 ô), đánh theo chiều kim đồng hồ: <strong>Đỏ → Lam → Vàng → Lục</strong>.</li>
+              <li>Tốt đi đủ 6 ô tự động phong <strong>Hậu</strong>.</li>
+              <li>Ăn <strong>Vua</strong> đối phương (+20đ) hoặc hết nước đi → loại người đó!</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODAL CÁ NHÂN HÓA KỲ THỦ & GIAO DIỆN ==================== -->
+  <div id="customize-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content customize-modal-content">
+      <div class="modal-header">
+        <h2>🎨 Hồ Sơ Kỳ Thủ &amp; Cá Nhân Hóa</h2>
+        <button type="button" id="btn-close-customize" class="btn-close" aria-label="Đóng">✕</button>
+      </div>
+      <div class="customize-body">
+        <div class="cust-section">
+          <label for="input-player-name" class="cust-label">1. Đạo hiệu / Tên hiển thị của bạn:</label>
+          <input id="input-player-name" type="text" class="room-input no-upper full-w" maxlength="24" placeholder="Nhập tên của bạn (VD: Minh Quân, Độc Cô...)" />
+        </div>
+
+        <div class="cust-section">
+          <label class="cust-label">2. Chọn Linh Thú / Biểu tượng đại diện:</label>
+          <div class="avatar-picker-grid" id="avatar-picker-grid">
+            <button type="button" class="avatar-choice active" data-avatar="🐉">🐉</button>
+            <button type="button" class="avatar-choice" data-avatar="🦅">🦅</button>
+            <button type="button" class="avatar-choice" data-avatar="⚔️">⚔️</button>
+            <button type="button" class="avatar-choice" data-avatar="👑">👑</button>
+            <button type="button" class="avatar-choice" data-avatar="🦊">🦊</button>
+            <button type="button" class="avatar-choice" data-avatar="⚡">⚡</button>
+            <button type="button" class="avatar-choice" data-avatar="🔥">🔥</button>
+            <button type="button" class="avatar-choice" data-avatar="🌙">🌙</button>
+          </div>
+        </div>
+
+        <div class="cust-section">
+          <label class="cust-label">3. Phe sở trường mặc định (Tự chọn sẵn khi vào Đấu Máy):</label>
+          <div class="pref-side-row" id="cust-pref-side">
+            <button type="button" class="btn btn-secondary active" data-pref-side="chess">♔ Phe Cờ Vua (Trắng)</button>
+            <button type="button" class="btn btn-secondary" data-pref-side="xiangqi">帥 Phe Cờ Tướng (Đỏ)</button>
+          </div>
+        </div>
+
+        <div class="cust-section">
+          <label class="cust-label">4. Chủ đề màu sắc bàn cờ (Áp dụng tức thì):</label>
+          <div class="skin-cards-grid" id="modal-skin-cards">
+            <button type="button" class="skin-card active" data-skin="wood">
+              <span class="skin-swatch swatch-wood"></span>
+              <div>
+                <strong>🪵 Gỗ Cổ Điển</strong>
+                <small>Ấm áp, truyền thống</small>
+              </div>
+            </button>
+            <button type="button" class="skin-card" data-skin="jade">
+              <span class="skin-swatch swatch-jade"></span>
+              <div>
+                <strong>🟢 Ngọc Bích</strong>
+                <small>Thanh nhã, dịu mắt</small>
+              </div>
+            </button>
+            <button type="button" class="skin-card" data-skin="obsidian">
+              <span class="skin-swatch swatch-obsidian"></span>
+              <div>
+                <strong>🌑 Đá Huyền Thiết</strong>
+                <small>Hiện đại, tương phản cao</small>
+              </div>
+            </button>
+            <button type="button" class="skin-card" data-skin="royal">
+              <span class="skin-swatch swatch-royal"></span>
+              <div>
+                <strong>✨ Hoàng Kim</strong>
+                <small>Cung điện sang trọng</small>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="cust-section">
+          <label class="cust-label">5. Hiệu ứng Linh Khí theo chuột &amp; Không gian:</label>
+          <div class="skin-dots" id="modal-fx-dots">
+            <button type="button" class="fx-chip active" data-fx="gold">✨ Kim Quang</button>
+            <button type="button" class="fx-chip" data-fx="thunder">⚡ Lôi Điện</button>
+            <button type="button" class="fx-chip" data-fx="fire">🔥 Hỏa Vũ</button>
+            <button type="button" class="fx-chip" data-fx="off">🚫 Tắt FX</button>
+          </div>
+        </div>
+
+        <div class="cust-section">
+          <label class="ai-toggle">
+            <input type="checkbox" id="chk-show-tips" />
+            Luôn mở sẵn hộp "Tóm tắt luật cân bằng nhanh" bên cạnh bàn cờ
+          </label>
+        </div>
+
+        <div class="cust-actions">
+          <button type="button" id="btn-save-customize" class="btn btn-primary">✓ Lưu Hồ Sơ Cá Nhân</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CÀI ĐẶT NÂNG CAO & GEMINI AI ==================== -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content customize-modal-content">
+      <div class="modal-header">
+        <h2>⚙️ Tiện Ích Nâng Cao &amp; Gemini AI</h2>
+        <button type="button" id="btn-close-settings" class="btn-close" aria-label="Đóng">✕</button>
+      </div>
+      <div class="customize-body">
+        <div class="cust-section">
+          <div class="card-title">🧠 Phân tích ván đấu bằng Gemini AI</div>
+          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:10px;">
+            Khi bật, Gemini sẽ tự động tổng kết và nhận xét chiến thuật sau mỗi trận kết thúc.
+          </p>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <label class="ai-toggle"><input type="checkbox" id="chk-gemini" /> Bật Gemini phân tích sau trận (tiết kiệm token)</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <input id="input-gemini-key" type="password" class="room-input key-input" style="flex:1;min-width:200px;" placeholder="Dán Gemini API key..." autocomplete="off" />
+              <select id="input-gemini-model" class="ai-select" title="Chọn model Flash-Lite">
+                <option value="gemini-flash-lite-latest">Flash-Lite (Mới nhất)</option>
+                <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button id="btn-save-gemini" class="btn btn-primary btn-sm">Lưu Key</button>
+              <button id="btn-clear-gemini" class="btn btn-secondary btn-sm">Xoá Key</button>
+              <div id="gemini-status" class="online-status" style="margin-left:0;">Gemini: tắt • Tokens đã dùng: 0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cust-section" style="border-top:1px solid var(--panel-border);padding-top:14px;">
+          <div class="card-title">📊 Dữ liệu &amp; Hệ thống</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button id="btn-report" class="btn btn-secondary">📊 Mở Bảng Tổng Hợp &amp; Gửi Báo Cáo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Promotion Modal (kept intact for game.js) -->
+  <div id="promo-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content promo-content">
+      <h2>Phong cấp Tốt!</h2>
+      <p id="promo-desc">Chọn quân để thăng cấp:</p>
+      <div id="promo-options" class="promo-options"></div>
+    </div>
+  </div>
+
+  <!-- Rules Modal (kept intact for game.js) -->
+  <div id="rules-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content rules-content">
+      <div class="modal-header">
+        <h2>📖 Luật Chơi — Đông Tây Đối Quyết (9×10)</h2>
+        <button id="btn-close-rules" class="btn-close" aria-label="Đóng">✕</button>
+      </div>
+      <div class="rules-body">
+        <h3>1. Bàn cờ &amp; Mục tiêu</h3>
+        <p>Bàn cờ gồm <strong>9 cột × 10 hàng</strong>, đánh trong các <strong>ô vuông</strong>. <strong>Phe Cờ Tướng (Đỏ) đi trước.</strong> Ở giữa là <strong>Sông</strong> (ngăn cách hàng 5 và 6). Phía Cờ Tướng có <strong>Cung 3×3</strong>. Mục tiêu là <strong>Chiếu bí</strong> Vua/Tướng của đối phương.</p>
+
+        <h3>2. Phe Cờ Vua (Trắng — Ở dưới, 13 quân)</h3>
+        <ul>
+          <li><strong>Vua (♔):</strong> Đi 1 ô mọi hướng. Không được đối mặt trực tiếp với Tướng Đỏ trên cùng cột dọc.</li>
+          <li><strong>Hậu (♕):</strong> Đi chéo tối đa <strong>2 ô</strong>, đi ngang/dọc chỉ được <strong>1 ô</strong> để cân bằng.</li>
+          <li><strong>Xe (♖):</strong> Đi thẳng/ngang không giới hạn.</li>
+          <li><strong>Tượng / Tịnh (♗ — 1 quân):</strong> Đi chéo <strong>tối đa 2 ô</strong> mỗi nước.</li>
+          <li><strong>Mã (♘):</strong> Đi chữ L, nhảy qua quân bình thường.</li>
+          <li><strong>Cận Vệ (⛨):</strong> Đi 1 ô mọi hướng tự do trên toàn bàn cờ.</li>
+          <li><strong>Tốt (♙ — 5 quân):</strong> Đi thẳng <strong>1 ô</strong> mỗi nước, ăn chéo 1 ô. Xuống hàng cuối phong thành <strong>Xe, Mã hoặc Tượng</strong>.</li>
+        </ul>
+
+        <h3>3. Phe Cờ Tướng (Đỏ — Ở trên, 16 quân)</h3>
+        <ul>
+          <li><strong>Tướng (帥):</strong> Đi trong Cung <strong>3×3</strong> chuẩn (<strong>1 ô mọi hướng, kể cả đi chéo</strong>).</li>
+          <li><strong>Sĩ (仕):</strong> Đi chéo 1 ô trong vùng mở rộng <strong>5×3</strong>.</li>
+          <li><strong>Tượng (相):</strong> Đi chéo &amp; ăn quân tối đa <strong>2 ô</strong> giống Tịnh Trắng (qua sông tự do).</li>
+          <li><strong>Mã (馬):</strong> Đi chữ L, bị cản chân nếu có quân đứng sát theo hướng đi.</li>
+          <li><strong>Xe (車):</strong> Đi thẳng/ngang không giới hạn.</li>
+          <li><strong>Pháo (炮):</strong> Đi như Xe, ăn quân qua đúng <strong>1 quân ngòi bất kỳ phe nào</strong>.</li>
+          <li><strong>Tốt (兵 — 5 quân):</strong> Qua sông được đi ngang. Xuống hàng cuối phong thành <strong>Pháo hoặc Mã</strong>!</li>
+        </ul>
+
+        <h3>4. Ba Bản Đồ Online (Chủ phòng chọn)</h3>
+        <ul>
+          <li><strong>🗺️ Bản đồ Thường (Cổ Điển):</strong> Đánh thuần chiến thuật 9×10 tiêu chuẩn.</li>
+          <li><strong>🔥 Bản đồ Tử Chiến:</strong> Bo Lôi Kiếp 5 vòng thu hẹp bàn cờ + Sĩ đi ngang + 👁️ Đọc Tâm Thuật + Meme chiếu tướng + ⚡ Hiệu ứng Tiên Nghịch.</li>
+          <li><strong>🎭 Cờ Bịp (Ẩn Quân):</strong> Xáo trộn &amp; úp toàn bộ quân 2 phe trên bàn cờ!</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Modal (kept intact for game.js) -->
+  <div id="report-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content report-content">
+      <div class="modal-header">
+        <h2>📊 Tổng Hợp Dữ Liệu &amp; Gửi Về Máy Chủ</h2>
+        <button id="btn-close-report" class="btn-close" aria-label="Đóng">✕</button>
+      </div>
+      <div class="report-body">
+        <div class="report-stats" id="report-stats"></div>
+        <div class="report-section">
+          <div class="card-title">Nhật ký các ván &amp; Đánh giá AI gần nhất</div>
+          <div id="report-table-wrap" class="report-table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Thể loại</th>
+                  <th>Thắng</th>
+                  <th>Nước</th>
+                  <th>Đánh giá / Đề xuất Gemini</th>
+                </tr>
+              </thead>
+              <tbody id="report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <label for="input-report-note" class="report-label">Ghi chú / Phản hồi thêm của bạn:</label>
+          <textarea id="input-report-note" class="report-textarea" rows="2" placeholder="Ví dụ: Thấy Pháo hơi yếu ở giữa trận, cần tăng..."></textarea>
+        </div>
+
+        <div class="report-section">
+          <label for="input-webhook-url" class="report-label">Link máy chủ nhận (Discord Webhook / Formspree / Google Script):</label>
+          <div class="webhook-row">
+            <input id="input-webhook-url" type="url" class="room-input webhook-input" placeholder="https://discord.com/api/webhooks/..." />
+            <button id="btn-save-webhook" class="btn btn-secondary btn-sm">Lưu link</button>
+          </div>
+        </div>
+
+        <div class="report-actions">
+          <button id="btn-send-report" class="btn btn-primary">📤 Gửi về máy chủ</button>
+          <button id="btn-copy-report" class="btn btn-secondary">📋 Copy báo cáo</button>
+          <button id="btn-download-report" class="btn btn-secondary">💾 Tải file .txt</button>
+          <button id="btn-clear-reports" class="btn btn-secondary">🗑️ Xoá nhật ký</button>
+        </div>
+        <div id="report-status" class="online-status"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="engine.js"></script>
+  <script src="game.js"></script>
+  <script src="chess4p.js"></script>
+</body>
+</html>
