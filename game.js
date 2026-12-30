@@ -1,7 +1,7 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '5.1.0';
+const APP_VERSION = '5.2.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
-const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/C-vua/refs/heads/main/version.json';
+const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
 const DEFAULT_WEBHOOK_URL = '';
 
@@ -706,9 +706,35 @@ function updateDeathmatchHUD() {
   }
 }
 
+let onlineMapDrawerOpen = false;
+
 function updateMapCardsUI() {
+  const isHybrid = gameVariant === 'hybrid';
+  const mapCompact = document.getElementById('online-map-compact');
+  const mapBadge = document.getElementById('online-map-badge');
+  const btnToggleMaps = document.getElementById('btn-toggle-online-maps');
   const mapWrap = document.querySelector('.map-selector-wrap');
-  if (mapWrap) mapWrap.classList.toggle('hidden', gameVariant !== 'hybrid');
+
+  if (mapCompact) mapCompact.classList.toggle('hidden', !isHybrid);
+  if (mapBadge) {
+    const labelMap = {
+      classic: '🗺️ Map: Cổ Điển',
+      deathmatch: '🔥 Map: Tử Chiến',
+      bluff: '🎭 Map: Cờ Bịp',
+    };
+    mapBadge.textContent = labelMap[onlineMap] || labelMap.classic;
+    mapBadge.classList.toggle('is-deathmatch', onlineMap === 'deathmatch');
+    mapBadge.classList.toggle('is-bluff', onlineMap === 'bluff');
+  }
+
+  const lockForGuest = onlineConnected && !isHost;
+  if (lockForGuest) onlineMapDrawerOpen = false;
+  if (btnToggleMaps) {
+    btnToggleMaps.disabled = lockForGuest;
+    btnToggleMaps.textContent = onlineMapDrawerOpen ? '✕ Đóng chọn map' : '⇄ Chọn map khác';
+  }
+  if (mapWrap) mapWrap.classList.toggle('hidden', !isHybrid || !onlineMapDrawerOpen);
+
   btnMapClassic.classList.toggle('active', onlineMap === 'classic');
   btnMapDeathmatch.classList.toggle('active', onlineMap === 'deathmatch');
   btnMapDeathmatch.classList.toggle('deathmatch', onlineMap === 'deathmatch');
@@ -716,11 +742,16 @@ function updateMapCardsUI() {
     btnMapBluff.classList.toggle('active', onlineMap === 'bluff');
     btnMapBluff.classList.toggle('bluff', onlineMap === 'bluff');
   }
-  const lockForGuest = onlineConnected && !isHost;
   btnMapClassic.disabled = lockForGuest;
   btnMapDeathmatch.disabled = lockForGuest;
   if (btnMapBluff) btnMapBluff.disabled = lockForGuest;
 }
+
+document.getElementById('btn-toggle-online-maps')?.addEventListener('click', () => {
+  if (onlineConnected && !isHost) return;
+  onlineMapDrawerOpen = !onlineMapDrawerOpen;
+  updateMapCardsUI();
+});
 
 function updateVariantLabels() {
   btnVarHybrid.classList.toggle('active', gameVariant === 'hybrid');
@@ -2344,6 +2375,7 @@ function setupConnection(connection) {
 function selectOnlineMap(mapType) {
   if (onlineConnected && !isHost) return;
   onlineMap = ['deathmatch', 'bluff'].includes(mapType) ? mapType : 'classic';
+  onlineMapDrawerOpen = false; // Tự đóng lại sau khi chọn để không bấm nhầm!
   if (onlineConnected && isHost && conn && conn.open) {
     conn.send({ type: 'map_config', map: onlineMap });
     if (onlineMap === 'bluff') {
@@ -2909,6 +2941,7 @@ if (btnSendReport) {
     const fallback = {
       name: 'Kỳ Thủ Đông Tây',
       avatar: '🐉',
+      avatarImg: '',     // DataURL (160x160 compressed square JPEG/WebP)
       prefSide: 'chess', // 'chess' | 'xiangqi'
       skin: 'wood',      // 'wood' | 'jade' | 'obsidian' | 'royal'
       cursorFx: 'gold',  // 'gold' | 'thunder' | 'fire' | 'off'
@@ -3052,13 +3085,53 @@ if (btnSendReport) {
     if (realDesc) lobbyAiDesc.textContent = realDesc.textContent;
   }
 
+  // Helper: render custom uploaded image or fallback emoji cleanly into any avatar container
+  function renderAvatarEl(el, emoji, imgDataUrl = '') {
+    if (!el) return;
+    if (imgDataUrl) {
+      el.innerHTML = `<img class="avatar-img-fit" src="${imgDataUrl}" alt="Avatar" />`;
+    } else {
+      el.textContent = emoji || '🐉';
+    }
+  }
+
+  // Helper: auto center-crop & compress uploaded avatar image to 160x160 JPEG (~12KB) for localStorage
+  function compressAvatarFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type.startsWith('image/')) {
+        reject(new Error('Vui lòng chọn tệp ảnh hợp lệ (JPG, PNG, WebP).'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được tệp ảnh.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Ảnh bị lỗi hoặc không hỗ trợ.'));
+        img.onload = () => {
+          const size = 160;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/jpeg', 0.86));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   // Apply Skin & Profile across Lobby and Arena
   function applyProfileUI() {
     body.setAttribute('data-board-skin', profile.skin);
     body.setAttribute('data-cursor-fx', profile.cursorFx || 'gold');
 
     const st = computePlayerStats();
-    profileAvatarDisplay.textContent = profile.avatar;
+    renderAvatarEl(profileAvatarDisplay, profile.avatar, profile.avatarImg);
     profileNameDisplay.textContent = profile.name;
     profileTitleDisplay.textContent = st.rank;
 
@@ -3127,69 +3200,141 @@ if (btnSendReport) {
     }
   }
 
-  // Render Wizard Steps 1 -> 2 -> 3 coherently
+  // Stylized Split-Screen Lobby Panel State ('none' | 'ai' | 'online' | 'pvp' | 'chess4p' | 'aivai' | 'settings' | 'guide')
+  let activeLobbyPanel = 'none';
+  const p5MenuEl = document.getElementById('p5-menu');
+  const p5HeroStage = document.getElementById('p5-hero-stage');
+  const p5DrawerEl = document.getElementById('p5-drawer');
+  const p5DrawerTitle = document.getElementById('p5-drawer-title');
+  const p5VariantStrip = document.getElementById('p5-variant-strip');
+  const setupSettings = document.getElementById('setup-settings');
+  const setupGuide = document.getElementById('setup-guide');
+  const btnEnterArenaLabel = document.getElementById('btn-enter-arena-label');
+  const p5SoundToggleBtn = document.getElementById('p5-btn-sound-toggle');
+
+  const PANEL_INFO = {
+    ai:       { title: 'ĐẤU VỚI MÁY (AI)', sub: 'Chọn thể loại cờ, phe cầm và cảnh giới AI Tu Tiên', accent: 'cyan',   cta: '⚔️ KHAI TRẬN NGAY' },
+    online:   { title: 'PHÒNG SOLO ONLINE', sub: 'Chọn bản đồ đặc biệt hoặc nhập mã phòng từ bạn bè', accent: 'sky',    cta: '🌐 VÀO SẢNH ONLINE' },
+    pvp:      { title: '2 NGƯỜI CHUNG MÁY', sub: 'Đặt tên 2 kỳ thủ và giao đấu trực tiếp',             accent: 'gold',   cta: '⚔️ KHAI TRẬN NGAY' },
+    chess4p:  { title: 'CỜ VUA 4 NGƯỜI (14×14)', sub: 'Đại chiến chữ thập 4 phe — hỗ trợ điền Bot & Online', accent: 'violet', cta: '👑 VÀO BÀN 4 NGƯỜI' },
+    aivai:    { title: 'MÁY ĐẤU MÁY (AI VS AI)', sub: 'Chọn 2 cảnh giới AI tự động giao chiến',           accent: 'orange', cta: '⚡ BẮT ĐẦU QUAN SÁT' },
+    settings: { title: 'CÀI ĐẶT & CÁ NHÂN HÓA', sub: 'Tùy chỉnh bàn cờ, hiệu ứng chuột, âm thanh & hồ sơ', accent: 'yellow', cta: '' },
+    guide:    { title: 'HƯỚNG DẪN LUẬT CHƠI', sub: 'Nắm nhanh luật Cờ Lai, Tử Chiến & Cờ Vua 4 Người',   accent: 'mint',   cta: '' },
+  };
+
+  function playMenuTickSfx() {
+    if (typeof soundEnabled !== 'undefined' && !soundEnabled) return;
+    try {
+      if (!battleAudioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        battleAudioCtx = new AC();
+      }
+      if (battleAudioCtx.state === 'suspended') battleAudioCtx.resume();
+      const ctx = battleAudioCtx;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(760, now);
+      osc.frequency.exponentialRampToValueAtTime(1120, now + 0.035);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } catch (e) { /* ignore */ }
+  }
+
+  function openLobbyPanel(panelKey) {
+    activeLobbyPanel = panelKey;
+    if (panelKey === 'chess4p') {
+      wizVariant = 'chess4p';
+    } else if (['ai', 'online', 'pvp', 'aivai'].includes(panelKey)) {
+      if (wizVariant === 'chess4p') wizVariant = 'hybrid';
+      wizMode = panelKey;
+    }
+    renderWizard();
+  }
+
+  function closeLobbyPanel() {
+    activeLobbyPanel = 'none';
+    renderWizard();
+  }
+
+  function syncP5SoundButton() {
+    if (!p5SoundToggleBtn) return;
+    const isOn = typeof soundEnabled === 'undefined' ? true : Boolean(soundEnabled);
+    p5SoundToggleBtn.textContent = isOn ? 'ĐANG BẬT 🔊' : 'ĐÃ TẮT 🔇';
+    p5SoundToggleBtn.classList.toggle('active', isOn);
+  }
+
+  // Render Stylized Split-Screen Lobby & Drawer coherently
   function renderWizard() {
-    // Step 1 active card
-    lobbyVariantList.querySelectorAll('.choice-card').forEach((btn) => {
+    // Active highlight on left P5 menu
+    p5MenuEl?.querySelectorAll('.p5-nav-item').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.panel === activeLobbyPanel);
+    });
+
+    const drawerOpen = activeLobbyPanel !== 'none';
+    p5HeroStage?.classList.toggle('hidden', drawerOpen);
+    p5DrawerEl?.classList.toggle('hidden', !drawerOpen);
+
+    // Variant pills inside drawer
+    lobbyVariantList?.querySelectorAll('.p5-var-pill').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.variant === wizVariant);
     });
 
-    const is4P = wizVariant === 'chess4p';
-    lobbyModeList.classList.toggle('hidden', is4P);
-    lobby4pModeBox.classList.toggle('hidden', !is4P);
-    step2Subtitle.textContent = is4P
-      ? 'Chế độ 4 Người tích hợp sẵn Bot & Phòng Online'
-      : 'Chọn đối thủ của bạn trong ván này';
+    const is4P = activeLobbyPanel === 'chess4p' || wizVariant === 'chess4p';
+    const isPlayPanel = ['ai', 'online', 'pvp', 'chess4p', 'aivai'].includes(activeLobbyPanel);
+    const showVariantStrip = ['ai', 'online', 'pvp', 'aivai'].includes(activeLobbyPanel);
 
-    // Step 2 active card
-    lobbyModeList.querySelectorAll('.choice-card').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.mode === wizMode);
-    });
-
-    // Step 3 visibility
-    setupAi.classList.toggle('hidden', is4P || wizMode !== 'ai');
-    setupOnline.classList.toggle('hidden', is4P || wizMode !== 'online');
-    setupPvp.classList.toggle('hidden', is4P || wizMode !== 'pvp');
-    setupAivai.classList.toggle('hidden', is4P || wizMode !== 'aivai');
-    setup4p.classList.toggle('hidden', !is4P);
-
-    if (is4P) {
-      step3Subtitle.textContent = 'Sẵn sàng vào bàn chữ thập 14×14';
-    } else if (wizMode === 'ai') {
-      step3Subtitle.textContent = 'Chọn phe bạn muốn cầm và cấp độ AI';
-    } else if (wizMode === 'online') {
-      step3Subtitle.textContent = 'Chọn bản đồ hoặc nhập mã phòng có sẵn';
-    } else if (wizMode === 'pvp') {
-      step3Subtitle.textContent = 'Đặt tên 2 kỳ thủ ngồi chung máy';
-    } else {
-      step3Subtitle.textContent = 'Chọn cảnh giới cho 2 máy tự giao chiến';
+    if (drawerOpen && PANEL_INFO[activeLobbyPanel]) {
+      const info = PANEL_INFO[activeLobbyPanel];
+      p5DrawerEl.setAttribute('data-accent', info.accent);
+      if (p5DrawerTitle) p5DrawerTitle.textContent = info.title;
+      if (step3Subtitle) step3Subtitle.textContent = info.sub;
+      if (btnEnterArenaLabel && info.cta) btnEnterArenaLabel.textContent = info.cta;
     }
+
+    p5VariantStrip?.classList.toggle('hidden', !showVariantStrip);
+    setupAi?.classList.toggle('hidden', activeLobbyPanel !== 'ai');
+    setupOnline?.classList.toggle('hidden', activeLobbyPanel !== 'online');
+    setupPvp?.classList.toggle('hidden', activeLobbyPanel !== 'pvp');
+    setupAivai?.classList.toggle('hidden', activeLobbyPanel !== 'aivai');
+    setup4p?.classList.toggle('hidden', activeLobbyPanel !== 'chess4p');
+    setupSettings?.classList.toggle('hidden', activeLobbyPanel !== 'settings');
+    setupGuide?.classList.toggle('hidden', activeLobbyPanel !== 'guide');
+
+    btnEnterArena?.classList.toggle('hidden', !isPlayPanel);
+    launchSummaryText?.classList.toggle('hidden', !isPlayPanel);
 
     updateSideLabelsForVariant();
 
     // Side pills
-    lobbySidePicks.querySelectorAll('.side-pill').forEach((btn) => {
+    lobbySidePicks?.querySelectorAll('.side-pill').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.side === wizSide);
     });
 
     // Map pills
-    lobbyMapPicks.querySelectorAll('.mini-map-btn').forEach((btn) => {
+    lobbyMapPicks?.querySelectorAll('.mini-map-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.map === wizMap);
     });
 
     // Launch Summary Text
-    const vInfo = VARIANT_META[wizVariant];
+    const vInfo = VARIANT_META[is4P ? 'chess4p' : wizVariant] || VARIANT_META.hybrid;
     if (is4P) {
-      const code = (lobby4pCode.value || '').trim();
+      const code = (lobby4pCode?.value || '').trim();
       launchSummaryText.innerHTML = code
         ? `Sẵn sàng: <strong>${vInfo.short}</strong> • Vào phòng <strong>${code.toUpperCase()}</strong>`
         : `Sẵn sàng: <strong>${vInfo.short}</strong> • <strong>Đấu Bot / Mở phòng 4P</strong>`;
     } else {
-      const mInfo = MODE_META[wizMode];
+      const mInfo = MODE_META[wizMode] || MODE_META.ai;
       launchSummaryText.innerHTML = `Sẵn sàng: <strong>${vInfo.short}</strong> • <strong>${mInfo.title}</strong>`;
     }
 
-    btnResumeArena.classList.toggle('hidden', !hasActiveSession);
+    syncP5SoundButton();
+    btnResumeArena?.classList.toggle('hidden', !hasActiveSession);
   }
 
   // Update Personalized Combatants Card & Board Strips inside Arena
@@ -3208,11 +3353,11 @@ if (btnSendReport) {
     if (curMode === 'ai') {
       const userPlaysBottom = (document.getElementById('sel-ai-side')?.value || 'chess') === 'chess';
       if (userPlaysBottom) {
-        bottomPlayerAvatar.textContent = profile.avatar;
+        renderAvatarEl(bottomPlayerAvatar, profile.avatar, profile.avatarImg);
         bottomPlayerName.textContent = profile.name;
         bottomPlayerAvatar.classList.add('me');
 
-        topPlayerAvatar.textContent = '🤖';
+        renderAvatarEl(topPlayerAvatar, '🤖', '');
         topPlayerName.textContent = aiName;
         topPlayerAvatar.classList.remove('me');
 
@@ -3221,11 +3366,11 @@ if (btnSendReport) {
         stripTopTag.textContent = `🤖 ${aiName}`;
         stripTopTag.classList.remove('me-tag');
       } else {
-        topPlayerAvatar.textContent = profile.avatar;
+        renderAvatarEl(topPlayerAvatar, profile.avatar, profile.avatarImg);
         topPlayerName.textContent = profile.name;
         topPlayerAvatar.classList.add('me');
 
-        bottomPlayerAvatar.textContent = '🤖';
+        renderAvatarEl(bottomPlayerAvatar, '🤖', '');
         bottomPlayerName.textContent = aiName;
         bottomPlayerAvatar.classList.remove('me');
 
@@ -3238,11 +3383,11 @@ if (btnSendReport) {
       const p1 = (lobbyP1Name?.value || '').trim() || profile.name;
       const p2 = (lobbyP2Name?.value || '').trim() || profile.guestName || 'Kỳ Thủ Khách';
 
-      bottomPlayerAvatar.textContent = profile.avatar;
+      renderAvatarEl(bottomPlayerAvatar, profile.avatar, profile.avatarImg);
       bottomPlayerName.textContent = p1;
       bottomPlayerAvatar.classList.add('me');
 
-      topPlayerAvatar.textContent = '👤';
+      renderAvatarEl(topPlayerAvatar, '👤', '');
       topPlayerName.textContent = p2;
       topPlayerAvatar.classList.remove('me');
 
@@ -3254,9 +3399,9 @@ if (btnSendReport) {
       const rName = redSel?.options[redSel.selectedIndex]?.text || 'AI Trên';
       const wName = whiteSel?.options[whiteSel.selectedIndex]?.text || 'AI Dưới';
 
-      topPlayerAvatar.textContent = '🤖';
+      renderAvatarEl(topPlayerAvatar, '🤖', '');
       topPlayerName.textContent = rName;
-      bottomPlayerAvatar.textContent = '🤖';
+      renderAvatarEl(bottomPlayerAvatar, '🤖', '');
       bottomPlayerName.textContent = wName;
 
       stripTopTag.textContent = `🤖 ${rName}`;
@@ -3264,16 +3409,16 @@ if (btnSendReport) {
     } else if (curMode === 'online') {
       const myOnlineSide = typeof mySide !== 'undefined' ? mySide : null;
       if (myOnlineSide === 'xiangqi') {
-        topPlayerAvatar.textContent = profile.avatar;
+        renderAvatarEl(topPlayerAvatar, profile.avatar, profile.avatarImg);
         topPlayerName.textContent = `${profile.name} (Bạn)`;
-        bottomPlayerAvatar.textContent = '🌐';
+        renderAvatarEl(bottomPlayerAvatar, '🌐', '');
         bottomPlayerName.textContent = 'Đối Thủ Online';
         stripTopTag.textContent = `${profile.avatar} ${profile.name}`;
         stripBottomTag.textContent = '🌐 Đối Thủ';
       } else {
-        bottomPlayerAvatar.textContent = profile.avatar;
+        renderAvatarEl(bottomPlayerAvatar, profile.avatar, profile.avatarImg);
         bottomPlayerName.textContent = `${profile.name} (Bạn)`;
-        topPlayerAvatar.textContent = '🌐';
+        renderAvatarEl(topPlayerAvatar, '🌐', '');
         topPlayerName.textContent = 'Đối Thủ Online';
         stripBottomTag.textContent = `${profile.avatar} ${profile.name}`;
         stripTopTag.textContent = '🌐 Đối Thủ';
@@ -3386,17 +3531,48 @@ if (btnSendReport) {
   }
 
   // ==================== EVENT BINDINGS ====================
-  lobbyVariantList.addEventListener('click', (e) => {
-    const card = e.target.closest('.choice-card');
-    if (!card) return;
-    wizVariant = card.dataset.variant;
-    renderWizard();
+  // Left P5 Slanted Menu: hover tick + click opens/toggles right diagonal drawer
+  p5MenuEl?.querySelectorAll('.p5-nav-item').forEach((item) => {
+    item.addEventListener('pointerenter', () => playMenuTickSfx());
+    item.addEventListener('click', () => {
+      const key = item.dataset.panel;
+      if (activeLobbyPanel === key) closeLobbyPanel();
+      else openLobbyPanel(key);
+    });
   });
 
-  lobbyModeList.addEventListener('click', (e) => {
-    const card = e.target.closest('.choice-card');
-    if (!card) return;
-    wizMode = card.dataset.mode;
+  document.getElementById('btn-p5-close')?.addEventListener('click', closeLobbyPanel);
+  document.getElementById('btn-p5-close-top')?.addEventListener('click', closeLobbyPanel);
+
+  document.getElementById('btn-quick-play')?.addEventListener('click', () => {
+    wizVariant = 'hybrid';
+    wizMode = 'ai';
+    launchIntoArena();
+  });
+
+  p5SoundToggleBtn?.addEventListener('click', () => {
+    document.getElementById('btn-sound')?.click();
+    syncP5SoundButton();
+  });
+
+  document.getElementById('p5-btn-open-profile')?.addEventListener('click', () => {
+    openCustomizeModal();
+  });
+
+  document.getElementById('p5-btn-open-gemini')?.addEventListener('click', () => {
+    settingsModal?.classList.remove('hidden');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && body.classList.contains('in-lobby') && activeLobbyPanel !== 'none') {
+      closeLobbyPanel();
+    }
+  });
+
+  lobbyVariantList?.addEventListener('click', (e) => {
+    const pill = e.target.closest('.p5-var-pill');
+    if (!pill) return;
+    wizVariant = pill.dataset.variant;
     renderWizard();
   });
 
@@ -3463,6 +3639,20 @@ if (btnSendReport) {
   document.getElementById('lobby-btn-rules')?.addEventListener('click', () => {
     document.getElementById('btn-rules')?.click();
   });
+
+  // Tabbed Rules Modal Switcher
+  const rulesTabsEl = document.getElementById('rules-tabs');
+  rulesTabsEl?.addEventListener('click', (e) => {
+    const tab = e.target.closest('.rules-tab');
+    if (!tab) return;
+    const key = tab.dataset.rtab;
+    rulesTabsEl.querySelectorAll('.rules-tab').forEach((b) => {
+      b.classList.toggle('active', b === tab);
+    });
+    ['hybrid', 'variants', 'modes'].forEach((k) => {
+      document.getElementById(`rtab-${k}`)?.classList.toggle('active', k === key);
+    });
+  });
   document.getElementById('lobby-btn-report')?.addEventListener('click', () => {
     document.getElementById('btn-report')?.click();
   });
@@ -3481,23 +3671,38 @@ if (btnSendReport) {
 
   // Customize Profile Modal Logic
   let draftAvatar = profile.avatar;
+  let draftAvatarImg = profile.avatarImg || '';
   let draftPrefSide = profile.prefSide;
   let draftSkin = profile.skin;
   let draftFx = profile.cursorFx || 'gold';
   const modalFxDots = document.getElementById('modal-fx-dots');
+  const avatarUploadPreview = document.getElementById('avatar-upload-preview');
+  const inputAvatarFile = document.getElementById('input-avatar-file');
+  const btnClearAvatarImg = document.getElementById('btn-clear-avatar-img');
+  const avatarUploadHint = document.getElementById('avatar-upload-hint');
+
+  function syncAvatarPreviewUI() {
+    renderAvatarEl(avatarUploadPreview, draftAvatar, draftAvatarImg);
+    btnClearAvatarImg?.classList.toggle('hidden', !draftAvatarImg);
+    avatarPickerGrid?.querySelectorAll('.avatar-choice').forEach((b) => {
+      b.classList.toggle('active', !draftAvatarImg && b.dataset.avatar === draftAvatar);
+    });
+  }
 
   function openCustomizeModal() {
     draftAvatar = profile.avatar;
+    draftAvatarImg = profile.avatarImg || '';
     draftPrefSide = profile.prefSide;
     draftSkin = profile.skin;
     draftFx = profile.cursorFx || 'gold';
 
     inputPlayerName.value = profile.name;
     chkShowTips.checked = Boolean(profile.showTips);
+    if (avatarUploadHint) {
+      avatarUploadHint.textContent = 'Hỗ trợ JPG, PNG, WebP — tự cắt vuông & lưu sẵn trên máy.';
+    }
+    syncAvatarPreviewUI();
 
-    avatarPickerGrid.querySelectorAll('.avatar-choice').forEach((b) => {
-      b.classList.toggle('active', b.dataset.avatar === draftAvatar);
-    });
     custPrefSide.querySelectorAll('[data-pref-side]').forEach((b) => {
       b.classList.toggle('active', b.dataset.prefSide === draftPrefSide);
     });
@@ -3510,6 +3715,26 @@ if (btnSendReport) {
 
     customizeModal.classList.remove('hidden');
   }
+
+  inputAvatarFile?.addEventListener('change', async () => {
+    const file = inputAvatarFile.files?.[0];
+    if (!file) return;
+    try {
+      draftAvatarImg = await compressAvatarFile(file);
+      syncAvatarPreviewUI();
+      if (avatarUploadHint) avatarUploadHint.textContent = '✅ Đã tải ảnh thành công! Bấm "Lưu Hồ Sơ" để áp dụng.';
+    } catch (err) {
+      if (avatarUploadHint) avatarUploadHint.textContent = `❌ ${err.message || 'Không tải được ảnh.'}`;
+    } finally {
+      inputAvatarFile.value = '';
+    }
+  });
+
+  btnClearAvatarImg?.addEventListener('click', () => {
+    draftAvatarImg = '';
+    syncAvatarPreviewUI();
+    if (avatarUploadHint) avatarUploadHint.textContent = 'Đã xoá ảnh — đang dùng icon Linh Thú.';
+  });
 
   document.getElementById('btn-open-customize')?.addEventListener('click', openCustomizeModal);
   document.getElementById('btn-edit-profile')?.addEventListener('click', openCustomizeModal);
@@ -3532,9 +3757,8 @@ if (btnSendReport) {
     const btn = e.target.closest('.avatar-choice');
     if (!btn) return;
     draftAvatar = btn.dataset.avatar;
-    avatarPickerGrid.querySelectorAll('.avatar-choice').forEach((b) => {
-      b.classList.toggle('active', b === btn);
-    });
+    draftAvatarImg = '';
+    syncAvatarPreviewUI();
   });
 
   custPrefSide?.addEventListener('click', (e) => {
@@ -3570,6 +3794,7 @@ if (btnSendReport) {
     const cleanName = (inputPlayerName.value || '').trim().slice(0, 24) || 'Kỳ Thủ Đông Tây';
     profile.name = cleanName;
     profile.avatar = draftAvatar;
+    profile.avatarImg = draftAvatarImg;
     profile.prefSide = draftPrefSide;
     profile.skin = draftSkin;
     profile.cursorFx = draftFx;
@@ -4113,14 +4338,14 @@ if (btnSendReport) {
         eastIcon.textContent = '👑';
         eastRole.textContent = 'ĐẠI CHIẾN 4 PHE';
         eastName.textContent = '3 ĐỐI THỦ';
-        westIcon.textContent = profile.avatar;
+        renderAvatarEl(westIcon, profile.avatar, profile.avatarImg);
         westRole.textContent = 'GHẾ ĐỎ (CHỦ PHÒNG)';
         westName.textContent = profile.name;
       } else {
-        eastIcon.textContent = topPlayerAvatar?.textContent || '帥';
+        eastIcon.innerHTML = topPlayerAvatar?.innerHTML || '帥';
         eastRole.textContent = (topPlayerRole?.textContent || 'PHE TRÊN').toUpperCase();
         eastName.textContent = topPlayerName?.textContent || 'Đối Thủ';
-        westIcon.textContent = bottomPlayerAvatar?.textContent || profile.avatar;
+        westIcon.innerHTML = bottomPlayerAvatar?.innerHTML || profile.avatar;
         westRole.textContent = (bottomPlayerRole?.textContent || 'PHE DƯỚI').toUpperCase();
         westName.textContent = bottomPlayerName?.textContent || profile.name;
       }
@@ -4516,7 +4741,96 @@ if (btnSendReport) {
       const winLabel = typeof sideDisplayName === 'function' ? sideDisplayName(winnerSide) : 'Kỳ Thủ';
       showBattleBanner('🏆 ĐẠI THẮNG — CHIẾU BÍ!', `${winLabel} thống lĩnh kỳ đài!`);
     }
+    setTimeout(() => showMatchResultScreen(winnerSide), 950);
   }
+
+  // Persona 3 Reload Style End-of-Match Result Cut-In Screen
+  const p3Overlay = document.getElementById('match-result-overlay');
+  function showMatchResultScreen(resSide) {
+    if (!p3Overlay) return;
+    const isDraw = resSide === 'draw';
+    const curMode = typeof gameMode !== 'undefined' ? gameMode : 'ai';
+
+    let userWon = !isDraw;
+    if (!isDraw && curMode === 'ai' && typeof aiSide !== 'undefined') {
+      userWon = resSide !== aiSide;
+    } else if (!isDraw && curMode === 'online' && typeof mySide !== 'undefined' && mySide) {
+      userWon = resSide === mySide;
+    }
+
+    p3Overlay.classList.remove('hidden', 'is-victory', 'is-defeat', 'is-draw');
+    p3Overlay.classList.add(isDraw ? 'is-draw' : (userWon ? 'is-victory' : 'is-defeat'));
+
+    const eyebrow = document.getElementById('p3-eyebrow');
+    const portrait = document.getElementById('p3-portrait');
+    const headline = document.getElementById('p3-headline');
+    const tag1 = document.getElementById('p3-tag-1');
+    const tag2 = document.getElementById('p3-tag-2');
+    const badge = document.getElementById('p3-match-badge');
+    const cardEmblem = document.getElementById('p3-card-emblem');
+    const watermark = document.getElementById('p3-watermark');
+    const winnerLine = document.getElementById('p3-winner-line');
+    const descEl = document.getElementById('p3-result-desc');
+    const movesNum = document.getElementById('p3-moves-num');
+
+    const vLabel = (VARIANT_META[typeof gameVariant !== 'undefined' ? gameVariant : 'hybrid']?.short || 'Cờ Lai 9×10').toUpperCase();
+    const mLabel = (MODE_META[curMode]?.pill || 'ĐẤU MÁY').toUpperCase();
+    const plies = typeof history !== 'undefined' ? history.length : 0;
+    const mat = typeof calcMaterial === 'function' ? calcMaterial() : { xScore: 0, cScore: 0 };
+    const winSideName = isDraw ? 'BẤT PHÂN THẮNG BẠI' : (typeof sideDisplayName === 'function' ? sideDisplayName(resSide).toUpperCase() : 'CHIẾN THẮNG');
+
+    if (badge) badge.textContent = `${vLabel} • ${mLabel}`;
+    if (cardEmblem) cardEmblem.textContent = isDraw ? '⚔' : (resSide === 'xiangqi' ? '帥' : '♔');
+    if (movesNum) movesNum.textContent = String(plies || 24);
+
+    if (isDraw) {
+      if (eyebrow) eyebrow.textContent = profile.name.toUpperCase();
+      renderAvatarEl(portrait, profile.avatar, profile.avatarImg);
+      if (headline) headline.textContent = 'HÒA CỜ!';
+      if (watermark) watermark.textContent = 'DRAW';
+      if (winnerLine) winnerLine.textContent = 'KỲ PHÙNG ĐỊCH THỦ — HÒA CỜ';
+      if (descEl) descEl.textContent = `Hai bên bất phân thắng bại sau ${plies} nửa nước (Lực còn lại: Trên ${mat.xScore.toFixed(1)} vs Dưới ${mat.cScore.toFixed(1)}).`;
+      if (tag1) tag1.textContent = 'Lặp thế 3 lần / 60 nước hòa';
+      if (tag2) tag2.textContent = `Tỉ số: ${scoreboard?.xiangqi || 0} - ${scoreboard?.chess || 0}`;
+    } else if (userWon) {
+      if (eyebrow) eyebrow.textContent = profile.name.toUpperCase();
+      renderAvatarEl(portrait, profile.avatar, profile.avatarImg);
+      if (headline) headline.textContent = 'CHIẾN THẮNG!';
+      if (watermark) watermark.textContent = 'VICTORY';
+      if (winnerLine) winnerLine.textContent = `${winSideName} TOÀN THẮNG`;
+      if (descEl) descEl.textContent = `Chiếu bí thuyết phục sau ${plies} nửa nước! Tương quan lực kết trận: Trên ${mat.xScore.toFixed(1)} vs Dưới ${mat.cScore.toFixed(1)}.`;
+      if (tag1) tag1.textContent = 'Đạp Thiên Nhất Kích — Chiếu Bí';
+      if (tag2) tag2.textContent = `Tỉ số phiên: ${scoreboard?.xiangqi || 0} - ${scoreboard?.chess || 0}`;
+    } else {
+      if (eyebrow) eyebrow.textContent = 'ĐỐI THỦ ÁP ĐẢO';
+      renderAvatarEl(portrait, curMode === 'ai' ? '🤖' : '🌐', '');
+      if (headline) headline.textContent = 'THẤT BẠI!';
+      if (watermark) watermark.textContent = 'DEFEAT';
+      if (winnerLine) winnerLine.textContent = `${winSideName} GIÀNH CHIẾN THẮNG`;
+      if (descEl) descEl.textContent = `Thế trận ngã ngũ sau ${plies} nửa nước (Lực còn lại: Trên ${mat.xScore.toFixed(1)} vs Dưới ${mat.cScore.toFixed(1)}). Hãy phục thù ở ván sau!`;
+      if (tag1) tag1.textContent = 'Bại binh bất nản — Phục thù ngay';
+      if (tag2) tag2.textContent = `Tỉ số phiên: ${scoreboard?.xiangqi || 0} - ${scoreboard?.chess || 0}`;
+    }
+  }
+  window.previewMatchResult = showMatchResultScreen;
+
+  document.getElementById('btn-p3-review')?.addEventListener('click', () => {
+    p3Overlay?.classList.add('hidden');
+  });
+  document.getElementById('btn-p3-lobby')?.addEventListener('click', () => {
+    p3Overlay?.classList.add('hidden');
+    btnBackLobby?.click();
+  });
+  document.getElementById('btn-p3-rematch')?.addEventListener('click', () => {
+    p3Overlay?.classList.add('hidden');
+    document.getElementById('btn-reset')?.click();
+  });
+  document.getElementById('p5-btn-demo-win')?.addEventListener('click', () => {
+    showMatchResultScreen(typeof aiSide !== 'undefined' && aiSide === 'chess' ? 'xiangqi' : 'chess');
+  });
+  document.getElementById('p5-btn-demo-lose')?.addEventListener('click', () => {
+    showMatchResultScreen(typeof aiSide !== 'undefined' ? aiSide : 'xiangqi');
+  });
 
   // Intercept global executeMove from game.js cleanly!
   if (typeof window.executeMove === 'function') {
@@ -4583,8 +4897,12 @@ if (btnSendReport) {
           } else {
             spawnLandingImpact(toR, toC, sideCol, isKnight || isChariot);
           }
-          if (postGameOver && postGameResult && postGameResult !== 'draw') {
-            spawnVictoryCelebration(postGameResult);
+          if (postGameOver && postGameResult) {
+            if (postGameResult === 'draw') {
+              setTimeout(() => showMatchResultScreen('draw'), 650);
+            } else {
+              spawnVictoryCelebration(postGameResult);
+            }
           } else if (postInCheck && postRoyalPos) {
             spawnCheckVFX(postRoyalPos, postAttackers);
           }
@@ -4977,4 +5295,272 @@ if (btnSendReport) {
 
     requestAnimationFrame(renderBattleCanvas);
   }
+
+  // ===================== BUILT-IN 4-TRACK EDM / SYNTHWAVE / CỔ PHONG BGM ENGINE =====================
+  (() => {
+    const BGM_TRACKS = [
+      {
+        name: '⚡ EDM Cyber Clash',
+        sub: '126 BPM • Electro-House Chiến Thuật',
+        bpm: 126,
+        style: 'edm',
+        // A minor energetic EDM riff (MIDI notes)
+        bass: [45, 45, 45, 48, 41, 41, 43, 43, 48, 48, 48, 50, 43, 43, 40, 43],
+        lead: [69, 0, 72, 76, 0, 74, 72, 69, 65, 0, 69, 72, 0, 71, 69, 67],
+        chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]],
+      },
+      {
+        name: '🔥 Bass Arena Phonk',
+        sub: '132 BPM • Bass Nảy Kịch Tính',
+        bpm: 132,
+        style: 'bass',
+        bass: [40, 0, 40, 43, 40, 0, 47, 45, 40, 0, 40, 43, 38, 0, 43, 42],
+        lead: [64, 67, 71, 0, 72, 71, 67, 0, 64, 67, 74, 71, 69, 67, 64, 0],
+        chords: [[52, 55, 59], [52, 55, 59], [48, 52, 55], [50, 54, 57]],
+      },
+      {
+        name: '🌌 Synthwave Thiên Hà',
+        sub: '112 BPM • Retro-Future Bay Bổng',
+        bpm: 112,
+        style: 'synthwave',
+        bass: [45, 45, 45, 45, 41, 41, 41, 41, 48, 48, 48, 48, 43, 43, 43, 43],
+        lead: [72, 76, 79, 76, 74, 77, 81, 77, 76, 79, 84, 79, 74, 79, 83, 79],
+        chords: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 67]],
+      },
+      {
+        name: '🎋 Cổ Phong Lo-Fi',
+        sub: '88 BPM • Ngũ Cung Đông Phương Thư Giãn',
+        bpm: 88,
+        style: 'guzheng',
+        // D minor pentatonic (D, F, G, A, C)
+        bass: [38, 0, 0, 45, 41, 0, 0, 48, 43, 0, 0, 45, 38, 0, 43, 45],
+        lead: [74, 0, 77, 79, 81, 0, 79, 77, 74, 72, 69, 0, 72, 74, 77, 0],
+        chords: [[50, 57, 62], [53, 60, 65], [55, 62, 67], [50, 57, 62]],
+      },
+    ];
+
+    const btnPlay = document.getElementById('btn-bgm-toggle');
+    const btnNext = document.getElementById('btn-bgm-next');
+    const volSlider = document.getElementById('bgm-volume-slider');
+    const trackNameEl = document.getElementById('bgm-track-name');
+    const trackSubEl = document.getElementById('bgm-track-sub');
+    const eqEl = document.getElementById('bgm-eq');
+    const btnArenaBgm = document.getElementById('btn-arena-bgm');
+    const btnArenaNext = document.getElementById('btn-arena-bgm-next');
+    const p5BgmTracks = document.getElementById('p5-bgm-tracks');
+
+    let bgmCtx = null;
+    let masterGain = null;
+    let bgmPlaying = false;
+    let trackIdx = parseInt(localStorage.getItem('dtdq_bgm_track') || '0', 10) || 0;
+    if (trackIdx < 0 || trackIdx >= BGM_TRACKS.length) trackIdx = 0;
+    let bgmVol = parseInt(localStorage.getItem('dtdq_bgm_vol') || '35', 10);
+    if (Number.isNaN(bgmVol)) bgmVol = 35;
+    if (volSlider) volSlider.value = String(bgmVol);
+
+    let stepIdx = 0;
+    let bgmTimer = null;
+
+    function midiToFreq(m) {
+      return 440 * Math.pow(2, (m - 69) / 12);
+    }
+
+    function ensureBgmAudio() {
+      if (!bgmCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        bgmCtx = new AC();
+        masterGain = bgmCtx.createGain();
+        masterGain.gain.value = (bgmVol / 100) * 0.42;
+        masterGain.connect(bgmCtx.destination);
+      }
+      if (bgmCtx.state === 'suspended') bgmCtx.resume();
+      return true;
+    }
+
+    function playKick(t, punch = 1) {
+      const osc = bgmCtx.createOscillator();
+      const g = bgmCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(145 * punch, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.13);
+      g.gain.setValueAtTime(0.68, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.connect(g).connect(masterGain);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    }
+
+    function playHat(t, open = false) {
+      const dur = open ? 0.12 : 0.04;
+      const bufSize = Math.floor(bgmCtx.sampleRate * dur);
+      const buf = bgmCtx.createBuffer(1, bufSize, bgmCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.35));
+      const src = bgmCtx.createBufferSource();
+      src.buffer = buf;
+      const hp = bgmCtx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 6800;
+      const g = bgmCtx.createGain();
+      g.gain.setValueAtTime(open ? 0.18 : 0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(hp).connect(g).connect(masterGain);
+      src.start(t);
+    }
+
+    function playSnare(t) {
+      const dur = 0.13;
+      const bufSize = Math.floor(bgmCtx.sampleRate * dur);
+      const buf = bgmCtx.createBuffer(1, bufSize, bgmCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.28));
+      const src = bgmCtx.createBufferSource();
+      src.buffer = buf;
+      const bp = bgmCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1900;
+      const g = bgmCtx.createGain();
+      g.gain.setValueAtTime(0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(bp).connect(g).connect(masterGain);
+      src.start(t);
+    }
+
+    function playTone(t, midi, dur, type, vol, cutoff = 2400) {
+      const osc = bgmCtx.createOscillator();
+      const flt = bgmCtx.createBiquadFilter();
+      const g = bgmCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(midiToFreq(midi), t);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(cutoff, t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(300, cutoff * 0.35), t + dur);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(flt).connect(g).connect(masterGain);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    function scheduleStep() {
+      if (!bgmPlaying || !bgmCtx) return;
+      const tr = BGM_TRACKS[trackIdx];
+      const stepSec = (60 / tr.bpm) / 2; // 8th-note groove
+      const t = bgmCtx.currentTime + 0.02;
+      const s = stepIdx % 16;
+
+      // Drums
+      if (tr.style === 'edm' || tr.style === 'synthwave') {
+        if (s % 2 === 0) playKick(t, 1.0); // 4-on-the-floor EDM kick!
+        if (s % 4 === 2) playSnare(t);
+        playHat(t, s % 2 === 1);
+      } else if (tr.style === 'bass') {
+        if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11) playKick(t, 1.15);
+        if (s === 4 || s === 12) playSnare(t);
+        playHat(t, s % 4 === 2);
+      } else {
+        // Cổ Phong Lo-Fi chill beat
+        if (s === 0 || s === 6 || s === 10) playKick(t, 0.78);
+        if (s === 4 || s === 12) playSnare(t);
+        if (s % 2 === 0) playHat(t, false);
+      }
+
+      // Bassline
+      const bNote = tr.bass[s];
+      if (bNote) {
+        const bType = tr.style === 'guzheng' ? 'triangle' : 'sawtooth';
+        playTone(t, bNote, stepSec * 0.9, bType, tr.style === 'bass' ? 0.28 : 0.22, tr.style === 'bass' ? 950 : 750);
+      }
+
+      // Chords every 4 steps (warm pad / EDM stab)
+      if (s % 4 === 0) {
+        const chord = tr.chords[Math.floor(s / 4) % tr.chords.length];
+        chord.forEach((n) => {
+          playTone(t, n, stepSec * 3.6, tr.style === 'edm' ? 'sawtooth' : 'triangle', 0.065, tr.style === 'edm' ? 1600 : 1100);
+        });
+      }
+
+      // Melodic Lead / Guzheng Pluck
+      const lNote = tr.lead[s];
+      if (lNote) {
+        const lType = tr.style === 'guzheng' ? 'triangle' : (tr.style === 'synthwave' ? 'square' : 'sawtooth');
+        const lCut = tr.style === 'guzheng' ? 3200 : (tr.style === 'edm' ? 2800 : 2100);
+        playTone(t, lNote, stepSec * (tr.style === 'guzheng' ? 1.5 : 0.85), lType, tr.style === 'guzheng' ? 0.16 : 0.13, lCut);
+      }
+
+      stepIdx++;
+      bgmTimer = setTimeout(scheduleStep, stepSec * 1000);
+    }
+
+    function syncBgmUI() {
+      const tr = BGM_TRACKS[trackIdx];
+      if (trackNameEl) trackNameEl.textContent = tr.name;
+      if (trackSubEl) trackSubEl.textContent = bgmPlaying ? `Đang phát • ${tr.sub}` : `${tr.sub} • Bấm ▶ để phát`;
+      if (btnPlay) {
+        btnPlay.textContent = bgmPlaying ? '⏸' : '▶';
+        btnPlay.classList.toggle('playing', bgmPlaying);
+      }
+      if (eqEl) eqEl.classList.toggle('playing', bgmPlaying);
+      if (btnArenaBgm) {
+        btnArenaBgm.textContent = bgmPlaying ? `🎵 ${tr.name.split(' ')[1] || 'BGM'}` : '🎵 Nhạc';
+        btnArenaBgm.classList.toggle('active', bgmPlaying);
+      }
+      p5BgmTracks?.querySelectorAll('[data-track]').forEach((b) => {
+        b.classList.toggle('active', parseInt(b.dataset.track, 10) === trackIdx);
+      });
+    }
+
+    function startBgm() {
+      if (!ensureBgmAudio()) return;
+      stopBgm(false);
+      bgmPlaying = true;
+      stepIdx = 0;
+      syncBgmUI();
+      scheduleStep();
+    }
+
+    function stopBgm(updateUi = true) {
+      bgmPlaying = false;
+      if (bgmTimer) {
+        clearTimeout(bgmTimer);
+        bgmTimer = null;
+      }
+      if (updateUi) syncBgmUI();
+    }
+
+    function toggleBgm() {
+      if (bgmPlaying) stopBgm();
+      else startBgm();
+    }
+
+    function selectTrack(idx, autoPlay = true) {
+      trackIdx = ((idx % BGM_TRACKS.length) + BGM_TRACKS.length) % BGM_TRACKS.length;
+      localStorage.setItem('dtdq_bgm_track', String(trackIdx));
+      if (bgmPlaying || autoPlay) startBgm();
+      else syncBgmUI();
+    }
+
+    btnPlay?.addEventListener('click', toggleBgm);
+    btnNext?.addEventListener('click', () => selectTrack(trackIdx + 1, true));
+    btnArenaBgm?.addEventListener('click', toggleBgm);
+    btnArenaNext?.addEventListener('click', () => selectTrack(trackIdx + 1, true));
+
+    p5BgmTracks?.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-track]');
+      if (!chip) return;
+      selectTrack(parseInt(chip.dataset.track, 10) || 0, true);
+    });
+
+    volSlider?.addEventListener('input', () => {
+      bgmVol = parseInt(volSlider.value, 10) || 0;
+      localStorage.setItem('dtdq_bgm_vol', String(bgmVol));
+      if (masterGain && bgmCtx) {
+        masterGain.gain.setTargetAtTime((bgmVol / 100) * 0.42, bgmCtx.currentTime, 0.04);
+      }
+    });
+
+    syncBgmUI();
+  })();
 })();

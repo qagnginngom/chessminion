@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v5.1.0)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v5.2.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -167,6 +167,86 @@
     </div>
   </div>
 
+  <!-- Persona 3 Reload Style 7-Layer End-of-Match Cut-In Screen (Thắng / Thua / Hòa) -->
+  <div id="match-result-overlay" class="p3-result-overlay hidden" role="dialog" aria-modal="true">
+    <!-- Layer 0: Deep Cobalt / Crimson Kinetic Speed-Beams & Halftone Texture -->
+    <div class="p3-bg-beams" aria-hidden="true"></div>
+    <div class="p3-bg-slashes" aria-hidden="true"></div>
+    <div class="p3-floating-shards" aria-hidden="true">
+      <span class="p3-shard s1"></span>
+      <span class="p3-shard s2"></span>
+      <span class="p3-shard s3"></span>
+      <span class="p3-shard s4"></span>
+      <span class="p3-shard s5"></span>
+    </div>
+
+    <!-- Layer 1 & 2: Giant Full-Height Portrait BLEEDING behind Headline & White Ribbon -->
+    <div class="p3-portrait-layer">
+      <div class="p3-portrait-aura" aria-hidden="true"></div>
+      <div class="p3-portrait-silhouette" aria-hidden="true"></div>
+      <div class="p3-portrait-hero" id="p3-portrait">🐉</div>
+      <!-- Thin diagonal graphic line & red/cyan X accents on bottom-left (exact P3R detail!) -->
+      <div class="p3-left-graphics">
+        <div class="p3-mini-banner" id="p3-mini-banner">KỲ ĐẠO</div>
+        <div class="p3-cross-note"><span class="p3-x-mark">✕</span><span id="p3-tag-1">Đạp Thiên Nhất Kích — Chiếu Bí</span></div>
+        <div class="p3-cross-note"><span class="p3-x-mark">✕</span><span id="p3-tag-2">Tỉ số phiên: 1 - 0</span></div>
+      </div>
+    </div>
+
+    <!-- Layer 3: Floating Tilted Crest Card resting above the Black Ribbon Bar (like P3R 'King and I' card) -->
+    <div class="p3-tilted-card" id="p3-tilted-card">
+      <div class="p3-card-inner">
+        <div class="p3-card-emblem" id="p3-card-emblem">♔</div>
+        <div class="p3-card-shine" aria-hidden="true"></div>
+      </div>
+      <div class="p3-card-caption" id="p3-match-badge">Cờ Lai 9×10 • Đấu Máy</div>
+    </div>
+
+    <!-- Layer 4: Full-Width Tilted Pure-White Diagonal Ribbon cutting OVER the Portrait -->
+    <div class="p3-white-band-wrap">
+      <div class="p3-black-top-strip" aria-hidden="true"></div>
+      <div class="p3-white-band">
+        <div class="p3-ribbon-watermark" id="p3-watermark">VICTORY</div>
+        <div class="p3-band-inner">
+          <div class="p3-band-copy">
+            <div class="p3-kicker-row">
+              <span class="p3-info-pill" id="p3-info-pill">KẾT QUẢ</span>
+              <strong id="p3-winner-line">PHE CỜ VUA (TRẮNG) TOÀN THẮNG</strong>
+            </div>
+            <p class="p3-ribbon-desc" id="p3-result-desc">Chiếu bí thuyết phục sau 24 nửa nước trên kỳ đài 9×10!</p>
+          </div>
+
+          <div class="p3-giant-stat">
+            <span class="p3-bigstat-num" id="p3-moves-num">24</span>
+            <div class="p3-equals-bars" aria-hidden="true">
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer 5: Foreground Slanted Neon-Yellow Mega Headline OVERLAPPING the Portrait & Card! -->
+    <div class="p3-headline-layer">
+      <div class="p3-name-slash">
+        <span id="p3-eyebrow">MINH QUÂN</span>
+        <span class="p3-slash-line" aria-hidden="true"></span>
+      </div>
+      <div class="p3-mega-headline" id="p3-headline">CHIẾN THẮNG!</div>
+    </div>
+
+    <!-- Layer 6: Bottom-Right Iconic P3R Action Cluster -->
+    <div class="p3-actions-dock">
+      <button type="button" id="btn-p3-review" class="p3-action-ghost">🔍 Xem bàn cờ</button>
+      <button type="button" id="btn-p3-lobby" class="p3-action-ghost">🏠 Sảnh Chính</button>
+      <button type="button" id="btn-p3-rematch" class="p3-action-ok">
+        <span class="p3-ok-circle">↻</span>
+        <span>CHƠI LẠI</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Update Notification Banner (kept intact for game.js) -->
   <div id="update-banner" class="update-banner hidden" role="status" style="max-width:1320px;margin:10px auto 0;">
     <span id="update-text">🔔 Đã có phiên bản mới!</span>
@@ -176,342 +256,368 @@
     </div>
   </div>
 
-  <!-- ==================== MÀN HÌNH 1: SẢNH CHÍNH (GAME HUB / LOBBY) ==================== -->
-  <section id="lobby-screen" class="lobby-screen">
-    <div class="lobby-container">
-      <!-- Top Hero: Brand + Personalized Player Profile Card -->
-      <div class="lobby-hero">
-        <div class="lobby-brand-block ornate-panel">
-          <div class="duel-emblem-bg" aria-hidden="true">
-            <span class="emblem-east">帥</span>
-            <span class="emblem-clash">⚔</span>
-            <span class="emblem-west">♔</span>
+  <!-- ==================== MÀN HÌNH 1: SẢNH CHÍNH VÁT CHÉO (STYLIZED SPLIT-SCREEN MENU) ==================== -->
+  <section id="lobby-screen" class="lobby-screen p5-lobby">
+    <div class="p5-shell">
+      <!-- LEFT COLUMN: BOLD SLANTED MENU LIST -->
+      <div class="p5-left">
+        <!-- Compact Personalized Player Chip -->
+        <div class="p5-profile-bar" id="btn-edit-profile" title="Bấm để cá nhân hóa hồ sơ &amp; bàn cờ">
+          <div class="p5-avatar-badge">
+            <span id="profile-avatar-display">🐉</span>
           </div>
-          <div class="lobby-badge">✦ HUYỀN THOẠI ĐỐI KỲ • <span id="app-version-label">v5.1.0</span> ✦</div>
-          <h1 class="imperial-title">Đông Tây Đối Quyết</h1>
-          <p>Nơi chiến thuật phương Tây giao tranh cùng binh pháp phương Đông. Khắc danh hiệu của bạn và bước vào kỳ đài!</p>
-          <div class="lobby-quick-utils">
-            <button type="button" id="lobby-btn-rules" class="btn btn-glass btn-sm">📖 Bí Kíp Luật Cờ</button>
-            <button type="button" id="lobby-btn-report" class="btn btn-glass btn-sm">📊 Chiến Tích</button>
-            <button type="button" id="lobby-btn-settings" class="btn btn-glass btn-sm">🧠 Gemini Quân Sư</button>
-            <button type="button" id="btn-check-update" class="btn btn-glass btn-sm">🔄 Cập Nhật</button>
+          <div class="p5-profile-meta">
+            <div class="p5-profile-top-line">
+              <strong id="profile-name-display">Kỳ Thủ Đông Tây</strong>
+              <span id="profile-title-display" class="p5-rank-tag">🏅 Tân Thủ Nhập Môn</span>
+            </div>
+            <div class="p5-profile-stats-line">
+              <span><b id="p-stat-matches">0</b> ván</span>
+              <span>•</span>
+              <span>Thắng <b id="p-stat-winrate">—</b></span>
+              <span>•</span>
+              <span>Tỉ số <b id="p-stat-score">0 - 0</b></span>
+            </div>
+            <div id="profile-skin-label" class="p5-profile-sub">Bàn cờ: 🪵 Gỗ Cổ Điển • Phe tủ: ♔ Cờ Vua</div>
           </div>
+          <button type="button" id="btn-open-customize" class="p5-edit-icon" title="Mở bảng Hồ sơ đầy đủ">✎</button>
         </div>
 
-        <!-- Personalized Player Profile Card -->
-        <div class="profile-card">
-          <div class="profile-top">
-            <button type="button" id="btn-edit-profile" class="profile-avatar-btn" title="Đổi linh thú &amp; hồ sơ cá nhân">
-              <span id="profile-avatar-display">🐉</span>
-              <span class="avatar-edit-badge">✎</span>
-            </button>
-            <div class="profile-identity">
-              <div class="profile-name-row">
-                <strong id="profile-name-display">Kỳ Thủ Đông Tây</strong>
-                <button type="button" id="btn-open-customize" class="btn-customize-pill">🎨 Cá nhân hóa</button>
-              </div>
-              <div id="profile-title-display" class="profile-rank-badge">🏅 Tân Thủ Nhập Môn</div>
-              <div id="profile-skin-label" class="profile-sub-meta">Bàn cờ: 🪵 Gỗ Cổ Điển • Phe tủ: ♔ Cờ Vua</div>
-            </div>
-          </div>
+        <!-- 7 Frameless Kinetic Slanted Menu Rows (Elevated Persona Style) -->
+        <nav class="p5-menu" id="p5-menu" aria-label="Menu chính">
+          <button type="button" class="p5-nav-item" data-panel="ai" data-accent="cyan">
+            <span class="p5-arrow">▸</span>
+            <span class="p5-title">ĐẤU MÁY</span>
+            <span class="p5-desc">Đấu với AI Tu Tiên</span>
+          </button>
 
-          <div class="profile-stats-grid">
-            <div class="p-stat">
-              <span class="p-stat-val" id="p-stat-matches">0</span>
-              <span class="p-stat-lbl">Ván đã đấu</span>
-            </div>
-            <div class="p-stat">
-              <span class="p-stat-val accent" id="p-stat-winrate">—</span>
-              <span class="p-stat-lbl">Tỉ lệ thắng</span>
-            </div>
-            <div class="p-stat">
-              <span class="p-stat-val" id="p-stat-score">0 - 0</span>
-              <span class="p-stat-lbl">Đỏ vs Trắng</span>
-            </div>
+          <button type="button" class="p5-nav-item" data-panel="online" data-accent="sky">
+            <span class="p5-arrow">▸</span>
+            <span class="p5-title">SOLO ONLINE</span>
+            <span class="p5-desc">Tạo / Vào phòng 6 ký tự</span>
+          </button>
+
+          <button type="button" class="p5-nav-item" data-panel="pvp" data-accent="gold">
+            <span class="p5-arrow">▸</span>
+            <span class="p5-title">2 NGƯỜI</span>
+            <span class="p5-desc">Chơi chung một máy</span>
+          </button>
+
+          <button type="button" class="p5-nav-item" data-panel="chess4p" data-accent="violet">
+            <span class="p5-arrow">▸</span>
+            <span class="p5-title">CỜ VUA 4P</span>
+            <span class="p5-desc">Bàn 14×14 (Bot / Online)</span>
+          </button>
+
+          <button type="button" class="p5-nav-item" data-panel="aivai" data-accent="orange">
+            <span class="p5-arrow">▸</span>
+            <span class="p5-title">AI VS AI</span>
+            <span class="p5-desc">Xem máy tự giao chiến</span>
+          </button>
+
+          <button type="button" class="p5-nav-item" data-panel="settings" data-accent="yellow">
+            <span class="p5-arrow">▸</span>
+            <span class="p5-title">CÀI ĐẶT</span>
+            <span class="p5-desc">Cá nhân hóa, nhạc EDM &amp; FX</span>
+          </button>
+
+          <button type="button" class="p5-nav-item" data-panel="guide" data-accent="mint">
+            <span class="p5-arrow">▸</span>
+            <span class="p5-title">HƯỚNG DẪN</span>
+            <span class="p5-desc">Luật Đông Tây &amp; 3 Bản đồ</span>
+          </button>
+        </nav>
+
+        <!-- Clean Minimal Bottom-Left Footer (Music moved cleanly into CÀI ĐẶT!) -->
+        <div class="p5-left-footer">
+          <button type="button" id="btn-resume-arena" class="p5-resume-btn hidden">
+            ▶ TIẾP TỤC VÁN ĐANG DỞ
+          </button>
+
+          <div class="p5-status-row">
+            <span class="p5-status-pill">ONLINE: SẴN SÀNG</span>
+            <button type="button" id="lobby-btn-report" class="p5-mini-link">📊 Chiến tích</button>
+            <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
+            <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v5.2.0</span> • Giữ nguyên 100% luật &amp; chế độ gốc.</p>
         </div>
       </div>
 
-      <!-- Logical 3-Step Entry Wizard -->
-      <div class="wizard-grid">
-        <!-- STEP 1: CHỌN THỂ LOẠI CỜ -->
-        <div class="wizard-step-card">
-          <div class="step-header">
-            <span class="step-num">1</span>
-            <div>
-              <h2>Chọn Thể Loại Cờ</h2>
-              <p>Bàn cờ và bộ quân bạn muốn giao đấu</p>
-            </div>
+      <!-- RIGHT COLUMN: HERO TITLE LOGO (DEFAULT) OR DIAGONAL SLIDE-IN CONTEXT DRAWER -->
+      <div class="p5-right">
+        <!-- State A: Iconic Big Title Logo (shown when no menu drawer is open) -->
+        <div class="p5-hero-stage" id="p5-hero-stage">
+          <div class="p5-logo-stack">
+            <div class="p5-logo-top">ĐÔNG TÂY</div>
+            <div class="p5-logo-bottom">ĐỐI QUYẾT</div>
+            <div class="p5-logo-bar">CỜ VUA // CỜ TƯỚNG // 9×10</div>
           </div>
 
-          <div class="choice-list" id="lobby-variant-list">
-            <button type="button" class="choice-card active" data-variant="hybrid">
-              <div class="choice-icon hybrid-glow">⚔️</div>
-              <div class="choice-body">
-                <div class="choice-title-row">
-                  <strong>Cờ Lai Đông Tây</strong>
-                  <span class="tag-hot">Đặc sắc • 9×10</span>
-                </div>
-                <p>13 quân Cờ Vua đối đầu 16 quân Cờ Tướng trên bàn có Sông &amp; Cung.</p>
-              </div>
-            </button>
+          <button type="button" id="btn-quick-play" class="p5-quick-start-btn">
+            ⚔️ VÀO NHANH: CỜ LAI vs AI ▸
+          </button>
 
-            <button type="button" class="choice-card" data-variant="chess">
-              <div class="choice-icon">♔</div>
-              <div class="choice-body">
-                <div class="choice-title-row">
-                  <strong>Cờ Vua Cổ Điển</strong>
-                  <span class="tag-dim">Chuẩn 8×8</span>
-                </div>
-                <p>Đấu trí phương Tây truyền thống: Trắng &amp; Đen đầy đủ 16 quân mỗi bên.</p>
-              </div>
-            </button>
-
-            <button type="button" class="choice-card" data-variant="xiangqi">
-              <div class="choice-icon xiangqi-glow">帥</div>
-              <div class="choice-body">
-                <div class="choice-title-row">
-                  <strong>Cờ Tướng Truyền Thống</strong>
-                  <span class="tag-dim">Chuẩn 9×10</span>
-                </div>
-                <p>Pháo mã tranh hùng phương Đông giữa Quân Đỏ và Quân Đen.</p>
-              </div>
-            </button>
-
-            <button type="button" class="choice-card" data-variant="chess4p">
-              <div class="choice-icon gold-glow">👑</div>
-              <div class="choice-body">
-                <div class="choice-title-row">
-                  <strong>Cờ Vua 4 Người</strong>
-                  <span class="tag-online">14×14 • Bot / Online</span>
-                </div>
-                <p>Đại chiến chữ thập 4 phe (Đỏ, Lam, Vàng, Lục) — hỗ trợ điền Bot tự động.</p>
-              </div>
-            </button>
-          </div>
+          <div class="p5-hero-tip">Mẹo: Chọn một mục bên trái để mở bảng thiết lập vát chéo • Bấm ESC để đóng.</div>
         </div>
 
-        <!-- STEP 2: CHỌN CHẾ ĐỘ CHƠI -->
-        <div class="wizard-step-card">
-          <div class="step-header">
-            <span class="step-num">2</span>
-            <div>
-              <h2>Chọn Chế Độ Chơi</h2>
-              <p id="step2-subtitle">Chọn đối thủ của bạn trong ván này</p>
+        <!-- State B: Diagonal Slanted Slide-In Drawer (exact 00:01-00:03 feel!) -->
+        <div class="p5-drawer hidden" id="p5-drawer" data-accent="cyan">
+          <div class="p5-drawer-slash-edge" aria-hidden="true"></div>
+
+          <div class="p5-drawer-inner">
+            <div class="p5-drawer-header">
+              <div>
+                <h2 id="p5-drawer-title">ĐẤU VỚI MÁY (AI)</h2>
+                <p id="step3-subtitle">Chọn thể loại cờ, phe cầm và cảnh giới AI</p>
+              </div>
+              <button type="button" id="btn-p5-close-top" class="p5-close-x" title="Đóng bảng (ESC)">✕</button>
             </div>
-          </div>
 
-          <!-- Modes for 2-side variants (Hybrid / Chess / Xiangqi) -->
-          <div class="choice-list" id="lobby-mode-list">
-            <button type="button" class="choice-card active" data-mode="ai">
-              <div class="choice-icon">🤖</div>
-              <div class="choice-body">
-                <div class="choice-title-row">
-                  <strong>Đấu Với Máy (AI)</strong>
-                  <span class="tag-recommend">Khuyên dùng</span>
-                </div>
-                <p>Thử sức cùng các cảnh giới AI Tu Tiên từ nhập môn đến cao thủ.</p>
-              </div>
-            </button>
-
-            <button type="button" class="choice-card" data-mode="online">
-              <div class="choice-icon">🌐</div>
-              <div class="choice-body">
-                <div class="choice-title-row">
-                  <strong>Solo Online</strong>
-                  <span class="tag-online">3 Bản đồ độc quyền</span>
-                </div>
-                <p>Tạo mã phòng mời bạn bè. Mở khóa Bản đồ Tử Chiến (Chạy Bo) &amp; Cờ Bịp!</p>
-              </div>
-            </button>
-
-            <button type="button" class="choice-card" data-mode="pvp">
-              <div class="choice-icon">👥</div>
-              <div class="choice-body">
-                <div class="choice-title-row">
-                  <strong>2 Người Chung Máy</strong>
-                </div>
-                <p>Ngồi cạnh nhau thay phiên đi cờ trực tiếp trên cùng một màn hình.</p>
-              </div>
-            </button>
-
-            <button type="button" class="choice-card" data-mode="aivai">
-              <div class="choice-icon">⚡</div>
-              <div class="choice-body">
-                <div class="choice-title-row">
-                  <strong>Máy Đấu Máy (AI vs AI)</strong>
-                </div>
-                <p>Quan sát 2 cảnh giới AI tự giao chiến và thống kê cân bằng lực lượng.</p>
-              </div>
-            </button>
-          </div>
-
-          <!-- Dedicated explanation when 4-Player Chess is selected -->
-          <div id="lobby-4p-mode-box" class="fourp-mode-explain hidden">
-            <div class="fourp-explain-icon">👑</div>
-            <h3>Bàn Chữ Thập 4 Phe (Đỏ • Lam • Vàng • Lục)</h3>
-            <p>Chế độ Cờ Vua 4 Người tích hợp sẵn cả <strong>Đấu với 3 Bot AI</strong> lẫn <strong>Mở phòng Online 4 ghế</strong> trong cùng một bàn chờ trực quan.</p>
-            <ul class="fourp-highlights">
-              <li>🤖 Thiếu người? Tự động điền Bot Tu Tiên (Khuy Niết → Đạp Thiên) vào ghế trống.</li>
-              <li>🌐 Muốn rủ bạn? Bấm tạo mã phòng 4P và gửi mã cho tối đa 3 người bạn.</li>
-              <li>🏆 Ăn Vua (+20đ) để loại trực tiếp đối phương khỏi bàn đấu!</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- STEP 3: THIẾT LẬP TRƯỚC TRẬN & VÀO BÀN -->
-        <div class="wizard-step-card step-setup-card">
-          <div class="step-header">
-            <span class="step-num">3</span>
-            <div>
-              <h2>Thiết Lập Nhanh &amp; Vào Trận</h2>
-              <p id="step3-subtitle">Tùy chỉnh phe cầm và độ khó</p>
-            </div>
-          </div>
-
-          <div class="setup-panel-body">
-            <!-- Setup A: Vs AI -->
-            <div id="setup-ai" class="setup-block">
-              <div class="setup-field">
-                <label>Phe bạn muốn cầm:</label>
-                <div class="side-pill-group" id="lobby-side-picks">
-                  <button type="button" class="side-pill active" data-side="chess">
-                    <span class="sp-icon" id="sp-chess-icon">♔</span>
-                    <div>
-                      <strong id="sp-chess-title">Phe Cờ Vua (Trắng)</strong>
-                      <small id="sp-chess-sub">Cầm quân dưới • Hậu, Xe, Cận Vệ</small>
-                    </div>
-                  </button>
-                  <button type="button" class="side-pill" data-side="xiangqi">
-                    <span class="sp-icon xiangqi-text" id="sp-xq-icon">帥</span>
-                    <div>
-                      <strong id="sp-xq-title">Phe Cờ Tướng (Đỏ)</strong>
-                      <small id="sp-xq-sub">Đi tiên thủ • Song Pháo, Mã, Xe</small>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              <div class="setup-field">
-                <label for="lobby-ai-level">🤖 Cảnh giới đối thủ AI:</label>
-                <select id="lobby-ai-level" class="ai-select full-w"></select>
-                <div id="lobby-ai-desc" class="setup-hint"></div>
+            <!-- Variant Picker Strip (Visible for AI / Online / 2P / AIvAI panels) -->
+            <div class="p5-variant-strip" id="p5-variant-strip">
+              <div class="p5-field-label">THỂ LOẠI BÀN CỜ</div>
+              <div class="p5-variant-pills" id="lobby-variant-list">
+                <button type="button" class="p5-var-pill active" data-variant="hybrid">
+                  <strong>⚔️ Cờ Lai</strong>
+                  <span>9×10 • Đặc sắc</span>
+                </button>
+                <button type="button" class="p5-var-pill" data-variant="chess">
+                  <strong>♔ Cờ Vua</strong>
+                  <span>8×8 • Chuẩn</span>
+                </button>
+                <button type="button" class="p5-var-pill" data-variant="xiangqi">
+                  <strong>帥 Cờ Tướng</strong>
+                  <span>9×10 • Chuẩn</span>
+                </button>
               </div>
             </div>
 
-            <!-- Setup B: Solo Online -->
-            <div id="setup-online" class="setup-block hidden">
-              <div class="setup-field">
-                <label>🗺️ Chọn Bản đồ phòng Online (nếu bạn tạo phòng):</label>
-                <div class="mini-map-list" id="lobby-map-picks">
-                  <button type="button" class="mini-map-btn active" data-map="classic">
-                    <strong>🗺️ Cổ Điển</strong>
-                    <small>Thuần chiến thuật chuẩn mực</small>
-                  </button>
-                  <button type="button" class="mini-map-btn" data-map="deathmatch">
-                    <strong>🔥 Tử Chiến (Chạy Bo)</strong>
-                    <small>Bo Lôi Kiếp 5 vòng + Đọc Tâm Thuật + VFX</small>
-                  </button>
-                  <button type="button" class="mini-map-btn" data-map="bluff">
-                    <strong>🎭 Cờ Bịp (Úp Quân)</strong>
-                    <small>Xáo trộn &amp; ẩn danh toàn bộ quân 2 phe</small>
-                  </button>
-                </div>
-              </div>
+            <!-- Drawer Scrollable Body -->
+            <div class="p5-drawer-body">
+              <!-- Hidden legacy mode list container kept for safe JS reference -->
+              <div id="lobby-mode-list" class="hidden"></div>
+              <div id="lobby-4p-mode-box" class="hidden"></div>
+              <span id="step2-subtitle" class="hidden"></span>
 
-              <div class="setup-field">
-                <label for="lobby-room-code">Hoặc có sẵn mã phòng từ bạn bè?</label>
-                <div class="quick-join-row">
-                  <input id="lobby-room-code" type="text" class="room-input" placeholder="Nhập mã (VD: A1B2C3)" maxlength="12" />
-                </div>
-                <small class="setup-hint">Để trống nếu bạn muốn tạo phòng mới sau khi vào bàn.</small>
-              </div>
-            </div>
-
-            <!-- Setup C: 2 Players Local -->
-            <div id="setup-pvp" class="setup-block hidden">
-              <div class="setup-field">
-                <label>👤 Đặt tên 2 Kỳ Thủ trên máy này:</label>
-                <div class="pvp-names-box">
-                  <div class="pvp-input-row">
-                    <span class="badge-side bottom-side">Quân Dưới</span>
-                    <input id="lobby-p1-name" type="text" class="room-input no-upper" placeholder="Tên người chơi 1" maxlength="24" />
-                  </div>
-                  <div class="pvp-input-row">
-                    <span class="badge-side top-side">Quân Trên</span>
-                    <input id="lobby-p2-name" type="text" class="room-input no-upper" placeholder="Kỳ Thủ Khách" value="Kỳ Thủ Khách" maxlength="24" />
+              <!-- Panel 1: VS AI -->
+              <div id="setup-ai" class="setup-block">
+                <div class="setup-field">
+                  <label class="p5-field-label">PHE BẠN MUỐN CẦM</label>
+                  <div class="side-pill-group" id="lobby-side-picks">
+                    <button type="button" class="side-pill active" data-side="chess">
+                      <span class="sp-icon" id="sp-chess-icon">♔</span>
+                      <div>
+                        <strong id="sp-chess-title">Phe Cờ Vua (Trắng)</strong>
+                        <small id="sp-chess-sub">Quân dưới • Hậu, Xe, Cận Vệ</small>
+                      </div>
+                    </button>
+                    <button type="button" class="side-pill" data-side="xiangqi">
+                      <span class="sp-icon xiangqi-text" id="sp-xq-icon">帥</span>
+                      <div>
+                        <strong id="sp-xq-title">Phe Cờ Tướng (Đỏ)</strong>
+                        <small id="sp-xq-sub">Đi tiên thủ • Song Pháo, Mã, Xe</small>
+                      </div>
+                    </button>
                   </div>
                 </div>
-              </div>
-              <div class="setup-hint" id="pvp-first-turn-hint">💡 Trong Cờ Lai 9×10, Phe Cờ Tướng (Đỏ - Quân Trên) được quyền đi trước.</div>
-            </div>
 
-            <!-- Setup D: AI vs AI -->
-            <div id="setup-aivai" class="setup-block hidden">
-              <div class="setup-field">
-                <label for="lobby-ai-red" class="xiangqi-text">帥 Cảnh giới AI Quân Trên (Đỏ/Đen):</label>
-                <select id="lobby-ai-red" class="ai-select full-w"></select>
-              </div>
-              <div class="setup-field">
-                <label for="lobby-ai-white" class="chess-text">♔ Cảnh giới AI Quân Dưới (Trắng/Đỏ):</label>
-                <select id="lobby-ai-white" class="ai-select full-w"></select>
-              </div>
-              <div class="setup-field">
-                <label for="lobby-ai-speed">⏱️ Tốc độ ra nước:</label>
-                <select id="lobby-ai-speed" class="ai-select full-w">
-                  <option value="120">Nhanh (120ms)</option>
-                  <option value="450" selected>Vừa phải (450ms)</option>
-                  <option value="1000">Chậm để quan sát (1s)</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Setup E: 4-Player Chess -->
-            <div id="setup-4p" class="setup-block hidden">
-              <div class="setup-field">
-                <label>Bạn sẽ ngồi Ghế 🔴 Đỏ (Phía dưới):</label>
-                <div class="setup-summary-pill">
-                  <span id="setup-4p-player-preview">🐉 Kỳ Thủ Đông Tây</span> • Chủ phòng
+                <div class="setup-field">
+                  <label for="lobby-ai-level" class="p5-field-label">CẢNH GIỚI ĐỐI THỦ AI</label>
+                  <select id="lobby-ai-level" class="ai-select full-w"></select>
+                  <div id="lobby-ai-desc" class="setup-hint"></div>
                 </div>
               </div>
-              <div class="setup-field">
-                <label for="lobby-4p-code">Có mã phòng 4 Người từ bạn bè?</label>
-                <input id="lobby-4p-code" type="text" class="room-input full-w" placeholder="Để trống nếu đấu với 3 Bot / Tạo phòng mới" maxlength="12" />
+
+              <!-- Panel 2: SOLO ONLINE -->
+              <div id="setup-online" class="setup-block hidden">
+                <div class="setup-field">
+                  <label class="p5-field-label">CHỌN BẢN ĐỒ PHÒNG ONLINE</label>
+                  <div class="mini-map-list" id="lobby-map-picks">
+                    <button type="button" class="mini-map-btn active" data-map="classic">
+                      <strong>🗺️ Bản đồ Thường (Cổ Điển)</strong>
+                      <small>Đấu thuần chiến thuật chuẩn mực — không vòng bo</small>
+                    </button>
+                    <button type="button" class="mini-map-btn" data-map="deathmatch">
+                      <strong>🔥 Bản đồ Tử Chiến (Chạy Bo Lôi Kiếp)</strong>
+                      <small>Bo 5 vòng + Sĩ đi ngang + Đọc Tâm Thuật + VFX Tiên Nghịch</small>
+                    </button>
+                    <button type="button" class="mini-map-btn" data-map="bluff">
+                      <strong>🎭 Cờ Bịp (Ẩn Quân Toàn Bàn)</strong>
+                      <small>Xáo trộn &amp; úp toàn bộ quân 2 phe đầy kịch tính</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="setup-field">
+                  <label for="lobby-room-code" class="p5-field-label">MÃ PHÒNG TỪ BẠN BÈ (TÙY CHỌN)</label>
+                  <input id="lobby-room-code" type="text" class="room-input full-w" placeholder="Nhập mã (VD: A1B2C3) hoặc để trống để tạo phòng mới" maxlength="12" />
+                </div>
               </div>
-              <div class="setup-hint">💡 Vào bàn bạn có thể bấm vào từng ghế để đổi cấp độ Bot hoặc mở mã Online.</div>
+
+              <!-- Panel 3: 2 PLAYERS LOCAL -->
+              <div id="setup-pvp" class="setup-block hidden">
+                <div class="setup-field">
+                  <label class="p5-field-label">TÊN 2 KỲ THỦ CHUNG MÁY</label>
+                  <div class="pvp-names-box">
+                    <div class="pvp-input-row">
+                      <span class="badge-side bottom-side">Quân Dưới</span>
+                      <input id="lobby-p1-name" type="text" class="room-input no-upper" placeholder="Tên người chơi 1" maxlength="24" />
+                    </div>
+                    <div class="pvp-input-row">
+                      <span class="badge-side top-side">Quân Trên</span>
+                      <input id="lobby-p2-name" type="text" class="room-input no-upper" placeholder="Kỳ Thủ Khách" value="Kỳ Thủ Khách" maxlength="24" />
+                    </div>
+                  </div>
+                </div>
+                <div class="setup-hint" id="pvp-first-turn-hint">💡 Trong Cờ Lai 9×10, Phe Cờ Tướng (Đỏ - Quân Trên) đi trước.</div>
+              </div>
+
+              <!-- Panel 4: AI VS AI -->
+              <div id="setup-aivai" class="setup-block hidden">
+                <div class="setup-field">
+                  <label for="lobby-ai-red" class="p5-field-label xiangqi-text">CẢNH GIỚI AI QUÂN TRÊN</label>
+                  <select id="lobby-ai-red" class="ai-select full-w"></select>
+                </div>
+                <div class="setup-field">
+                  <label for="lobby-ai-white" class="p5-field-label chess-text">CẢNH GIỚI AI QUÂN DƯỚI</label>
+                  <select id="lobby-ai-white" class="ai-select full-w"></select>
+                </div>
+                <div class="setup-field">
+                  <label for="lobby-ai-speed" class="p5-field-label">TỐC ĐỘ GIAO CHIẾN</label>
+                  <select id="lobby-ai-speed" class="ai-select full-w">
+                    <option value="120">Nhanh (120ms)</option>
+                    <option value="450" selected>Vừa phải (450ms)</option>
+                    <option value="1000">Chậm để quan sát (1s)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Panel 5: 4-PLAYER CHESS -->
+              <div id="setup-4p" class="setup-block hidden">
+                <div class="setup-hint">
+                  👑 <strong>Bàn Chữ Thập 14×14 (4 Phe: Đỏ → Lam → Vàng → Lục)</strong> — Tích hợp sẵn Bot Tu Tiên điền ghế trống &amp; tạo mã phòng Online 4 người!
+                </div>
+                <div class="setup-field">
+                  <label class="p5-field-label">GHẾ CỦA BẠN</label>
+                  <div class="setup-summary-pill">
+                    <span id="setup-4p-player-preview">🐉 Kỳ Thủ Đông Tây</span> • Ghế Đỏ (Chủ phòng)
+                  </div>
+                </div>
+                <div class="setup-field">
+                  <label for="lobby-4p-code" class="p5-field-label">MÃ PHÒNG 4P TỪ BẠN BÈ (TÙY CHỌN)</label>
+                  <input id="lobby-4p-code" type="text" class="room-input full-w" placeholder="Để trống nếu đấu ngay với 3 Bot / Tạo phòng mới" maxlength="12" />
+                </div>
+              </div>
+
+              <!-- Panel 6: SETTINGS & PERSONALIZATION (Inspired by 00:01-00:03 SETTINGS drawer!) -->
+              <div id="setup-settings" class="setup-block hidden">
+                <div class="p5-setting-row">
+                  <span class="p5-setting-lbl">CHỦ ĐỀ BÀN CỜ</span>
+                  <div class="skin-dots" id="lobby-skin-dots">
+                    <button type="button" class="skin-chip active" data-skin="wood">🪵 Gỗ</button>
+                    <button type="button" class="skin-chip" data-skin="jade">🟢 Ngọc</button>
+                    <button type="button" class="skin-chip" data-skin="obsidian">🌑 Đá Đen</button>
+                    <button type="button" class="skin-chip" data-skin="royal">✨ Hoàng Kim</button>
+                  </div>
+                </div>
+
+                <div class="p5-setting-row">
+                  <span class="p5-setting-lbl">HIỆU ỨNG CHUỘT &amp; CHIẾN TRƯỜNG</span>
+                  <div class="fx-dots" id="lobby-fx-dots">
+                    <button type="button" class="fx-chip active" data-fx="gold">✨ Kim Quang</button>
+                    <button type="button" class="fx-chip" data-fx="thunder">⚡ Lôi Điện</button>
+                    <button type="button" class="fx-chip" data-fx="fire">🔥 Hỏa Vũ</button>
+                    <button type="button" class="fx-chip" data-fx="off">🚫 Tắt FX</button>
+                  </div>
+                </div>
+
+                <div class="p5-setting-row">
+                  <span class="p5-setting-lbl">NHẠC NỀN (EDM / SYNTHWAVE / CỔ PHONG)</span>
+                  <div class="bgm-player-bar" id="bgm-player-bar">
+                    <button type="button" id="btn-bgm-toggle" class="bgm-play-btn" title="Bật / Tắt nhạc nền">▶</button>
+                    <div class="bgm-eq" id="bgm-eq" aria-hidden="true">
+                      <span></span><span></span><span></span><span></span>
+                    </div>
+                    <div class="bgm-track-meta">
+                      <strong id="bgm-track-name">⚡ EDM Cyber Clash</strong>
+                      <span id="bgm-track-sub">126 BPM • Bấm ▶ để phát nhạc</span>
+                    </div>
+                    <button type="button" id="btn-bgm-next" class="bgm-next-btn" title="Đổi bài nhạc khác">»|</button>
+                    <input type="range" id="bgm-volume-slider" class="bgm-vol-slider" min="0" max="100" value="35" title="Âm lượng nhạc nền" />
+                  </div>
+                  <div class="bgm-track-pills" id="p5-bgm-tracks">
+                    <button type="button" class="fx-chip active" data-track="0">⚡ EDM Clash</button>
+                    <button type="button" class="fx-chip" data-track="1">🔥 Bass Arena</button>
+                    <button type="button" class="fx-chip" data-track="2">🌌 Thiên Hà</button>
+                    <button type="button" class="fx-chip" data-track="3">🎋 Cổ Phong</button>
+                  </div>
+                </div>
+
+                <div class="p5-setting-inline">
+                  <span class="p5-setting-lbl">ÂM THANH HIỆU ỨNG (SFX)</span>
+                  <button type="button" id="p5-btn-sound-toggle" class="p5-toggle-btn active">ĐANG BẬT 🔊</button>
+                </div>
+
+                <div class="p5-setting-inline">
+                  <span class="p5-setting-lbl">HỒ SƠ KỲ THỦ &amp; LINH THÚ</span>
+                  <button type="button" id="p5-btn-open-profile" class="p5-toggle-btn">ĐỔI TÊN / AVATAR ✎</button>
+                </div>
+
+                <div class="p5-setting-inline">
+                  <span class="p5-setting-lbl">GEMINI AI &amp; BÁO CÁO</span>
+                  <button type="button" id="p5-btn-open-gemini" class="p5-toggle-btn">CẤU HÌNH GEMINI 🧠</button>
+                </div>
+
+                <div class="p5-setting-inline">
+                  <span class="p5-setting-lbl">XEM THỬ MÀN HÌNH KẾT TRẬN</span>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" id="p5-btn-demo-win" class="p5-toggle-btn">🏆 Thắng</button>
+                    <button type="button" id="p5-btn-demo-lose" class="p5-toggle-btn">💀 Thua</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Panel 7: GUIDE / RULES (Clear, structured summary right inside the drawer!) -->
+              <div id="setup-guide" class="setup-block hidden">
+                <div class="p5-guide-cards">
+                  <div class="p5-guide-card">
+                    <strong>⚔️ 1. Cờ Lai Đông Tây (9×10 — Đỏ đi trước)</strong>
+                    <p>13 quân Cờ Vua (Trắng, dưới) đấu 16 quân Cờ Tướng (Đỏ, trên) trong <b>ô vuông</b>. Hậu đi chéo ≤2, thẳng 1; Tịnh &amp; Tượng Đỏ đều đi chéo ≤2 và qua sông tự do; Pháo dùng quân cả 2 phe làm ngòi; Vua &amp; Tướng không được lộ mặt.</p>
+                  </div>
+                  <div class="p5-guide-card">
+                    <strong>♔ 2. Cờ Vua (8×8) &amp; 帥 Cờ Tướng (9×10) thuần</strong>
+                    <p><b>Cờ Vua:</b> Trắng đi trước, Hậu/Tịnh đi hết bàn, Tốt nhảy 2 ô nước đầu &amp; phong Hậu. <b>Cờ Tướng:</b> Đỏ đi trước, Tướng đi thẳng trong Cung 3×3, Tượng không qua sông &amp; bị cản mắt.</p>
+                  </div>
+                  <div class="p5-guide-card">
+                    <strong>👑 3. Cờ Vua 4 Người (14×14 — 4 Phe)</strong>
+                    <p>Đánh theo chiều kim đồng hồ: <b>Đỏ → Lam → Vàng → Lục</b>. Tốt đi 6 ô tự phong Hậu. Ăn trực tiếp <b>Vua (+20đ)</b> để loại đối thủ; hỗ trợ điền Bot Tu Tiên hoặc mở phòng 4 người Online.</p>
+                  </div>
+                  <div class="p5-guide-card">
+                    <strong>🌐 4. Khác biệt 3 Bản đồ Solo Online (Cờ Lai)</strong>
+                    <p><b>Cổ Điển:</b> Chuẩn 9×10. <b>Tử Chiến:</b> Bo Lôi Kiếp 5 vòng (nước 10→42) + Sĩ đi ngang + Đọc Tâm Thuật. <b>Cờ Bịp:</b> Xáo trộn &amp; úp toàn bộ 29 quân (đi theo vị trí ô, đi xong lật mặt; tự ăn Vua/Tướng mình để giải cứu về Cung!).</p>
+                  </div>
+                </div>
+                <button type="button" id="lobby-btn-rules" class="btn btn-primary full-w">📖 Mở Sổ Tay Luật Đầy Đủ (Có Bảng So Sánh)</button>
+              </div>
             </div>
 
-            <!-- Quick Board Theme & Cursor FX Picker right inside Step 3 -->
-            <div class="setup-field skin-quick-picker">
-              <label>🎨 Chủ đề bàn cờ &amp; Hiệu ứng chuột:</label>
-              <div class="skin-dots" id="lobby-skin-dots">
-                <button type="button" class="skin-chip active" data-skin="wood" title="Gỗ Cổ Điển">🪵 Gỗ</button>
-                <button type="button" class="skin-chip" data-skin="jade" title="Ngọc Bích Đông Phương">🟢 Ngọc</button>
-                <button type="button" class="skin-chip" data-skin="obsidian" title="Huyền Thiết Tối Giản">🌑 Đá Đen</button>
-                <button type="button" class="skin-chip" data-skin="royal" title="Hoàng Kim Cung Điện">✨ Hoàng Kim</button>
+            <!-- Drawer Footer Action Bar -->
+            <div class="p5-drawer-footer">
+              <div class="launch-summary" id="launch-summary-text">
+                Sẵn sàng: <strong>Cờ Lai 9×10</strong> • <strong>Đấu Máy</strong>
               </div>
-              <div class="fx-dots" id="lobby-fx-dots">
-                <button type="button" class="fx-chip active" data-fx="gold" title="Hiệu ứng chuột Kim Quang">✨ Kim Quang</button>
-                <button type="button" class="fx-chip" data-fx="thunder" title="Hiệu ứng chuột Lôi Kiếp">⚡ Lôi Điện</button>
-                <button type="button" class="fx-chip" data-fx="fire" title="Hiệu ứng chuột Hỏa Vũ">🔥 Hỏa Vũ</button>
-                <button type="button" class="fx-chip" data-fx="off" title="Tắt hạt theo chuột">🚫 Tắt FX</button>
+              <div class="p5-footer-btns">
+                <button type="button" id="btn-enter-arena" class="btn-launch-game">
+                  <span class="launch-ornament">✦</span>
+                  <span id="btn-enter-arena-label">⚔️ KHAI TRẬN NGAY</span>
+                  <span class="launch-ornament">✦</span>
+                </button>
+                <button type="button" id="btn-p5-close" class="p5-close-btn">
+                  ĐÓNG <span>[ESC]</span>
+                </button>
               </div>
             </div>
-          </div>
-
-          <!-- Summary & Launch CTA -->
-          <div class="launch-footer">
-            <div class="launch-summary" id="launch-summary-text">
-              Sẵn sàng: <strong>Cờ Lai 9×10</strong> • <strong>Đấu với AI</strong>
-            </div>
-            <button type="button" id="btn-enter-arena" class="btn-launch-game">
-              <span class="launch-ornament">✦</span>
-              <span>⚔️ KHAI TRẬN NGAY</span>
-              <span class="launch-ornament">✦</span>
-            </button>
-            <button type="button" id="btn-resume-arena" class="btn btn-secondary full-w hidden">
-              ▶ Tiếp tục ván đang dở
-            </button>
           </div>
         </div>
       </div>
@@ -552,13 +658,13 @@
         </div>
       </div>
 
-      <!-- Clean Icon-First Utility Controls -->
+      <!-- Clean Icon-First Utility Controls (Music tucked neatly into Settings!) -->
       <div class="controls arena-controls">
         <button type="button" id="btn-arena-customize" class="btn btn-glass btn-sm" title="Đổi giao diện bàn cờ &amp; hồ sơ">🎨 Giao diện</button>
         <button id="btn-rules" class="btn btn-glass btn-sm" title="Xem luật chơi chi tiết">📖 Luật</button>
-        <button id="btn-sound" class="btn btn-glass btn-sm" title="Bật/tắt âm thanh">🔊</button>
+        <button id="btn-sound" class="btn btn-glass btn-sm" title="Bật/tắt âm thanh hiệu ứng">🔊</button>
         <button id="btn-fullscreen" class="btn btn-glass btn-sm" title="Toàn màn hình bàn cờ">⛶ Full</button>
-        <button type="button" id="btn-arena-more" class="btn btn-glass btn-sm" title="Cài đặt Gemini AI &amp; Báo cáo thống kê">⚙️</button>
+        <button type="button" id="btn-arena-more" class="btn btn-glass btn-sm" title="Cài đặt Nhạc EDM, Gemini AI &amp; Báo cáo">⚙️</button>
       </div>
     </header>
 
@@ -581,11 +687,16 @@
           <button id="btn-join-room" class="btn btn-secondary">Vào phòng</button>
         </div>
 
+        <div id="online-map-compact" class="online-map-compact">
+          <span id="online-map-badge" class="online-map-badge">🗺️ Cổ Điển</span>
+          <button id="btn-toggle-online-maps" type="button" class="btn btn-glass btn-sm" title="Mở danh sách chọn bản đồ khác">⇄ Chọn map khác</button>
+        </div>
+
         <div id="online-status" class="online-status">Chưa kết nối phòng nào</div>
       </div>
 
-      <div class="map-selector-wrap">
-        <div class="map-selector-label">🗺️ Bản đồ phòng Online (Chủ phòng chọn trước hoặc trong phòng):</div>
+      <div id="online-map-drawer" class="map-selector-wrap hidden">
+        <div class="map-selector-label">🗺️ Chọn bản đồ phòng Online (Bấm chọn để đổi &amp; tự đóng lại):</div>
         <div class="map-cards">
           <button id="btn-map-classic" class="map-card active" type="button">
             <div class="map-card-title">🗺️ Bản đồ Thường (Cổ Điển)</div>
@@ -818,11 +929,13 @@
         <!-- Tab 3: Quick Balance Rules -->
         <div class="dock-tab-pane" id="pane-tips">
           <ul class="tips-list dock-tips-list">
-            <li><strong>13 vs 16:</strong> Cờ Vua 13 quân; Cờ Tướng đủ 16 quân &amp; đi trước.</li>
+            <li><strong>Cờ Lai 9×10 (Đỏ đi trước):</strong> 13 quân Trắng vs 16 quân Đỏ (tổng lực cân bằng 36.0 – 36.0).</li>
             <li><strong>Hậu (♕):</strong> Đi chéo tối đa <strong>2 ô</strong>, ngang/dọc <strong>1 ô</strong>.</li>
-            <li><strong>Tịnh (♗) &amp; Tượng Đỏ (相):</strong> Đều đi chéo ≤ <strong>2 ô</strong>, qua sông tự do.</li>
-            <li><strong>Pháo (炮):</strong> Dùng quân cả 2 phe làm ngòi bắn!</li>
-            <li><strong>Lộ mặt:</strong> Vua &amp; Tướng không được nhìn thẳng mặt trên cùng cột dọc.</li>
+            <li><strong>Tịnh (♗) &amp; Tượng Đỏ (相):</strong> Đều đi chéo ≤ <strong>2 ô</strong>, không cản mắt &amp; qua sông tự do.</li>
+            <li><strong>Cận Vệ (⛨):</strong> Đi 1 ô mọi hướng tự do toàn bàn cờ.</li>
+            <li><strong>Tốt phong cấp (Cờ Lai):</strong> Tốt Trắng (không nhảy 2 ô) phong <b>Xe/Mã/Tịnh</b>; Tốt Đỏ phong <b>Pháo/Mã</b>.</li>
+            <li><strong>Pháo (炮):</strong> Dùng quân cả 2 phe làm ngòi để ăn.</li>
+            <li><strong>Lộ mặt &amp; Hòa:</strong> Vua/Tướng không nhìn thẳng mặt nhau trên cùng cột. Lặp thế 3 lần hoặc 60 nước/bên không ăn quân → Hòa.</li>
           </ul>
         </div>
 
@@ -905,7 +1018,18 @@
         </div>
 
         <div class="cust-section">
-          <label class="cust-label">2. Chọn Linh Thú / Biểu tượng đại diện:</label>
+          <label class="cust-label">2. Ảnh đại diện (Tải ảnh từ máy hoặc chọn Linh Thú):</label>
+          <div class="avatar-upload-row">
+            <div class="avatar-preview-box" id="avatar-upload-preview">🐉</div>
+            <div class="avatar-upload-actions">
+              <label for="input-avatar-file" class="btn btn-primary btn-sm" style="display:inline-flex;align-items:center;gap:6px;">
+                📷 Tải ảnh từ máy
+              </label>
+              <input id="input-avatar-file" type="file" accept="image/*" class="hidden" />
+              <button type="button" id="btn-clear-avatar-img" class="btn btn-secondary btn-sm hidden">✕ Xoá ảnh (dùng icon)</button>
+              <small id="avatar-upload-hint" style="color:var(--text-muted);font-size:0.74rem;">Hỗ trợ JPG, PNG, WebP — tự cắt vuông &amp; lưu sẵn trên máy.</small>
+            </div>
+          </div>
           <div class="avatar-picker-grid" id="avatar-picker-grid">
             <button type="button" class="avatar-choice active" data-avatar="🐉">🐉</button>
             <button type="button" class="avatar-choice" data-avatar="🦅">🦅</button>
@@ -1034,45 +1158,167 @@
     </div>
   </div>
 
-  <!-- Rules Modal (kept intact for game.js) -->
+  <!-- Rules Modal (Comprehensive Tabbed Rulebook) -->
   <div id="rules-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-content rules-content">
+    <div class="modal-content rules-content rules-modal-wide">
       <div class="modal-header">
-        <h2>📖 Luật Chơi — Đông Tây Đối Quyết (9×10)</h2>
+        <h2>📖 Sổ Tay Luật Chơi — Đông Tây Đối Quyết</h2>
         <button id="btn-close-rules" class="btn-close" aria-label="Đóng">✕</button>
       </div>
+
+      <!-- Rules Navigation Tabs -->
+      <div class="rules-tabs" id="rules-tabs">
+        <button type="button" class="rules-tab active" data-rtab="hybrid">⚔️ Cờ Lai (9×10)</button>
+        <button type="button" class="rules-tab" data-rtab="variants">♔ So Sánh 4 Thể Loại</button>
+        <button type="button" class="rules-tab" data-rtab="modes">🎮 4 Chế Độ &amp; 3 Map Online</button>
+      </div>
+
       <div class="rules-body">
-        <h3>1. Bàn cờ &amp; Mục tiêu</h3>
-        <p>Bàn cờ gồm <strong>9 cột × 10 hàng</strong>, đánh trong các <strong>ô vuông</strong>. <strong>Phe Cờ Tướng (Đỏ) đi trước.</strong> Ở giữa là <strong>Sông</strong> (ngăn cách hàng 5 và 6). Phía Cờ Tướng có <strong>Cung 3×3</strong>. Mục tiêu là <strong>Chiếu bí</strong> Vua/Tướng của đối phương.</p>
+        <!-- TAB 1: CỜ LAI ĐÔNG TÂY (9×10) -->
+        <div class="rules-pane active" id="rtab-hybrid">
+          <div class="rules-callout">
+            <strong>💡 Điểm quan trọng nhất để không hiểu nhầm:</strong> Bàn Cờ Lai gồm <strong>9 cột × 10 hàng</strong>, đánh <strong>trong các ô vuông</strong> (giống Cờ Vua, không đánh trên giao điểm). <strong>Phe Cờ Tướng (Đỏ — Quân Trên) đi trước!</strong>
+          </div>
 
-        <h3>2. Phe Cờ Vua (Trắng — Ở dưới, 13 quân)</h3>
-        <ul>
-          <li><strong>Vua (♔):</strong> Đi 1 ô mọi hướng. Không được đối mặt trực tiếp với Tướng Đỏ trên cùng cột dọc.</li>
-          <li><strong>Hậu (♕):</strong> Đi chéo tối đa <strong>2 ô</strong>, đi ngang/dọc chỉ được <strong>1 ô</strong> để cân bằng.</li>
-          <li><strong>Xe (♖):</strong> Đi thẳng/ngang không giới hạn.</li>
-          <li><strong>Tượng / Tịnh (♗ — 1 quân):</strong> Đi chéo <strong>tối đa 2 ô</strong> mỗi nước.</li>
-          <li><strong>Mã (♘):</strong> Đi chữ L, nhảy qua quân bình thường.</li>
-          <li><strong>Cận Vệ (⛨):</strong> Đi 1 ô mọi hướng tự do trên toàn bàn cờ.</li>
-          <li><strong>Tốt (♙ — 5 quân):</strong> Đi thẳng <strong>1 ô</strong> mỗi nước, ăn chéo 1 ô. Xuống hàng cuối phong thành <strong>Xe, Mã hoặc Tượng</strong>.</li>
-        </ul>
+          <h3>1. Mục tiêu, Lộ mặt &amp; Điều kiện Hòa</h3>
+          <ul>
+            <li><strong>Chiến thắng:</strong> Chiếu bí (đối phương bị chiếu và không còn nước hợp lệ) hoặc đối thủ hết nước đi / mất Vua hoặc Tướng.</li>
+            <li><strong>Luật Lộ mặt Vua – Tướng:</strong> Vua Trắng (<code>♔</code>) và Tướng Đỏ (<code>帥</code>) <strong>không được đứng trên cùng một cột dọc</strong> mà giữa 2 quân không có quân nào chắn (mọi nước đi tự tạo thế lộ mặt đều bị cấm).</li>
+            <li><strong>Điều kiện Hòa:</strong> Lặp lại cùng một thế cờ <strong>3 lần</strong>, hoặc trải qua <strong>120 nửa nước (60 nước mỗi bên)</strong> liên tiếp không ăn quân và không đi Tốt.</li>
+          </ul>
 
-        <h3>3. Phe Cờ Tướng (Đỏ — Ở trên, 16 quân)</h3>
-        <ul>
-          <li><strong>Tướng (帥):</strong> Đi trong Cung <strong>3×3</strong> chuẩn (<strong>1 ô mọi hướng, kể cả đi chéo</strong>).</li>
-          <li><strong>Sĩ (仕):</strong> Đi chéo 1 ô trong vùng mở rộng <strong>5×3</strong>.</li>
-          <li><strong>Tượng (相):</strong> Đi chéo &amp; ăn quân tối đa <strong>2 ô</strong> giống Tịnh Trắng (qua sông tự do).</li>
-          <li><strong>Mã (馬):</strong> Đi chữ L, bị cản chân nếu có quân đứng sát theo hướng đi.</li>
-          <li><strong>Xe (車):</strong> Đi thẳng/ngang không giới hạn.</li>
-          <li><strong>Pháo (炮):</strong> Đi như Xe, ăn quân qua đúng <strong>1 quân ngòi bất kỳ phe nào</strong>.</li>
-          <li><strong>Tốt (兵 — 5 quân):</strong> Qua sông được đi ngang. Xuống hàng cuối phong thành <strong>Pháo hoặc Mã</strong>!</li>
-        </ul>
+          <h3>2. Phe Cờ Vua (Trắng — Ở dưới, 13 quân, tổng lực 36.0)</h3>
+          <ul>
+            <li><strong>Vua (♔ — 1 quân):</strong> Đi 1 ô theo cả 8 hướng (ngang, dọc, chéo). Không bị giới hạn trong cung nhưng phải tránh lộ mặt Tướng Đỏ.</li>
+            <li><strong>Hậu (♕ — 1 quân, gắn nhãn <code>≤2</code>):</strong> Đã tinh chỉnh để cân bằng — đi chéo tối đa <strong>2 ô</strong>, đi ngang/dọc chỉ <strong>1 ô</strong>.</li>
+            <li><strong>Xe (♖ — 2 quân):</strong> Đi thẳng hoặc ngang không giới hạn ô, không nhảy qua quân khác.</li>
+            <li><strong>Tịnh / Tượng Vua (♗ — 1 quân, gắn nhãn <code>≤2</code>):</strong> Đi chéo tối đa <strong>2 ô</strong> mỗi nước.</li>
+            <li><strong>Mã Vua (♘ — 2 quân):</strong> Đi hình chữ L (2×1), <strong>nhảy qua đầu quân khác tự do (không bị cản chân)</strong>.</li>
+            <li><strong>Cận Vệ (⛨ — 1 quân):</strong> Đứng cạnh Vua, đi <strong>1 ô mọi hướng tự do trên toàn bàn cờ</strong> (không bị nhốt trong cung).</li>
+            <li><strong>Tốt Vua (♙ — 5 quân):</strong> Chỉ đi thẳng <strong>1 ô</strong> mỗi nước (<strong>không</strong> được nhảy 2 ô ở nước đầu), ăn chéo tiến 1 ô. Khi xuống hàng đáy phe Đỏ được phong thành <strong>Xe (♖), Mã (♘) hoặc Tịnh (♗)</strong> — <em>không phong Hậu</em>.</li>
+          </ul>
 
-        <h3>4. Ba Bản Đồ Online (Chủ phòng chọn)</h3>
-        <ul>
-          <li><strong>🗺️ Bản đồ Thường (Cổ Điển):</strong> Đánh thuần chiến thuật 9×10 tiêu chuẩn.</li>
-          <li><strong>🔥 Bản đồ Tử Chiến:</strong> Bo Lôi Kiếp 5 vòng thu hẹp bàn cờ + Sĩ đi ngang + 👁️ Đọc Tâm Thuật + Meme chiếu tướng + ⚡ Hiệu ứng Tiên Nghịch.</li>
-          <li><strong>🎭 Cờ Bịp (Ẩn Quân):</strong> Xáo trộn &amp; úp toàn bộ quân 2 phe trên bàn cờ!</li>
-        </ul>
+          <h3>3. Phe Cờ Tướng (Đỏ — Ở trên, 16 quân, tổng lực 36.0)</h3>
+          <ul>
+            <li><strong>Tướng (帥 — 1 quân):</strong> Đi trong <strong>Cung 3×3</strong> (cột D–F, 3 hàng trên), nhưng ở Cờ Lai được đi <strong>1 ô cả 8 hướng (kể cả đi chéo trong Cung)</strong>.</li>
+            <li><strong>Sĩ (仕 — 2 quân):</strong> Đi chéo 1 ô trong <strong>vùng Sĩ mở rộng 5×3</strong> (cột C–G, 3 hàng trên). <em>(Trong Bản đồ Tử Chiến Online được đi thêm ngang 1 ô).</em></li>
+            <li><strong>Tượng Đỏ (相 — 2 quân, gắn nhãn <code>≤2</code>):</strong> Đã nâng cấp để đấu với Cờ Vua — đi chéo &amp; ăn quân tối đa <strong>2 ô</strong>, <strong>không bị cản mắt Tượng và được qua sông tự do</strong> giống Tịnh Trắng!</li>
+            <li><strong>Mã Đỏ (馬 — 2 quân):</strong> Đi hình chữ L, <strong>vẫn bị cản chân</strong> nếu có quân đứng ngay sát ô bên cạnh theo hướng đi.</li>
+            <li><strong>Xe Đỏ (車 — 2 quân):</strong> Đi thẳng/ngang không giới hạn ô.</li>
+            <li><strong>Pháo (炮 — 2 quân):</strong> Di chuyển giống Xe; khi ăn quân phải nhảy qua đúng <strong>1 quân ngòi của bất kỳ phe nào</strong> (dùng được cả quân Cờ Vua làm ngòi!).</li>
+            <li><strong>Tốt Đỏ (兵 — 5 quân):</strong> Chưa qua sông chỉ đi thẳng 1 ô; qua sông (từ hàng 5 trở xuống) được đi thẳng hoặc ngang 1 ô. Khi xuống hàng đáy phe Trắng được phong thành <strong>Pháo (炮) hoặc Mã (馬)</strong>!</li>
+          </ul>
+        </div>
+
+        <!-- TAB 2: SO SÁNH 4 THỂ LOẠI BÀN CỜ -->
+        <div class="rules-pane" id="rtab-variants">
+          <div class="rules-callout">
+            <strong>📌 Đừng nhầm luật giữa các thể loại!</strong> Mỗi thể loại có kích thước bàn, lượt đi đầu và quy tắc quân khác nhau:
+          </div>
+
+          <div class="rules-table-wrap">
+            <table class="rules-compare-table">
+              <thead>
+                <tr>
+                  <th>Tiêu chí</th>
+                  <th>⚔️ Cờ Lai</th>
+                  <th>♔ Cờ Vua thuần</th>
+                  <th>帥 Cờ Tướng thuần</th>
+                  <th>👑 Cờ Vua 4P</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Bàn cờ</strong></td>
+                  <td>9×10 (ô vuông)</td>
+                  <td>8×8 chuẩn</td>
+                  <td>9×10 (có Sông, Cung)</td>
+                  <td>Chữ thập 14×14 (160 ô)</td>
+                </tr>
+                <tr>
+                  <td><strong>Đi trước</strong></td>
+                  <td>Đỏ (Trên)</td>
+                  <td>Trắng (Dưới)</td>
+                  <td>Đỏ (Dưới)</td>
+                  <td>Đỏ → Lam → Vàng → Lục</td>
+                </tr>
+                <tr>
+                  <td><strong>Hậu / Tịnh</strong></td>
+                  <td>Hậu chéo ≤2, thẳng 1; Tịnh ≤2</td>
+                  <td>Đi hết bàn (chuẩn quốc tế)</td>
+                  <td>Không có Hậu</td>
+                  <td>Đi hết bàn (chuẩn quốc tế)</td>
+                </tr>
+                <tr>
+                  <td><strong>Tướng &amp; Tượng</strong></td>
+                  <td>Tướng đi chéo trong Cung; Tượng qua sông tự do</td>
+                  <td>Vua đi 8 hướng toàn bàn</td>
+                  <td>Tướng chỉ đi ngang/dọc; Tượng <b>không qua sông &amp; cản mắt</b></td>
+                  <td>Vua đi 8 hướng (ăn trực tiếp +20đ)</td>
+                </tr>
+                <tr>
+                  <td><strong>Tốt nhảy 2 ô</strong></td>
+                  <td>Không</td>
+                  <td>Có (ở hàng xuất phát)</td>
+                  <td>Không</td>
+                  <td>Có (ở hàng xuất phát)</td>
+                </tr>
+                <tr>
+                  <td><strong>Phong cấp</strong></td>
+                  <td>Trắng: Xe/Mã/Tịnh<br/>Đỏ: Pháo/Mã</td>
+                  <td>Hậu / Xe / Tịnh / Mã</td>
+                  <td>Không phong cấp</td>
+                  <td>Đi đủ 6 ô tự phong Hậu</td>
+                </tr>
+                <tr>
+                  <td><strong>Lộ mặt Vua</strong></td>
+                  <td>Có cấm</td>
+                  <td>Không áp dụng</td>
+                  <td>Có cấm</td>
+                  <td>Không áp dụng</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Chi tiết riêng chế độ 👑 Cờ Vua 4 Người (14×14)</h3>
+          <ul>
+            <li><strong>Thứ tự lượt:</strong> Đánh xoay vòng theo chiều kim đồng hồ: <strong>🔴 Đỏ (Dưới) → 🔵 Xanh dương (Trái) → 🟡 Vàng (Trên) → 🟢 Xanh lục (Phải)</strong>.</li>
+            <li><strong>Cách tính điểm:</strong> Ăn quân thường cộng điểm (<code>Tốt +1, Mã +3, Tượng +5, Xe +5, Hậu +9</code>). Ăn trực tiếp <strong>Vua đối phương (+20đ)</strong> hoặc làm đối thủ hết nước đi → <strong>loại người đó khỏi ván</strong> (quân của họ chuyển màu xám và bất động).</li>
+            <li><strong>Tự do ghép người &amp; Bot:</strong> Chủ phòng có thể bấm từng ghế để bật/tắt <strong>Bot Tu Tiên (Bước 2 → Bước 3)</strong> hoặc tạo mã phòng 4P cho tối đa 3 người bạn cùng tham gia.</li>
+          </ul>
+        </div>
+
+        <!-- TAB 3: PHÂN BIỆT 4 CHẾ ĐỘ & 3 BẢN ĐỒ ONLINE -->
+        <div class="rules-pane" id="rtab-modes">
+          <h3>1. Phân biệt 4 Chế Độ Chơi</h3>
+          <ul>
+            <li><strong>🤖 Đấu Máy (AI):</strong> Đấu 1v1 với <strong>21 cảnh giới AI Tu Tiên</strong> (từ <em>Bước 1: Ngưng Khí</em> dễ chơi tới <em>Bước 3: Đạp Thiên Cửu Kiều</em> tính sâu). Cho phép bấm <strong>↩ Hoàn tác</strong> (tự lùi lại đúng lượt của bạn) và bật <strong>Gemini AI</strong> phân tích sau trận.</li>
+            <li><strong>🌐 Solo Online:</strong> Đấu trực tiếp với bạn bè qua mạng ngang hàng (PeerJS) bằng <strong>Mã phòng 6 ký tự</strong> hoặc link mời. Vào phòng 2 bên <strong>Thỏa thuận chọn phe</strong> (nếu chọn trùng thì đổi bên hoặc bấm <em>Ngẫu nhiên</em>). <em>Không cho Hoàn tác</em>, có khung <strong>Chat phòng Online</strong> và mở khóa <strong>3 Bản đồ Online</strong> (khi chơi Cờ Lai).</li>
+            <li><strong>👥 2 Người Chung Máy:</strong> Hai người ngồi cạnh nhau thay phiên đi cờ trên cùng thiết bị, hỗ trợ đặt tên riêng từng người &amp; Hoàn tác.</li>
+            <li><strong>⚡ AI vs AI:</strong> Chọn 2 cảnh giới AI tự giao chiến, chỉnh tốc độ (<code>Nhanh / Vừa / Chậm</code>) và tự động đánh liên tiếp để kiểm tra cân bằng lực lượng.</li>
+          </ul>
+
+          <h3>2. Phân biệt 3 Bản Đồ Độc Quyền (Cờ Lai + Solo Online — Chủ phòng chọn)</h3>
+          <ul>
+            <li><strong>🗺️ Bản đồ Thường (Cổ Điển):</strong> Đánh Cờ Lai 9×10 chuẩn mực, thuần chiến thuật — không vòng bo, không ẩn quân, không kỹ năng đặc biệt.</li>
+            <li><strong>🔥 Bản đồ Tử Chiến (Chạy Bo Lôi Kiếp):</strong>
+              <ul>
+                <li><strong>Bo Lôi Kiếp 5 vòng:</strong> Bàn cờ thu hẹp dần theo tổng số nửa nước (mỗi vòng cảnh báo trước 2 nước; quân kẹt trong ô khóa sẽ bị sét đánh tan ngay!): <strong>🔴 Bo 1</strong> (nước 10: giữa cột A &amp; I) → <strong>🔵 Bo 2</strong> (nước 18: cả cột A &amp; I) → <strong>🩷 Bo 3</strong> (nước 26: 2 đầu cột B &amp; H) → <strong>🟢 Bo 4</strong> (nước 34: cả cột B &amp; H) → <strong>⚫ Bo 5</strong> (nước 42: hàng đáy 1 &amp; 10).</li>
+                <li><strong>🛡️ Sĩ Đỏ nâng cấp:</strong> Được đi thêm <strong>ngang 1 ô</strong> trong vùng Sĩ 5×3.</li>
+                <li><strong>👁️ Đọc Tâm Thuật:</strong> Hồi chiêu 5 lượt — bấm để soi quân đối thủ đang chạm/nhắm trong 3 giây.</li>
+                <li><strong>😂 Meme Chiếu Tướng:</strong> Quân đang chiếu bật bong bóng meme khịa ngay trên đầu.</li>
+              </ul>
+            </li>
+            <li><strong>🎭 Cờ Bịp (Ẩn Quân — Kiểu Cờ Úp):</strong>
+              <ul>
+                <li><strong>Xáo trộn &amp; úp toàn bộ 29 quân:</strong> Tất cả quân của cả 2 phe trộn lẫn ngẫu nhiên và úp mặt (<code>?</code>) vào 29 vị trí đầu trận. Quân nằm nửa bàn trên do Phe Đỏ đi, nửa bàn dưới do Phe Trắng đi.</li>
+                <li><strong>Đi trước, lật sau:</strong> Quân chưa lộ mặt đi theo <strong>cách đi của vị trí ô ban đầu</strong> (VD nằm ở ô Pháo thì đi như Pháo). Sau nước đi đầu tiên quân sẽ <strong>lật mặt thật</strong> và đi theo quân thật.</li>
+                <li><strong>Giải cứu Vua/Tướng:</strong> Chỉ mình bạn nhìn thấy Vua/Tướng thật của mình nằm đâu. Bạn được phép <strong>dùng quân mình tự ăn vào Vua/Tướng chưa lộ của chính mình</strong> để lật mặt và giải cứu ngay về vùng Cung 3×3 an toàn!</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
