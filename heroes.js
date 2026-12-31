@@ -512,10 +512,22 @@
 
     heroes: { chess: 'lubu', xiangqi: 'cultivator' },
     cd: { chess: 0, xiangqi: 0 },
+    cd2: { chess: 0, xiangqi: 0 },       // Skill 2 (Copy Enemy Skill): 7-turn cooldown after cast!
+    copiedSkill: { chess: null, xiangqi: null }, // { heroId, slot: 'skill1'|'ult', ttl: 2|4 }
+    copyPickerOpen: false,
     energy: { chess: 35, xiangqi: 35 },  // 0 .. MAX_ENERGY (120)
     extraTurns: { chess: 0, xiangqi: 0 },
     windBuffTurns: { chess: 0, xiangqi: 0 },
     hunBuffCell: null,
+
+    // Online Synchronized Ban/Pick state
+    onlineMode: false,
+    onlineIsHost: true,
+    onlineSendFn: null,
+    onlineMyBanDone: false,
+    onlineOppBanDone: false,
+    onlineMyPickDone: false,
+    onlineOppPickDone: false,
 
     targeting: null, // { side, slot: 'skill1'|'ult', heroId, step: 0, firstCell: null }
 
@@ -581,6 +593,9 @@
 
   function resetMatchState(board, rows, cols, mySide) {
     state.cd = { chess: 0, xiangqi: 0 };
+    state.cd2 = { chess: 0, xiangqi: 0 };
+    state.copiedSkill = { chess: null, xiangqi: null };
+    state.copyPickerOpen = false;
     state.energy = { chess: 35, xiangqi: 35 };
     state.extraTurns = { chess: 0, xiangqi: 0 };
     state.windBuffTurns = { chess: 0, xiangqi: 0 };
@@ -855,6 +870,14 @@
     } else {
       state.turnCounter++;
       if (state.cd[moverSide] > 0) state.cd[moverSide]--;
+      if (state.cd2[moverSide] > 0) state.cd2[moverSide]--;
+      if (state.copiedSkill[moverSide]) {
+        state.copiedSkill[moverSide].ttl -= 1;
+        if (state.copiedSkill[moverSide].ttl <= 0) {
+          state.copiedSkill[moverSide] = null;
+          state.cd2[moverSide] = 7;
+        }
+      }
       if (state.windBuffTurns[moverSide] > 0) state.windBuffTurns[moverSide]--;
 
       // Tick temporary transformations (Wukong 3-turn Rook & Thunderlord 3-turn Pawn)
@@ -1031,19 +1054,29 @@
     return false;
   }
 
-  function finishSkillCast(side, slot, hero, energySpent) {
+  function finishSkillCast(side, slot, hero, energySpent, fromCopySlot = false) {
     state.energy[side] = Math.max(0, (state.energy[side] || 0) - energySpent);
-    if (slot === 'skill1') {
+    if (fromCopySlot) {
+      state.copiedSkill[side] = null;
+      state.cd2[side] = 7;
+    } else if (slot === 'skill1') {
       state.cd[side] = hero.skill1.cd || 3;
     }
     state.targeting = null;
+    state.copyPickerOpen = false;
     playSkillCutIn(hero, slot === 'ult' ? hero.ult.name : hero.skill1.name, slot === 'ult');
     updateSkillHUD();
+    window.__syncOnlineHeroState?.();
   }
 
   function createSnapshot() {
     return {
       cd: { ...state.cd },
+      cd2: { ...state.cd2 },
+      copiedSkill: {
+        chess: state.copiedSkill.chess ? { ...state.copiedSkill.chess } : null,
+        xiangqi: state.copiedSkill.xiangqi ? { ...state.copiedSkill.xiangqi } : null,
+      },
       energy: { ...state.energy },
       extraTurns: { ...state.extraTurns },
       windBuffTurns: { ...state.windBuffTurns },
@@ -1065,6 +1098,14 @@
   function restoreSnapshot(snap) {
     if (!snap) return;
     state.cd = { ...snap.cd };
+    state.cd2 = snap.cd2 ? { ...snap.cd2 } : { chess: 0, xiangqi: 0 };
+    state.copiedSkill = snap.copiedSkill
+      ? {
+          chess: snap.copiedSkill.chess ? { ...snap.copiedSkill.chess } : null,
+          xiangqi: snap.copiedSkill.xiangqi ? { ...snap.copiedSkill.xiangqi } : null,
+        }
+      : { chess: null, xiangqi: null };
+    state.copyPickerOpen = false;
     state.energy = { ...snap.energy };
     state.extraTurns = { ...snap.extraTurns };
     state.windBuffTurns = { ...snap.windBuffTurns };
@@ -1084,9 +1125,9 @@
     updateSkillHUD();
   }
 
-  function executeInstantSkill(side, slot, hero, board, rows, cols, capturedList) {
+  function executeInstantSkill(side, slot, hero, board, rows, cols, capturedList, overrideCost = null, fromCopySlot = false) {
     const oppSide = side === 'chess' ? 'xiangqi' : 'chess';
-    const cost = slot === 'ult' ? hero.ult.cost : hero.skill1.cost;
+    const cost = overrideCost !== null ? overrideCost : (slot === 'ult' ? hero.ult.cost : hero.skill1.cost);
     const skName = slot === 'ult' ? hero.ult.name : hero.skill1.name;
     window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skName} (-${cost} NL)`, side);
 
@@ -1234,7 +1275,7 @@
       showToastBanner('☠️ VẠN ĐỘC PHỆ TÂM (-100 NL)!', `Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên ${Math.min(3, enemies.length)} quân địch!`);
     }
 
-    finishSkillCast(side, slot, hero, cost);
+    finishSkillCast(side, slot, hero, cost, fromCopySlot);
   }
 
   function handleSkillTargetClick(r, c, board, rows, cols, onRender) {
@@ -1280,8 +1321,8 @@
     }
 
     const targetPiece = board[r]?.[c];
-    let energySpent = skill.dynamicCost ? getDynamicPieceEnergyCost(targetPiece) : skill.cost;
-    window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skill.name} (-${energySpent} NL)`, tgt.side);
+    let energySpent = tgt.fromCopySlot ? 0 : (skill.dynamicCost ? getDynamicPieceEnergyCost(targetPiece) : skill.cost);
+    window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skill.name}${energySpent ? ` (-${energySpent} NL)` : ' (Sao Chép)'}`, tgt.side);
 
     if (hero.id === 'lubu' && tgt.slot === 'skill1') {
       state.hunBuffCell = { r, c, side: tgt.side };
@@ -1419,9 +1460,76 @@
       showToastBanner('☠️ CỔ ĐỘC TRÚNG ĐÍCH (-45 NL)!', 'Quân địch trúng độc — mất 35 HP mỗi lượt trong 3 lượt!');
     }
 
-    finishSkillCast(tgt.side, tgt.slot, hero, energySpent);
+    finishSkillCast(tgt.side, tgt.slot, hero, energySpent, Boolean(tgt.fromCopySlot));
     onRender?.();
     return true;
+  }
+
+  // Skill 2 (Universal Copy Skill): 60 NL to copy enemy's Skill 1 (2 turns) or Ult (4 turns), 7-turn CD!
+  function copyEnemySkill(side, enemySlot, onRender) {
+    if (!state.enabled) return;
+    if ((state.cd2[side] || 0) > 0) {
+      showToastBanner('⏳ CHIÊU 2 ĐANG HỒI!', `Còn ${state.cd2[side]} nước để tái kích hoạt Sao Chép!`);
+      return;
+    }
+    if ((state.energy[side] || 0) < 60) {
+      showToastBanner('⚡ KHÔNG ĐỦ 60 NĂNG LƯỢNG!', `Cần 60 NL để Sao Chép kỹ năng địch (hiện có ${state.energy[side] || 0}/120 NL).`);
+      return;
+    }
+    const oppSide = side === 'chess' ? 'xiangqi' : 'chess';
+    const oppHero = getHeroForSide(oppSide);
+    const ttl = enemySlot === 'ult' ? 4 : 2;
+    const skName = enemySlot === 'ult' ? oppHero.ult.name : oppHero.skill1.name;
+
+    window.__recordHeroSkillHistory?.(`🎭 Sao Chép: ${skName} của ${oppHero.name} (-60 NL)`, side);
+    state.energy[side] = Math.max(0, (state.energy[side] || 0) - 60);
+    state.copiedSkill[side] = { heroId: oppHero.id, slot: enemySlot, ttl };
+    state.copyPickerOpen = false;
+    showToastBanner(`🎭 SAO CHÉP THÀNH CÔNG (-60 NL)!`, `Đã lấy "${skName}" trong ${ttl} lượt — bấm Chiêu 2 để tung chiêu!`);
+    updateSkillHUD();
+    window.__syncOnlineHeroState?.();
+    onRender?.();
+  }
+
+  function triggerCopySkill(side, board, rows, cols, capturedList, onRender) {
+    if (!state.enabled) return;
+    const copied = state.copiedSkill[side];
+
+    // Case A: Already holding a copied enemy skill -> CAST IT (0 extra energy, already paid 60 NL!)
+    if (copied) {
+      const srcHero = getHero(copied.heroId);
+      const srcSlot = copied.slot;
+      const srcSkill = srcSlot === 'ult' ? srcHero.ult : srcHero.skill1;
+
+      if (state.targeting && state.targeting.side === side && state.targeting.fromCopySlot) {
+        state.targeting = null;
+        updateSkillHUD();
+        onRender?.();
+        return;
+      }
+      if (srcSkill.target === 'instant') {
+        executeInstantSkill(side, srcSlot, srcHero, board, rows, cols, capturedList, 0, true);
+        onRender?.();
+        return;
+      }
+      state.targeting = { side, slot: srcSlot, heroId: srcHero.id, step: 0, firstCell: null, fromCopySlot: true };
+      showToastBanner(`🎭 TUNG CHIÊU SAO CHÉP: ${srcSkill.name.toUpperCase()}`, srcSkill.desc);
+      updateSkillHUD();
+      onRender?.();
+      return;
+    }
+
+    // Case B: Not holding a copied skill -> Toggle 2-option Copy Picker (Enemy Skill 1 [2 lượt] vs Enemy Ult [4 lượt])
+    if ((state.cd2[side] || 0) > 0) {
+      showToastBanner('⏳ CHIÊU 2 ĐANG HỒI!', `Tái kích hoạt sau ${state.cd2[side]} nước nữa!`);
+      return;
+    }
+    if ((state.energy[side] || 0) < 60) {
+      showToastBanner('⚡ KHÔNG ĐỦ 60 NĂNG LƯỢNG!', `Chiêu 2 Sao Chép tốn 60 NL (hiện có ${state.energy[side] || 0}/120 NL).`);
+      return;
+    }
+    state.copyPickerOpen = !state.copyPickerOpen;
+    updateSkillHUD();
   }
 
   function triggerSkill(side, slot, board, rows, cols, capturedList, onRender) {
@@ -1627,7 +1735,9 @@
     const myEnergy = state.energy[mySide] || 0;
 
     const btnS1 = document.getElementById('btn-hero-skill1');
+    const btnS2 = document.getElementById('btn-hero-skill2');
     const btnUlt = document.getElementById('btn-hero-ult');
+    const copyPop = document.getElementById('hero-copy-popover');
     const rageFill = document.getElementById('hero-rage-fill');
     const rageText = document.getElementById('hero-rage-text');
     const oppBadge = document.getElementById('opp-hero-hud-tag');
@@ -1636,12 +1746,53 @@
       const cd = state.cd[mySide] || 0;
       const cost1 = myHero.skill1.cost;
       const canCast1 = cd === 0 && myEnergy >= cost1;
-      const isAim = state.targeting?.slot === 'skill1';
+      const isAim = state.targeting?.slot === 'skill1' && !state.targeting?.fromCopySlot;
       btnS1.disabled = !canCast1;
       btnS1.classList.toggle('targeting', isAim);
-      const sub1 = cd > 0 ? `Hồi ${cd} lượt` : (myEnergy < cost1 ? `Cần ${cost1} NL` : (isAim ? 'Chọn ô...' : `⚡ ${cost1} NL • Sẵn sàng`));
-      btnS1.innerHTML = `<span class="sk-type">${myHero.skill1.type} • ${cost1} NL</span><strong>${myHero.skill1.name}</strong><small>${sub1}</small>`;
+      const sub1 = cd > 0 ? `Hồi ${cd} lượt` : (myEnergy < cost1 ? `Cần ${cost1} NL` : (isAim ? 'Chọn ô...' : `⚡ ${cost1} NL`));
+      btnS1.innerHTML = `<span class="sk-type">${myHero.skill1.type}</span><strong>${myHero.skill1.name}</strong><small>${sub1}</small>`;
       btnS1.title = myHero.skill1.desc;
+    }
+    if (btnS2) {
+      const copied = state.copiedSkill[mySide];
+      const cd2 = state.cd2[mySide] || 0;
+      const isAim2 = Boolean(state.targeting?.fromCopySlot);
+      if (copied) {
+        const srcHero = getHero(copied.heroId);
+        const srcSk = copied.slot === 'ult' ? srcHero.ult : srcHero.skill1;
+        btnS2.disabled = false;
+        btnS2.classList.add('has-copied');
+        btnS2.classList.toggle('targeting', isAim2);
+        btnS2.innerHTML = `<span class="sk-type">🎭 Đã Copy (⏳${copied.ttl}L)</span><strong>${srcSk.name}</strong><small>${isAim2 ? 'Chọn ô...' : 'Bấm để tung!'}</small>`;
+        btnS2.title = `Chiêu sao chép từ ${srcHero.name} (còn ${copied.ttl} lượt): ${srcSk.desc}`;
+      } else {
+        const canCopy = cd2 === 0 && myEnergy >= 60;
+        btnS2.disabled = !canCopy;
+        btnS2.classList.remove('has-copied');
+        btnS2.classList.toggle('targeting', state.copyPickerOpen);
+        const sub2 = cd2 > 0 ? `Hồi ${cd2} nước` : (myEnergy < 60 ? 'Cần 60 NL' : '60 NL • Copy địch');
+        btnS2.innerHTML = `<span class="sk-type">🎭 Chiêu 2 • 60 NL</span><strong>Sao Chép Chiêu</strong><small>${sub2}</small>`;
+        btnS2.title = 'Tốn 60 NL: Copy Chiêu 1 (2 lượt) hoặc Sát Chiêu (4 lượt) của tướng địch. Hồi chiêu 7 nước.';
+      }
+    }
+    if (copyPop) {
+      const showPop = state.copyPickerOpen && !state.copiedSkill[mySide] && (state.cd2[mySide] || 0) === 0 && myEnergy >= 60;
+      copyPop.classList.toggle('hidden', !showPop);
+      if (showPop) {
+        copyPop.innerHTML = `
+          <div class="copy-pop-title">🎭 CHỌN CHIÊU CỦA ${oppHero.name.toUpperCase()} ĐỂ SAO CHÉP (-60 NL):</div>
+          <div class="copy-pop-btns">
+            <button type="button" class="copy-pop-btn" data-copy-slot="skill1">
+              <span>${oppHero.skill1.type} • Giữ 2 lượt</span>
+              <strong>${oppHero.skill1.name}</strong>
+            </button>
+            <button type="button" class="copy-pop-btn is-ult" data-copy-slot="ult">
+              <span>💥 Sát Chiêu • Giữ 4 lượt</span>
+              <strong>${oppHero.ult.name}</strong>
+            </button>
+          </div>
+        `;
+      }
     }
     if (btnUlt) {
       const minUltCost = myHero.ult.cost;
@@ -1688,6 +1839,7 @@
 
   function openBanPickModal(onLaunch) {
     onDraftLaunchCallback = onLaunch;
+    state.onlineMode = false;
     state.draftPhase = 'ban';
     state.bannedIds = [];
     state.myHeroId = '';
@@ -1790,16 +1942,74 @@
         : `<div class="bp-slot-empty">🤖 Đang chờ Ban/Pick</div>`;
     }
 
-    const previewDisabled = state.bannedIds.includes(state.previewHeroId);
+    const previewDisabled = state.bannedIds.includes(state.previewHeroId)
+      || (state.onlineMode && state.draftPhase === 'ban' && state.onlineMyBanDone)
+      || (state.onlineMode && state.draftPhase === 'pick' && (state.onlineMyPickDone || state.oppHeroId === state.previewHeroId));
     if (btnConfirm) {
       btnConfirm.classList.toggle('hidden', state.draftPhase === 'ready');
       btnConfirm.disabled = previewDisabled;
-      btnConfirm.textContent = state.draftPhase === 'ban'
-        ? `🚫 CẤM ${prev.name.toUpperCase()}`
-        : `⚔️ CHỌN ${prev.name.toUpperCase()}`;
+      if (state.onlineMode && state.draftPhase === 'ban' && state.onlineMyBanDone) {
+        btnConfirm.textContent = '⏳ ĐANG CHỜ ĐỐI THỦ CẤM...';
+      } else if (state.onlineMode && state.draftPhase === 'pick' && state.onlineMyPickDone) {
+        btnConfirm.textContent = '⏳ ĐANG CHỜ ĐỐI THỦ CHỌN...';
+      } else {
+        btnConfirm.textContent = state.draftPhase === 'ban'
+          ? `🚫 CẤM ${prev.name.toUpperCase()}`
+          : `⚔️ CHỌN ${prev.name.toUpperCase()}`;
+      }
     }
     if (btnLaunch) {
       btnLaunch.classList.toggle('hidden', state.draftPhase !== 'ready');
+      btnLaunch.textContent = state.onlineMode ? '✅ XÁC NHẬN & CHỌN MÀU CỜ' : '⚔️ KHAI TRẬN CHIẾN THẦN';
+    }
+    const btnQuick = document.getElementById('btn-bp-quick');
+    if (btnQuick) btnQuick.classList.toggle('hidden', state.onlineMode);
+  }
+
+  function openOnlineBanPickModal(isHostFlag, sendFn, onComplete) {
+    onDraftLaunchCallback = onComplete;
+    state.onlineMode = true;
+    state.onlineIsHost = isHostFlag;
+    state.onlineSendFn = sendFn;
+    state.onlineMyBanDone = false;
+    state.onlineOppBanDone = false;
+    state.onlineMyPickDone = false;
+    state.onlineOppPickDone = false;
+    state.draftPhase = 'ban';
+    state.bannedIds = [];
+    state.myHeroId = '';
+    state.oppHeroId = '';
+    state.previewHeroId = HERO_ROSTER[0].id;
+    renderDraftUI();
+    document.getElementById('banpick-modal')?.classList.remove('hidden');
+  }
+
+  function handleRemoteBanPick(msg) {
+    if (!state.onlineMode || !msg) return;
+    if (msg.action === 'ban' && msg.heroId) {
+      if (!state.bannedIds.includes(msg.heroId)) state.bannedIds.push(msg.heroId);
+      state.onlineOppBanDone = true;
+      if (state.onlineMyBanDone && state.onlineOppBanDone) {
+        state.draftPhase = 'pick';
+        const avail = HERO_ROSTER.find((h) => !state.bannedIds.includes(h.id));
+        if (avail) state.previewHeroId = avail.id;
+      }
+      renderDraftUI();
+    } else if (msg.action === 'pick' && msg.heroId) {
+      state.oppHeroId = msg.heroId;
+      state.onlineOppPickDone = true;
+      if (state.onlineMyPickDone && state.onlineOppPickDone) {
+        state.draftPhase = 'ready';
+      }
+      renderDraftUI();
+    } else if (msg.action === 'launch') {
+      state.enablePortals = msg.enablePortals !== false;
+      state.enablePowerTiles = msg.enablePowerTiles !== false;
+      state.enablePieceHp = msg.enablePieceHp !== false;
+      state.enableFog = Boolean(msg.enableFog);
+      state.enabled = true;
+      closeBanPickModal();
+      onDraftLaunchCallback?.();
     }
   }
 
@@ -1813,6 +2023,30 @@
 
     document.getElementById('btn-bp-confirm')?.addEventListener('click', () => {
       if (state.bannedIds.includes(state.previewHeroId)) return;
+
+      if (state.onlineMode) {
+        if (state.draftPhase === 'ban' && !state.onlineMyBanDone) {
+          if (!state.bannedIds.includes(state.previewHeroId)) state.bannedIds.push(state.previewHeroId);
+          state.onlineMyBanDone = true;
+          state.onlineSendFn?.({ type: 'bp_sync', action: 'ban', heroId: state.previewHeroId });
+          if (state.onlineMyBanDone && state.onlineOppBanDone) {
+            state.draftPhase = 'pick';
+            const avail = HERO_ROSTER.find((h) => !state.bannedIds.includes(h.id));
+            if (avail) state.previewHeroId = avail.id;
+          }
+          renderDraftUI();
+        } else if (state.draftPhase === 'pick' && !state.onlineMyPickDone) {
+          if (state.oppHeroId === state.previewHeroId) return;
+          state.myHeroId = state.previewHeroId;
+          state.onlineMyPickDone = true;
+          state.onlineSendFn?.({ type: 'bp_sync', action: 'pick', heroId: state.previewHeroId });
+          if (state.onlineMyPickDone && state.onlineOppPickDone) {
+            state.draftPhase = 'ready';
+          }
+          renderDraftUI();
+        }
+        return;
+      }
 
       if (state.draftPhase === 'ban') {
         state.bannedIds.push(state.previewHeroId);
@@ -1836,6 +2070,7 @@
     });
 
     document.getElementById('btn-bp-quick')?.addEventListener('click', () => {
+      if (state.onlineMode) return;
       const pool = [...HERO_ROSTER].sort(() => Math.random() - 0.5);
       state.bannedIds = [pool[0].id, pool[1].id];
       state.myHeroId = pool[2].id;
@@ -1851,6 +2086,16 @@
       state.enablePieceHp = Boolean(document.getElementById('chk-bp-hp')?.checked ?? true);
       state.enableFog = Boolean(document.getElementById('chk-bp-fog')?.checked ?? false);
       state.enabled = true;
+      if (state.onlineMode) {
+        state.onlineSendFn?.({
+          type: 'bp_sync',
+          action: 'launch',
+          enablePortals: state.enablePortals,
+          enablePowerTiles: state.enablePowerTiles,
+          enablePieceHp: state.enablePieceHp,
+          enableFog: state.enableFog,
+        });
+      }
       closeBanPickModal();
       onDraftLaunchCallback?.();
     });
@@ -1869,6 +2114,8 @@
     getDynamicPieceEnergyCost,
     getThunderHitChance,
     openBanPickModal,
+    openOnlineBanPickModal,
+    handleRemoteBanPick,
     closeBanPickModal,
     resetMatchState,
     augmentLegalMoves,
@@ -1877,6 +2124,8 @@
     onAfterMove,
     handleSkillTargetClick,
     triggerSkill,
+    triggerCopySkill,
+    copyEnemySkill,
     maybeAiCastSkill,
     decorateBoardCells,
     updateSkillHUD,
@@ -1884,5 +2133,126 @@
     restoreSnapshot,
     isFrozenAt,
     showToastBanner,
+  };
+
+  // ==================== GATO ELO RATING & HERO STATS PROFILE SYSTEM (v9.0.0) ====================
+  const GATO_KEY = 'dtdq_gato_profile_v1';
+
+  function loadGatoData() {
+    const fallback = {
+      gato: 1000,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      recentOpponents: [], // Peer IDs to avoid back-to-back rematches in auto-matchmaking!
+      heroStats: {},       // { [heroId]: { played, wins, losses, draws } }
+    };
+    try {
+      const raw = localStorage.getItem(GATO_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return {
+        ...fallback,
+        ...parsed,
+        recentOpponents: Array.isArray(parsed.recentOpponents) ? parsed.recentOpponents : [],
+        heroStats: parsed.heroStats && typeof parsed.heroStats === 'object' ? parsed.heroStats : {},
+      };
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  let gatoData = loadGatoData();
+
+  function saveGatoData() {
+    try { localStorage.setItem(GATO_KEY, JSON.stringify(gatoData)); } catch (e) { /* ignore */ }
+  }
+
+  function getGatoRank(score = gatoData.gato) {
+    if (score >= 1700) return '👑 Chiến Thần GATO';
+    if (score >= 1450) return '💎 Đại Sư GATO';
+    if (score >= 1200) return '🥇 Cao Thủ GATO';
+    if (score >= 1000) return '🥈 Kỳ Sĩ GATO';
+    return '🥉 Tập Sự GATO';
+  }
+
+  // Chess.com-style Elo formula (K=32), branded GATO!
+  function recordMatchOutcome(result /* 'win'|'loss'|'draw' */, oppGato = 1000, heroId = null, oppPeerId = null) {
+    const actual = result === 'win' ? 1 : (result === 'draw' ? 0.5 : 0);
+    const expected = 1 / (1 + Math.pow(10, (oppGato - gatoData.gato) / 400));
+    const delta = Math.round(32 * (actual - expected));
+    gatoData.gato = Math.max(400, gatoData.gato + delta);
+
+    if (result === 'win') gatoData.wins++;
+    else if (result === 'loss') gatoData.losses++;
+    else gatoData.draws++;
+
+    if (heroId && HERO_MAP[heroId]) {
+      const hs = gatoData.heroStats[heroId] || { played: 0, wins: 0, losses: 0, draws: 0 };
+      hs.played++;
+      if (result === 'win') hs.wins++;
+      else if (result === 'loss') hs.losses++;
+      else hs.draws++;
+      gatoData.heroStats[heroId] = hs;
+    }
+
+    if (oppPeerId) {
+      gatoData.recentOpponents = [oppPeerId, ...gatoData.recentOpponents.filter((id) => id !== oppPeerId)].slice(0, 5);
+    }
+
+    saveGatoData();
+    renderGatoProfileUI();
+    return { delta, newGato: gatoData.gato };
+  }
+
+  function renderGatoProfileUI() {
+    const gatoValEl = document.getElementById('p-stat-gato');
+    const gatoModalVal = document.getElementById('gato-modal-score');
+    const gatoModalRank = document.getElementById('gato-modal-rank');
+    const gatoSummaryEl = document.getElementById('gato-modal-summary');
+    const heroStatsList = document.getElementById('gato-hero-stats-grid');
+
+    if (gatoValEl) gatoValEl.textContent = String(gatoData.gato);
+    if (gatoModalVal) gatoModalVal.textContent = String(gatoData.gato);
+    if (gatoModalRank) gatoModalRank.textContent = getGatoRank(gatoData.gato);
+
+    const total = gatoData.wins + gatoData.losses + gatoData.draws;
+    const wr = total > 0 ? Math.round((gatoData.wins / total) * 100) : 0;
+    if (gatoSummaryEl) {
+      gatoSummaryEl.innerHTML = `
+        <div class="gato-kpi"><span>Tổng trận</span><strong>${total}</strong></div>
+        <div class="gato-kpi"><span>Thắng / Thua / Hòa</span><strong>${gatoData.wins}W - ${gatoData.losses}L - ${gatoData.draws}D</strong></div>
+        <div class="gato-kpi"><span>Tỉ lệ thắng</span><strong>${total > 0 ? `${wr}%` : '—'}</strong></div>
+      `;
+    }
+
+    if (heroStatsList) {
+      heroStatsList.innerHTML = HERO_ROSTER.map((h) => {
+        const hs = gatoData.heroStats[h.id] || { played: 0, wins: 0, losses: 0, draws: 0 };
+        const hwr = hs.played > 0 ? Math.round((hs.wins / hs.played) * 100) : null;
+        return `
+          <div class="gato-hero-row ${hs.played > 0 ? 'has-games' : ''}">
+            <img src="${h.avatar}" alt="${h.name}" />
+            <div class="gato-hero-info">
+              <strong>${h.name}</strong>
+              <small>${hs.played} trận • ${hs.wins}T - ${hs.losses}B</small>
+            </div>
+            <span class="gato-hero-wr">${hwr !== null ? `${hwr}%` : '—'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', renderGatoProfileUI);
+
+  window.GatoProfile = {
+    get data() { return gatoData; },
+    getGatoRank,
+    recordMatchOutcome,
+    renderGatoProfileUI,
+    wasJustMatched(peerId) {
+      return Boolean(peerId && gatoData.recentOpponents[0] === peerId);
+    },
   };
 })();

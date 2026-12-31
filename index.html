@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v8.0.3)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v9.0.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -272,11 +272,12 @@
               <span id="profile-title-display" class="p5-rank-tag">🏅 Tân Thủ Nhập Môn</span>
             </div>
             <div class="p5-profile-stats-line">
+              <span>🐱 GATO <b id="p-stat-gato" style="color:#fde047;">1000</b></span>
+              <span>•</span>
               <span><b id="p-stat-matches">0</b> ván</span>
               <span>•</span>
               <span>Thắng <b id="p-stat-winrate">—</b></span>
-              <span>•</span>
-              <span>Tỉ số <b id="p-stat-score">0 - 0</b></span>
+              <span class="hidden"><b id="p-stat-score">0 - 0</b></span>
             </div>
             <div id="profile-skin-label" class="p5-profile-sub">Bàn cờ: 🪵 Gỗ Cổ Điển • Phe tủ: ♔ Cờ Vua</div>
           </div>
@@ -342,11 +343,12 @@
 
           <div class="p5-status-row">
             <span class="p5-status-pill">ONLINE: SẴN SÀNG</span>
+            <button type="button" id="lobby-btn-gato-profile" class="p5-mini-link">🐱 Hồ Sơ GATO</button>
             <button type="button" id="lobby-btn-report" class="p5-mini-link">📊 Chiến tích</button>
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v8.0.3</span> • 16 Chiến Thần (⚔️ATK/❤️HP &amp; 120 NL).</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v9.0.0</span> • 16 Chiến Thần • Chiêu 2 Sao Chép • GATO Matchmaking.</p>
         </div>
       </div>
 
@@ -409,6 +411,28 @@
               <!-- Panel 1: VS AI -->
               <div id="setup-ai" class="setup-block">
                 <div class="setup-field">
+                  <label class="p5-field-label">BẢN ĐỒ CHIẾN ĐẤU (4 CHẾ ĐỘ)</label>
+                  <div class="ai-map-grid-4" id="lobby-ai-map-picks">
+                    <button type="button" class="mini-map-btn active" data-ai-map="classic">
+                      <strong>🗺️ Cổ Điển</strong>
+                      <small>Thuần chiến thuật</small>
+                    </button>
+                    <button type="button" class="mini-map-btn" data-ai-map="hero">
+                      <strong>⚡ Chiến Thần</strong>
+                      <small>16 Tướng • Ban/Pick • HP</small>
+                    </button>
+                    <button type="button" class="mini-map-btn" data-ai-map="deathmatch">
+                      <strong>🔥 Tử Chiến</strong>
+                      <small>Chạy Bo Lôi Kiếp 5 vòng</small>
+                    </button>
+                    <button type="button" class="mini-map-btn" data-ai-map="bluff">
+                      <strong>🎭 Cờ Bịp</strong>
+                      <small>Xáo trộn &amp; úp toàn bàn</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="setup-field">
                   <label class="p5-field-label">PHE BẠN MUỐN CẦM</label>
                   <div class="side-pill-group" id="lobby-side-picks">
                     <button type="button" class="side-pill active" data-side="chess">
@@ -451,6 +475,10 @@
                     <button type="button" class="mini-map-btn" data-map="bluff">
                       <strong>🎭 Cờ Bịp (Ẩn Quân Toàn Bàn)</strong>
                       <small>Xáo trộn &amp; úp toàn bộ quân 2 phe đầy kịch tính</small>
+                    </button>
+                    <button type="button" class="mini-map-btn" data-map="hero">
+                      <strong>⚡ Chiến Thần (16 Tướng • Ban/Pick • Máu HP)</strong>
+                      <small>2 bên Sẵn sàng → Ban/Pick đồng bộ → Chọn màu cờ &amp; tung 3 chiêu!</small>
                     </button>
                   </div>
                 </div>
@@ -690,12 +718,19 @@
     <section id="online-bar" class="online-bar hidden">
       <div class="online-row">
         <div class="online-group">
-          <button id="btn-create-room" class="btn btn-primary">＋ Tạo phòng mới</button>
+          <button id="btn-online-matchmake" type="button" class="btn btn-matchmake" title="Ghép trận tự động trong 20s theo điểm trình độ GATO gần nhất">⚡ Ghép Trận 20s</button>
+          <button id="btn-create-room" class="btn btn-primary">＋ Tạo phòng</button>
           <div id="room-info" class="room-info hidden">
             <span>Mã phòng:</span>
             <strong id="room-code-display" class="room-code">------</strong>
-            <button id="btn-copy-room" class="btn btn-secondary btn-sm">📋 Copy mã / Link</button>
+            <button id="btn-copy-room" class="btn btn-secondary btn-sm">📋 Copy</button>
           </div>
+        </div>
+
+        <div id="mm-status-box" class="mm-status-box hidden">
+          <span id="mm-countdown" class="mm-countdown">20s</span>
+          <span id="mm-status-text">Đang tìm đối thủ gần GATO...</span>
+          <button id="btn-cancel-matchmake" type="button" class="btn btn-secondary btn-sm">✕ Hủy</button>
         </div>
 
         <div class="online-divider">hoặc</div>
@@ -725,8 +760,12 @@
             <div class="map-card-desc">Bo Lôi Kiếp 5 vòng + Sĩ đi ngang + 👁️ Đọc Tâm Thuật + Meme chiếu tướng + ⚡ VFX Tiên Nghịch!</div>
           </button>
           <button id="btn-map-bluff" class="map-card" type="button">
-            <div class="map-card-title">🎭 Cờ Bịp (Ẩn Quân — Chỉ Online)</div>
+            <div class="map-card-title">🎭 Cờ Bịp (Ẩn Quân)</div>
             <div class="map-card-desc">Xáo trộn lẫn cả 2 phe &amp; úp tất cả quân! Chỉ mình thấy Vua/Tướng của mình.</div>
+          </button>
+          <button id="btn-map-hero" class="map-card" type="button">
+            <div class="map-card-title">⚡ Chiến Thần (16 Tướng • Ban/Pick)</div>
+            <div class="map-card-desc">2 bên Sẵn sàng → Ban/Pick đồng bộ → Chọn màu cờ (trùng thì Random) &amp; tung 3 Chiêu!</div>
           </button>
         </div>
       </div>
@@ -745,17 +784,18 @@
       </div>
     </section>
 
-    <!-- Side Negotiation Bar (Online) -->
+    <!-- Side Negotiation & Ready Bar (Online: Ready -> Ban/Pick -> Pick Color / Auto-Random!) -->
     <section id="negotiation-bar" class="negotiation-bar hidden">
       <div class="neg-info">
-        <span class="neg-title">🤝 Thỏa thuận chọn phe:</span>
-        <span id="neg-summary" class="neg-summary">Hãy chọn phe bạn muốn cầm</span>
+        <span class="neg-title" id="neg-title-label">🤝 Chuẩn bị vào trận:</span>
+        <span id="neg-summary" class="neg-summary">Bấm Sẵn Sàng để bắt đầu!</span>
       </div>
       <div class="neg-actions">
-        <button id="btn-pick-chess" class="btn btn-secondary btn-sm">♔ Cầm Cờ Vua (Trắng)</button>
-        <button id="btn-pick-xiangqi" class="btn btn-secondary btn-sm">帥 Cầm Cờ Tướng (Đỏ)</button>
-        <button id="btn-pick-random" class="btn btn-primary btn-sm">🎲 Ngẫu nhiên</button>
-        <button id="btn-renegotiate" class="btn btn-secondary btn-sm hidden">⇄ Thỏa thuận lại</button>
+        <button id="btn-online-ready" type="button" class="btn btn-ready-online btn-sm">✅ Sẵn Sàng</button>
+        <button id="btn-pick-chess" class="btn btn-secondary btn-sm hidden">♔ Cầm Cờ Vua (Trắng)</button>
+        <button id="btn-pick-xiangqi" class="btn btn-secondary btn-sm hidden">帥 Cầm Cờ Tướng (Đỏ)</button>
+        <button id="btn-pick-random" class="btn btn-primary btn-sm hidden">🎲 Ngẫu nhiên</button>
+        <button id="btn-renegotiate" class="btn btn-secondary btn-sm hidden">⇄ Đổi lại</button>
       </div>
     </section>
 
@@ -871,10 +911,14 @@
           </div>
         </div>
 
-        <!-- HERO ARENA COMPACT 2-SKILL & RAGE HUD (Only visible in Chiến Thần mode!) -->
+        <!-- HERO ARENA COMPACT 3-SKILL (SKILL 1 + COPY SKILL 2 + ULT) & 120 ENERGY HUD -->
         <div id="hero-skill-hud" class="hero-skill-hud hidden">
+          <div id="hero-copy-popover" class="hero-copy-popover hidden"></div>
           <button type="button" id="btn-hero-skill1" class="hero-sk-btn s1">
             <span class="sk-type">⚔️ Công</span><strong>Chiến Kỹ</strong><small>Sẵn sàng</small>
+          </button>
+          <button type="button" id="btn-hero-skill2" class="hero-sk-btn s2" disabled>
+            <span class="sk-type">🎭 Chiêu 2 • 60 NL</span><strong>Sao Chép Chiêu</strong><small>Cần 60 NL</small>
           </button>
           <div class="hero-rage-center">
             <div class="hero-rage-top">
@@ -882,10 +926,10 @@
               <strong id="hero-rage-text">35/120</strong>
             </div>
             <div class="hero-rage-bar"><div id="hero-rage-fill" class="hero-rage-fill" style="width:29%"></div></div>
-            <small id="opp-hero-hud-tag" class="hero-opp-tag">Đối thủ: Tiên Tôn (35/120 NL)</small>
+            <small id="opp-hero-hud-tag" class="hero-opp-tag">Đối thủ: Tiên Tôn</small>
           </div>
           <button type="button" id="btn-hero-ult" class="hero-sk-btn ult" disabled>
-            <span class="sk-type">💥 Sát Chiêu</span><strong>Tuyệt Kỹ</strong><small>Nộ 35%</small>
+            <span class="sk-type">💥 Sát Chiêu</span><strong>Tuyệt Kỹ</strong><small>Cần 100 NL</small>
           </button>
         </div>
       </section>
@@ -1642,6 +1686,29 @@
         <strong id="cutin-skill-name">VÔ SONG LOẠN VŨ</strong>
         <small id="cutin-hero-name">Lữ Bố — Chiến Thần Vô Song</small>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL HỒ SƠ NHÂN VẬT & ĐIỂM TRÌNH ĐỘ GATO ==================== -->
+  <div id="gato-profile-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content gato-modal-content">
+      <div class="modal-header">
+        <h2>🐱 Hồ Sơ Kỳ Thủ &amp; Trình Độ GATO</h2>
+        <button type="button" id="btn-close-gato" class="btn-close" aria-label="Đóng">✕</button>
+      </div>
+      <div class="gato-hero-banner">
+        <div class="gato-score-ring">
+          <span>CHỈ SỐ GATO</span>
+          <strong id="gato-modal-score">1000</strong>
+        </div>
+        <div class="gato-rank-meta">
+          <div id="gato-modal-rank" class="gato-rank-title">🥈 Kỳ Sĩ GATO</div>
+          <p>Chỉ số trình độ tính theo chuẩn Elo (K=32). Dùng để ghép trận Online 20s từ gần trình nhất đến lệch trình nhất, tránh ghép trùng 2 trận liên tiếp!</p>
+        </div>
+      </div>
+      <div id="gato-modal-summary" class="gato-kpi-row"></div>
+      <div class="gato-section-title">⚔️ THỐNG KÊ TỈ LỆ THẮNG TỪNG CHIẾN THẦN (16 TƯỚNG)</div>
+      <div id="gato-hero-stats-grid" class="gato-hero-stats-grid"></div>
     </div>
   </div>
 

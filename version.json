@@ -1,5 +1,5 @@
 {
-  "version": "8.0.3",
-  "notes": "Cập nhật v8.0.3: Làm lại Sát Chiêu Hỏa Viêm Nữ Đế (Phượng Hoàng Liêu Nguyên) — tự chọn tối đa 2 quân địch bất kỳ ở vùng gần sông để đốt -45 HP và để lại Vệt Lửa 4 lượt (-40 HP/lượt đến chết nếu không rời đi; quân phe ta bước vào chịu 1/2 = -20 HP/lượt)!",
+  "version": "9.0.0",
+  "notes": "Siêu cập nhật v9.0.0: Chiêu 2 Sao Chép Kỹ Năng địch (60 NL, giữ 2/4 lượt, hồi 7 nước) cho cả 16 Tướng; tích hợp 4 Bản Đồ (Cổ Điển, Chiến Thần, Tử Chiến, Cờ Bịp) cho cả Đấu Máy AI & Solo Online; luồng Online Sẵn Sàng → Ban/Pick đồng bộ → Chọn màu cờ (trùng thì Random); Ghép trận 20s theo điểm trình độ GATO chống trùng đối thủ; và Hồ Sơ Nhân Vật thống kê GATO & tỉ lệ thắng 16 Tướng!",
   "downloadUrl": "https://qagnginngom.github.io/chessminion/"
 }

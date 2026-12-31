@@ -6761,43 +6761,50 @@ body[data-board-skin="jade"] .p5-drawer {
   filter: drop-shadow(0 0 12px rgba(244, 114, 182, 0.45));
 }
 
-/* Auto-fit board height slightly when Hero Skill HUD is visible so 1366x720 stays 100% Zero-Scroll! */
+/* Auto-fit board height cleanly when Hero Skill HUD (and/or Online bar) is visible so 1366x720 stays 100% Zero-Scroll with zero overlap! */
 @media (min-width: 960px) {
   .arena-screen:has(#hero-skill-hud:not(.hidden)) {
-    --arena-board-w: clamp(320px, calc((100dvh - 252px) * 0.9), 62vw);
+    --arena-board-w: clamp(285px, calc((100dvh - 298px) * 0.9), 60vw);
+  }
+  .arena-screen:has(#online-bar:not(.hidden)):has(#hero-skill-hud:not(.hidden)) {
+    --arena-board-w: clamp(255px, calc((100dvh - 370px) * 0.9), 58vw);
   }
   body.fullscreen-mode .arena-screen:has(#hero-skill-hud:not(.hidden)) {
-    --fs-board-w: clamp(320px, calc((100dvh - 270px) * 0.9), 64vw);
+    --fs-board-w: clamp(295px, calc((100dvh - 308px) * 0.9), 62vw);
   }
 }
 
-/* Compact 2-Skill + Rage Bar HUD */
+/* Compact 3-Skill + Rage Bar HUD */
 .hero-skill-hud {
-  width: min(calc(var(--arena-board-w, 460px) + 120px), 94vw);
-  max-width: 94vw;
+  width: min(640px, 95vw);
+  max-width: 95vw;
   display: grid;
-  grid-template-columns: 1fr 140px 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 108px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
   background: linear-gradient(135deg, rgba(16, 22, 42, 0.94), rgba(9, 13, 26, 0.97));
   border-top: 1.5px solid rgba(168, 85, 247, 0.55);
   border-bottom: 1.5px solid rgba(56, 189, 248, 0.45);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
   flex-shrink: 0;
+  position: relative;
+  z-index: 40;
 }
 
 .hero-sk-btn {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
+  overflow: hidden;
   gap: 1px;
-  padding: 5px 10px;
+  padding: 4px 8px;
   border: 1.5px solid rgba(56, 189, 248, 0.55);
+  border-radius: 7px;
   background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(15, 23, 42, 0.9));
   color: #f8fafc;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   text-align: left;
   cursor: pointer;
   transition: all 0.16s ease;
@@ -7389,6 +7396,212 @@ body[data-board-skin="jade"] .p5-drawer {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ==================== V9.0.0: SKILL 2 COPY HUD, 4-MAP AI GRID, 20S MATCHMAKING & GATO PROFILE ==================== */
+.ai-map-grid-4 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.hero-skill-hud {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 108px minmax(0, 1fr) !important;
+  gap: 6px !important;
+  z-index: 60;
+}
+
+.hero-sk-btn.s2 {
+  border-color: rgba(192, 132, 252, 0.55);
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.24), rgba(15, 23, 42, 0.92));
+}
+.hero-sk-btn.s2 .sk-type { color: #e9d5ff; }
+.hero-sk-btn.s2.has-copied {
+  border-color: #e879f9;
+  background: linear-gradient(135deg, rgba(192, 38, 211, 0.42), rgba(30, 27, 75, 0.95));
+  box-shadow: 0 0 18px rgba(232, 121, 249, 0.55);
+}
+
+.hero-copy-popover {
+  position: fixed;
+  bottom: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 92vw);
+  z-index: 9999;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(22, 16, 46, 0.98), rgba(9, 12, 26, 0.99));
+  border: 1.5px solid #e879f9;
+  border-left: 3px solid #e879f9;
+  border-right: 3px solid #38bdf8;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9), 0 0 28px rgba(192, 132, 252, 0.45);
+}
+.copy-pop-title {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #f0abfc;
+  margin-bottom: 7px;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+.copy-pop-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.copy-pop-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 1.5px solid #38bdf8;
+  background: rgba(14, 165, 233, 0.18);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.copy-pop-btn.is-ult {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.2);
+}
+.copy-pop-btn:hover { transform: translateY(-2px); filter: brightness(1.15); }
+.copy-pop-btn span { font-size: 0.65rem; color: #bae6fd; font-weight: 800; }
+.copy-pop-btn.is-ult span { color: #fde68a; }
+.copy-pop-btn strong { font-size: 0.8rem; }
+
+/* 20s Auto-Matchmaking & Ready Online Buttons */
+.btn-matchmake {
+  background: linear-gradient(135deg, #a855f7, #3b82f6);
+  color: #ffffff;
+  border: 1.5px solid #c084fc;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
+}
+.btn-matchmake:hover { filter: brightness(1.12); transform: translateY(-1px); }
+
+.mm-status-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(88, 28, 135, 0.35);
+  border: 1px solid #c084fc;
+  font-size: 0.78rem;
+  color: #f5d0fe;
+}
+.mm-countdown {
+  font-weight: 900;
+  color: #fde047;
+  font-size: 0.9rem;
+  min-width: 28px;
+}
+
+.btn-ready-online {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  border: 1.5px solid #6ee7b7;
+  font-weight: 800;
+}
+.btn-ready-online.is-ready {
+  background: #064e3b;
+  color: #a7f3d0;
+  border-color: #34d399;
+}
+
+/* GATO Profile Modal */
+.gato-modal-content {
+  max-width: 680px;
+  width: 94vw;
+}
+.gato-hero-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(245, 185, 66, 0.16), rgba(30, 41, 59, 0.85));
+  border: 1px solid rgba(245, 185, 66, 0.45);
+  margin-bottom: 12px;
+}
+.gato-score-ring {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #1e293b, #090d1a);
+  border: 3px solid #fde047;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.gato-score-ring span { font-size: 0.56rem; font-weight: 800; color: #94a3b8; letter-spacing: 0.6px; }
+.gato-score-ring strong { font-size: 1.48rem; font-weight: 900; color: #fde047; }
+.gato-rank-title { font-size: 1.12rem; font-weight: 900; color: #fffbeb; margin-bottom: 4px; }
+.gato-rank-meta p { font-size: 0.78rem; color: #cbd5e1; line-height: 1.42; }
+
+.gato-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.gato-kpi {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  text-align: center;
+}
+.gato-kpi span { display: block; font-size: 0.7rem; color: #94a3b8; }
+.gato-kpi strong { font-size: 1rem; color: #f8fafc; font-weight: 800; }
+
+.gato-section-title {
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #7dd3fc;
+  margin-bottom: 8px;
+}
+.gato-hero-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+@media (max-width: 580px) {
+  .gato-hero-stats-grid { grid-template-columns: 1fr; }
+}
+.gato-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  opacity: 0.72;
+}
+.gato-hero-row.has-games {
+  opacity: 1;
+  border-color: rgba(56, 189, 248, 0.35);
+}
+.gato-hero-row img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.gato-hero-info { flex: 1; min-width: 0; }
+.gato-hero-info strong { display: block; font-size: 0.8rem; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gato-hero-info small { font-size: 0.68rem; color: #94a3b8; }
+.gato-hero-wr { font-size: 0.84rem; font-weight: 900; color: #fde047; }
 
 
 
