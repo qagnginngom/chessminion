@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.3.0';
+const APP_VERSION = '12.3.1';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -5376,11 +5376,13 @@ if (btnSendReport) {
 
   // ===================== INTERACTIVE CURSOR VFX & AMBIENT SPIRIT EMBERS =====================
   function detectMobilePerf() {
+    const ua = navigator.userAgent || '';
     return (
       (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
-      Math.min(window.innerWidth, window.innerHeight) <= 540 ||
+      (navigator.maxTouchPoints > 0 && window.innerWidth <= 1280) ||
+      Math.min(window.innerWidth, window.innerHeight) <= 620 ||
       window.innerWidth <= 920 ||
-      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+      /Android|iPhone|iPad|iPod|Mobile|BlueStacks|Tablet/i.test(ua)
     );
   }
   let isMobilePerf = detectMobilePerf();

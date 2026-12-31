@@ -9351,6 +9351,124 @@ body.is-mobile-perf .galaxy-tile-fx .galaxy-core {
   }
 }
 
+/* ==================== V12.3.1: FIX ANDROID / BLUESTACKS CLIP-PATH CUTOFF & 100DVH DRAWER FIT ==================== */
+
+/* 1. Prevent Android Chrome / BlueStacks GPU compositor from clipping tall clip-path drawers mid-screen */
+body.is-mobile-perf .p5-drawer,
+body.is-mobile-perf .p5-ingame-drawer {
+  clip-path: none !important;
+  border-left: 3px solid #38bdf8 !important;
+}
+body.is-mobile-perf .p5-drawer-slash-edge,
+body.is-mobile-perf .p5-ingame-slash-edge {
+  display: none !important;
+}
+
+/* 2. Strict 100dvh Viewport-Locked Lobby on Desktop / Tablet / BlueStacks Landscape so Drawer ALWAYS scrolls cleanly inside screen with sticky Footer! */
+@media (min-width: 921px), (orientation: landscape) {
+  .p5-lobby {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  .p5-lobby .p5-shell {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  .p5-lobby .p5-left {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .p5-lobby .p5-right {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    align-items: stretch !important;
+  }
+  .p5-lobby .p5-drawer {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding-top: 16px !important;
+    padding-bottom: 14px !important;
+  }
+  .p5-lobby .p5-drawer-inner {
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  .p5-lobby .p5-drawer-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+  }
+  .p5-lobby .p5-drawer-footer {
+    flex-shrink: 0 !important;
+    margin-top: 0 !important;
+    padding-top: 10px !important;
+  }
+}
+
+/* 3. Compact Landscape Support up to max-height: 620px (BlueStacks / Android Tablets / Wide Phones) */
+@media (orientation: landscape) and (max-height: 620px) {
+  .p5-lobby .p5-shell {
+    grid-template-columns: minmax(240px, 42%) minmax(0, 1fr) !important;
+  }
+  .p5-lobby .p5-left {
+    padding: 10px 12px 10px 16px !important;
+    gap: 6px !important;
+    justify-content: flex-start !important;
+  }
+  .p5-lobby .p5-profile-bar {
+    padding: 7px 10px !important;
+    transform: none !important;
+    border-radius: 10px;
+  }
+  .p5-lobby .p5-profile-bar > * {
+    transform: none !important;
+  }
+  .p5-lobby .p5-menu {
+    margin: 0 !important;
+    padding: 4px 0 !important;
+    gap: 3px !important;
+  }
+  .p5-lobby .p5-nav-item {
+    padding: 6px 10px !important;
+  }
+  .p5-lobby .p5-nav-item:hover,
+  .p5-lobby .p5-nav-item.active {
+    transform: none !important;
+  }
+  .p5-lobby .p5-title {
+    font-size: clamp(0.95rem, 1.8vw, 1.25rem) !important;
+  }
+  .p5-lobby .p5-drawer {
+    padding: 12px 16px !important;
+  }
+  .p5-lobby .p5-drawer-header {
+    padding-bottom: 8px !important;
+  }
+  .p5-lobby .p5-drawer-header h2 {
+    font-size: 1.25rem !important;
+  }
+}
+
 
 
 

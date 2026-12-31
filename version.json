@@ -1,6 +1,6 @@
 {
-  "version": "12.3.0",
+  "version": "12.3.1",
   "releasedAt": "2026-12-31",
-  "notes": "v12.3.0: Tối ưu toàn diện cho điện thoại (dọc & ngang) — sửa lỗi chỉ hiển thị nửa trái, bảng thiết lập mở full màn hình trên điện thoại dọc, chế độ hiệu năng Mobile không lag (tắt shadowBlur, giảm DPR, tắt blur nặng & hiệu ứng chuột trên cảm ứng).",
+  "notes": "v12.3.1: Sửa lỗi cắt nửa bảng thiết lập trên BlueStacks/Android Chrome (bỏ clip-path GPU lỗi trên Android, khóa 100dvh cuộn nội bộ + ghim nút Bắt đầu ở đáy, thêm ?v=12.3.1 chống cache CSS/JS cũ).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
