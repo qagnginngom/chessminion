@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.6.0';
+const APP_VERSION = '12.6.1';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2383,6 +2383,80 @@ let onlineBotProfile = null;
 let onlineBotTimers = [];
 let onlineBotMoveReqId = 0;
 
+// ==================== V12.6.1: ANTI-REPEAT MATCHMAKING COOLDOWN (MAX 3 CONSECUTIVE -> 1h15m) ====================
+const MM_CLIENT_UID_KEY = 'dtdq_client_uid_v1';
+const MM_COOLDOWN_KEY = 'dtdq_mm_pair_cooldown_v1';
+const MM_COOLDOWN_MS = 75 * 60 * 1000; // 1 hour 15 minutes
+let remoteOppUid = '';
+let mmCooldownSkipping = false;
+
+function getMyStableClientUid() {
+  try {
+    const sess = JSON.parse(localStorage.getItem('dtdq_cloud_session_v12') || 'null');
+    if (sess && sess.mode === 'account' && sess.username) {
+      return `acc:${String(sess.username).toLowerCase()}`;
+    }
+  } catch (e) { /* ignore */ }
+  try {
+    let cid = localStorage.getItem(MM_CLIENT_UID_KEY);
+    if (!cid) {
+      cid = 'dev:' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem(MM_CLIENT_UID_KEY, cid);
+    }
+    return cid;
+  } catch (e) {
+    return 'dev:anon';
+  }
+}
+
+function loadMmCooldownState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MM_COOLDOWN_KEY) || '{}');
+    if (raw && typeof raw === 'object') return raw;
+  } catch (e) { /* ignore */ }
+  return { lastOppUid: '', pairs: {} };
+}
+
+function saveMmCooldownState(st) {
+  try { localStorage.setItem(MM_COOLDOWN_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
+}
+
+function isRealOppOnCooldown(oppUid) {
+  if (!oppUid) return false;
+  const st = loadMmCooldownState();
+  const rec = st.pairs?.[oppUid];
+  if (!rec) return false;
+  const now = Date.now();
+  if (rec.blockedUntil && now < rec.blockedUntil) return true;
+  if (rec.blockedUntil && now >= rec.blockedUntil) {
+    rec.blockedUntil = 0;
+    rec.streak = 0;
+    saveMmCooldownState(st);
+  }
+  return false;
+}
+
+function recordRealMatchmadePair(oppUid) {
+  if (!oppUid || onlineBotActive || !onlineIsMatchmade) return;
+  const st = loadMmCooldownState();
+  if (!st.pairs) st.pairs = {};
+  const now = Date.now();
+  const prev = st.pairs[oppUid] || { streak: 0, blockedUntil: 0, lastAt: 0 };
+  if (prev.blockedUntil && now >= prev.blockedUntil) {
+    prev.streak = 0;
+    prev.blockedUntil = 0;
+  }
+  const nextStreak = st.lastOppUid === oppUid ? (prev.streak || 0) + 1 : 1;
+  prev.streak = nextStreak;
+  prev.lastAt = now;
+  if (nextStreak >= 3) {
+    prev.blockedUntil = now + MM_COOLDOWN_MS;
+  }
+  st.pairs[oppUid] = prev;
+  st.lastOppUid = oppUid;
+  saveMmCooldownState(st);
+}
+
 function clearOnlineBotTimers() {
   onlineBotMoveReqId++;
   onlineBotTimers.forEach((t) => clearTimeout(t));
@@ -2723,6 +2797,7 @@ function disconnectOnline() {
   oppOnlineReady = false;
   onlineBanPickDone = false;
   remoteOppPeerId = null;
+  remoteOppUid = '';
   remoteOppName = '';
   remoteOppAvatar = '🌐';
   if (conn) {
@@ -2844,6 +2919,9 @@ function finalizeOnlineSidesStart() {
   updateNegotiationUI();
   render();
   startOrResetOnlineAfkTimer();
+  if (!onlineBotActive && onlineIsMatchmade && remoteOppUid) {
+    recordRealMatchmadePair(remoteOppUid);
+  }
   if (onlineBotActive && turn !== mySide && !gameOver) {
     window.__triggerOnlineBotMove?.(1050 + Math.random() * 1150);
   }
@@ -2926,7 +3004,7 @@ function setupConnection(connection) {
       myDisplayName = savedProf.name || '';
       myAvatarKey = savedProf.avatar || '🌐';
     } catch (e) { /* ignore */ }
-    conn.send({ type: 'gato_hello', gato: myGato, name: myDisplayName, avatar: myAvatarKey, peerId: peer?.id || '' });
+    conn.send({ type: 'gato_hello', gato: myGato, name: myDisplayName, avatar: myAvatarKey, uid: getMyStableClientUid(), peerId: peer?.id || '' });
     if (isHost) {
       conn.send({ type: 'variant_config', variant: gameVariant, map: onlineMap });
       conn.send({ type: 'map_config', map: onlineMap });
@@ -2944,10 +3022,42 @@ function setupConnection(connection) {
     if (data.type === 'gato_hello') {
       remoteOppGato = Number(data.gato) || 1000;
       remoteOppPeerId = data.peerId || null;
+      remoteOppUid = typeof data.uid === 'string' ? data.uid : '';
       if (data.name && typeof data.name === 'string') remoteOppName = data.name.slice(0, 24);
       if (data.avatar && typeof data.avatar === 'string') remoteOppAvatar = data.avatar;
+
+      // Enforce max 3 consecutive real-player matches -> 1h15m cooldown in Matchmaking!
+      if (onlineIsMatchmade && !onlineBotActive && remoteOppUid && isRealOppOnCooldown(remoteOppUid)) {
+        mmCooldownSkipping = true;
+        if (conn && conn.open) conn.send({ type: 'mm_cooldown_skip' });
+        const curVar = gameVariant;
+        const curMap = onlineMap;
+        setTimeout(() => {
+          disconnectOnline();
+          mmCooldownSkipping = false;
+          document.body.classList.remove('in-arena');
+          document.body.classList.add('in-lobby');
+          startMatchmaking60s(curVar, curMap);
+        }, 120);
+        return;
+      }
+
       updateNegotiationUI();
       window.__refreshCombatants?.();
+    } else if (data.type === 'mm_cooldown_skip') {
+      if (!sidesAgreed && onlineIsMatchmade && !onlineBotActive) {
+        mmCooldownSkipping = true;
+        const curVar = gameVariant;
+        const curMap = onlineMap;
+        setTimeout(() => {
+          disconnectOnline();
+          mmCooldownSkipping = false;
+          document.body.classList.remove('in-arena');
+          document.body.classList.add('in-lobby');
+          startMatchmaking60s(curVar, curMap);
+        }, 120);
+      }
+      return;
     } else if (data.type === 'ready_state') {
       oppOnlineReady = Boolean(data.ready);
       checkOnlineReadyPhase();
@@ -3195,11 +3305,12 @@ const AMBIENT_ROOM_COMBOS = [
   { variant: 'xiangqi', map: 'hero' },
 ];
 let ambientPublicRooms = [];
+let ambientRoomRotateTimer = null;
 
 function buildAmbientRoom(usedNames, combo) {
   const myGato = window.GatoProfile?.data?.gato || 1000;
   let prof = generateFakeOnlineOpponent(myGato);
-  for (let tries = 0; tries < 8 && usedNames.has(prof.name); tries++) {
+  for (let tries = 0; tries < 10 && usedNames.has(prof.name); tries++) {
     prof = generateFakeOnlineOpponent(myGato);
   }
   usedNames.add(prof.name);
@@ -3217,21 +3328,44 @@ function buildAmbientRoom(usedNames, combo) {
 function ensureAmbientPublicRooms(forceRotate = false) {
   const usedNames = new Set(ambientPublicRooms.map((r) => r.hostName));
   if (!ambientPublicRooms.length) {
-    const picks = [
-      AMBIENT_ROOM_COMBOS[1], // Cờ Lai • Chiến Thần
-      AMBIENT_ROOM_COMBOS[0], // Cờ Lai • Cổ Điển
-      AMBIENT_ROOM_COMBOS[2 + Math.floor(Math.random() * 2)], // Tử Chiến or Cờ Bịp
-      AMBIENT_ROOM_COMBOS[4 + Math.floor(Math.random() * 4)], // Cờ Vua or Cờ Tướng
-    ];
-    ambientPublicRooms = picks.map((c) => buildAmbientRoom(usedNames, c));
-  } else if (forceRotate) {
-    // Rotate 1-2 rooms naturally on refresh
-    const dropCount = 1 + Math.floor(Math.random() * 2);
-    ambientPublicRooms = ambientPublicRooms.slice(dropCount);
-    while (ambientPublicRooms.length < 4) {
-      const c = AMBIENT_ROOM_COMBOS[Math.floor(Math.random() * AMBIENT_ROOM_COMBOS.length)];
-      ambientPublicRooms.push(buildAmbientRoom(usedNames, c));
+    // Randomize initial open rooms between 3 and 10 (fluctuating naturally!)
+    const targetCount = 3 + Math.floor(Math.random() * 8); // 3..10
+    const initial = [AMBIENT_ROOM_COMBOS[1], AMBIENT_ROOM_COMBOS[0]];
+    while (initial.length < targetCount) {
+      initial.push(AMBIENT_ROOM_COMBOS[Math.floor(Math.random() * AMBIENT_ROOM_COMBOS.length)]);
     }
+    ambientPublicRooms = initial.map((c) => buildAmbientRoom(usedNames, c));
+  } else if (forceRotate) {
+    // Constantly rotate hosts & drift room count naturally between 3 and 10!
+    const targetCount = 3 + Math.floor(Math.random() * 8); // 3..10
+    const dropCount = Math.min(ambientPublicRooms.length, 1 + Math.floor(Math.random() * 3));
+    // Shuffle-drop random rooms so even top rooms change hosts continuously
+    for (let i = 0; i < dropCount; i++) {
+      const idx = Math.floor(Math.random() * ambientPublicRooms.length);
+      ambientPublicRooms.splice(idx, 1);
+    }
+    while (ambientPublicRooms.length > targetCount) {
+      ambientPublicRooms.pop();
+    }
+    const freshUsed = new Set(ambientPublicRooms.map((r) => r.hostName));
+    while (ambientPublicRooms.length < targetCount) {
+      const c = AMBIENT_ROOM_COMBOS[Math.floor(Math.random() * AMBIENT_ROOM_COMBOS.length)];
+      // Insert at random position so list looks genuinely dynamic
+      const pos = Math.floor(Math.random() * (ambientPublicRooms.length + 1));
+      ambientPublicRooms.splice(pos, 0, buildAmbientRoom(freshUsed, c));
+    }
+  }
+  if (!ambientRoomRotateTimer) {
+    const scheduleNextRotate = () => {
+      ambientRoomRotateTimer = setTimeout(() => {
+        if (document.body.classList.contains('in-lobby') && !document.hidden) {
+          ensureAmbientPublicRooms(true);
+          renderPublicRoomsList();
+        }
+        scheduleNextRotate();
+      }, 16000 + Math.random() * 14000); // auto-rotate every 16–30s
+    };
+    scheduleNextRotate();
   }
 }
 

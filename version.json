@@ -1,6 +1,6 @@
 {
-  "version": "12.6.0",
+  "version": "12.6.1",
   "releasedAt": "2026-12-31",
-  "notes": "v12.6.0: Nâng cấp danh sách Phòng Công Khai sôi động, đồng bộ đầy đủ ảnh đại diện tướng cho đối thủ Online, và hiển thị cảnh báo đếm ngược 10 giây AFK cỡ lớn giữa màn hình kèm tiếng tút tút rõ ràng.",
+  "notes": "v12.6.1: Nâng cấp hệ thống Ghép Trận Online chống gặp trùng đối thủ liên tục (tối đa 3 trận liên tiếp, sau đó cách 1 giờ 15 phút mới ghép lại nhau) và tự động cập nhật danh sách Phòng Công Khai theo thời gian thực.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

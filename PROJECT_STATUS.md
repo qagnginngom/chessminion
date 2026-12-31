@@ -1,4 +1,4 @@
-# Đông Tây Đối Quyết (`chessminion`) — Trạng Thái Dự Án (`v12.6.0`)
+# Đông Tây Đối Quyết (`chessminion`) — Trạng Thái Dự Án (`v12.6.1`)
 
 - **Thư mục dự án:** `c:\Users\bohie\.gemini\antigravity\scratch\chess-xiangqi-hybrid`
 - **GitHub Repo:** `https://github.com/qagnginngom/chessminion` (nhánh `main`, commit mới nhất `8700b2a`)
