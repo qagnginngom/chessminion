@@ -5961,6 +5961,238 @@ body[data-cursor-fx="fire"] .card::before {
   .p5-ingame-slash-edge { display: none; }
 }
 
+/* ==================== V5.5.0: FLOATING CHAMFERED 3D SETTINGS CARDS & DYNAMIC THEME AURA ==================== */
+.p5-ingame-drawer,
+.p5-drawer {
+  --st-accent: #38bdf8;
+  --st-accent-2: #818cf8;
+  --st-glow: rgba(56, 189, 248, 0.36);
+  --st-bg-tint: rgba(14, 165, 233, 0.12);
+}
+
+/* Theme-reactive subtle border & backdrop morphing! */
+body[data-board-skin="sakura"] .p5-ingame-drawer,
+body[data-board-skin="sakura"] .p5-drawer {
+  --st-accent: #f472b6;
+  --st-accent-2: #c084fc;
+  --st-glow: rgba(244, 114, 182, 0.42);
+  --st-bg-tint: rgba(244, 114, 182, 0.14);
+}
+body[data-board-skin="galaxy"] .p5-ingame-drawer,
+body[data-board-skin="galaxy"] .p5-drawer {
+  --st-accent: #818cf8;
+  --st-accent-2: #38bdf8;
+  --st-glow: rgba(129, 140, 248, 0.44);
+  --st-bg-tint: rgba(99, 102, 241, 0.15);
+}
+body[data-board-skin="aurora"] .p5-ingame-drawer,
+body[data-board-skin="aurora"] .p5-drawer {
+  --st-accent: #2dd4bf;
+  --st-accent-2: #38bdf8;
+  --st-glow: rgba(45, 212, 191, 0.42);
+  --st-bg-tint: rgba(20, 184, 166, 0.14);
+}
+body[data-board-skin="volcano"] .p5-ingame-drawer,
+body[data-board-skin="volcano"] .p5-drawer {
+  --st-accent: #fb923c;
+  --st-accent-2: #facc15;
+  --st-glow: rgba(251, 146, 60, 0.44);
+  --st-bg-tint: rgba(234, 88, 12, 0.15);
+}
+body[data-board-skin="jade"] .p5-ingame-drawer,
+body[data-board-skin="jade"] .p5-drawer {
+  --st-accent: #34d399;
+  --st-accent-2: #2dd4bf;
+  --st-glow: rgba(52, 211, 153, 0.42);
+  --st-bg-tint: rgba(16, 185, 129, 0.14);
+}
+
+/* Living, softly shifting atmospheric backdrop inside Settings Drawer */
+.p5-ingame-drawer {
+  background:
+    radial-gradient(circle at 86% 12%, var(--st-bg-tint), transparent 52%),
+    radial-gradient(circle at 18% 88%, rgba(168, 85, 247, 0.12), transparent 50%),
+    repeating-linear-gradient(
+      -52deg,
+      rgba(255, 255, 255, 0.014) 0px,
+      rgba(255, 255, 255, 0.014) 2px,
+      transparent 2px,
+      transparent 16px
+    ),
+    linear-gradient(155deg, rgba(10, 16, 32, 0.94) 0%, rgba(5, 9, 20, 0.97) 100%);
+  transition: background 0.45s ease;
+}
+
+/* Shimmering energy pulse along the diagonal slash border */
+.p5-ingame-slash-edge {
+  background: linear-gradient(180deg, var(--st-accent) 0%, #ffffff 35%, var(--st-accent-2) 68%, var(--st-accent) 100%);
+  background-size: 100% 240%;
+  animation: slashEnergyFlow 5.5s ease-in-out infinite alternate;
+  box-shadow: 0 0 32px var(--st-glow);
+}
+
+@keyframes slashEnergyFlow {
+  0% { background-position: 0% 0%; opacity: 0.92; }
+  100% { background-position: 0% 100%; opacity: 1; }
+}
+
+.p5-ingame-drawer .p5-drawer-header {
+  border-bottom: 1.5px solid var(--st-glow);
+}
+
+.p5-ingame-drawer .p5-drawer-header h2 {
+  text-shadow: 0 2px 18px var(--st-glow);
+}
+
+/* Floating 3D Chamfered Cards (no boring flat rectangles!) */
+.p5-ingame-drawer .p5-setting-row,
+.p5-ingame-drawer .p5-setting-inline,
+#setup-settings .p5-setting-row,
+#setup-settings .p5-setting-inline {
+  position: relative;
+  border-radius: 0;
+  border: none;
+  border-left: 3px solid var(--st-accent);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  background:
+    linear-gradient(135deg, rgba(26, 36, 62, 0.82) 0%, rgba(12, 18, 34, 0.92) 62%, var(--st-bg-tint) 100%);
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 18px rgba(255, 255, 255, 0.02);
+  padding: 13px 16px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.22s ease,
+              background 0.25s ease;
+}
+
+.p5-ingame-drawer .p5-setting-row::after,
+.p5-ingame-drawer .p5-setting-inline::after,
+#setup-settings .p5-setting-row::after,
+#setup-settings .p5-setting-inline::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 28px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--st-accent));
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.p5-ingame-drawer .p5-setting-row:hover,
+.p5-ingame-drawer .p5-setting-inline:hover,
+#setup-settings .p5-setting-row:hover,
+#setup-settings .p5-setting-inline:hover {
+  transform: translateY(-3px) translateX(-2px);
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.65),
+    0 0 22px var(--st-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Elevated Chamfered Option Chips inside Settings (Organic Tactical Style, Not Plain Pill/Box!) */
+.p5-ingame-drawer .skin-chip,
+.p5-ingame-drawer .fx-chip,
+#setup-settings .skin-chip,
+#setup-settings .fx-chip {
+  position: relative;
+  border-radius: 0 !important;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  background: linear-gradient(145deg, rgba(22, 31, 52, 0.9), rgba(11, 16, 30, 0.95));
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  padding: 8px 10px;
+  font-weight: 700;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              background 0.18s ease,
+              border-color 0.18s ease,
+              box-shadow 0.18s ease;
+}
+
+.p5-ingame-drawer .skin-chip:hover,
+.p5-ingame-drawer .fx-chip:hover,
+#setup-settings .skin-chip:hover,
+#setup-settings .fx-chip:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: var(--st-accent);
+  background: linear-gradient(135deg, rgba(30, 45, 76, 0.95), var(--st-bg-tint));
+  color: #ffffff;
+}
+
+.p5-ingame-drawer .skin-chip.active,
+.p5-ingame-drawer .fx-chip.active,
+#setup-settings .skin-chip.active,
+#setup-settings .fx-chip.active {
+  transform: translateY(-2px);
+  border-color: var(--st-accent);
+  background: linear-gradient(135deg, var(--st-accent), var(--st-accent-2));
+  color: #050b18;
+  font-weight: 900;
+  box-shadow: 0 6px 18px var(--st-glow);
+}
+
+/* Floating Slanted Tabs with Dynamic Theme Accent */
+.p5-st-tab {
+  border-radius: 0;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  transform: none;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: linear-gradient(145deg, rgba(20, 30, 52, 0.85), rgba(10, 15, 28, 0.92));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.p5-st-tab:hover {
+  transform: translateY(-2px);
+  border-color: var(--st-accent);
+}
+
+.p5-st-tab.active {
+  transform: translateY(-2px);
+  background: linear-gradient(90deg, var(--st-accent), var(--st-accent-2));
+  border-color: #ffffff;
+  color: #04101f;
+  box-shadow: 0 8px 22px var(--st-glow);
+}
+
+/* Chamfered Toggle & Footer Buttons */
+.p5-ingame-drawer .p5-toggle-btn,
+#setup-settings .p5-toggle-btn {
+  border-radius: 0;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  border-color: var(--st-accent);
+  padding: 8px 16px;
+}
+
+.p5-ingame-drawer .p5-close-btn {
+  border-radius: 0;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  border-color: var(--st-glow);
+}
+
+.p5-ingame-drawer .p5-close-btn:hover {
+  border-color: var(--st-accent);
+  color: #ffffff;
+  box-shadow: 0 0 18px var(--st-glow);
+}
+
+.p5-ingame-drawer .p5-st-body {
+  padding: 4px 6px 6px 4px;
+}
+
+.p5-ingame-drawer .p5-st-pane {
+  gap: 14px;
+}
+
+.p5-cyan-slider {
+  accent-color: var(--st-accent);
+}
+
+.p5-vol-pct {
+  color: var(--st-accent);
+  text-shadow: 0 0 12px var(--st-glow);
+}
+
 
 
 

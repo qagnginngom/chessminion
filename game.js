@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '5.4.0';
+const APP_VERSION = '5.5.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -4077,8 +4077,8 @@ if (btnSendReport) {
       tone: ['#fbcfe8', '#f9a8d4', '#f472b6', '#ffe4e6'][Math.floor(Math.random() * 4)],
     }));
 
-    // Twinkling Deep-Space Stars + Shooting Meteors
-    const stars = Array.from({ length: 75 }, () => ({
+    // Twinkling Deep-Space Stars + Shooting Meteors + Interactive Space Ripples & Burst Particles
+    const stars = Array.from({ length: 82 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
       r: 0.7 + Math.random() * 1.6,
@@ -4086,7 +4086,13 @@ if (btnSendReport) {
       color: ['#ffffff', '#bae6fd', '#e9d5ff', '#fef08a'][Math.floor(Math.random() * 4)],
     }));
     const meteors = [];
+    const spaceRipples = [];
+    const spaceBursts = [];
     let lastMeteorSpawn = 0;
+    let prevPointerX = -999;
+    let prevPointerY = -999;
+    let pointerVX = 0;
+    let pointerVY = 0;
 
     // Cursor Trail & Burst State
     const trail = [];
@@ -4140,6 +4146,12 @@ if (btnSendReport) {
     });
 
     window.addEventListener('pointermove', (e) => {
+      if (prevPointerX > -500) {
+        pointerVX = Math.max(-24, Math.min(24, e.clientX - prevPointerX));
+        pointerVY = Math.max(-24, Math.min(24, e.clientY - prevPointerY));
+      }
+      prevPointerX = e.clientX;
+      prevPointerY = e.clientY;
       mouseX = e.clientX;
       mouseY = e.clientY;
       if (!reticleShown && reticleEl) {
@@ -4191,11 +4203,75 @@ if (btnSendReport) {
 
     window.addEventListener('pointerdown', (e) => {
       if (reticleEl) reticleEl.classList.add('is-clicking');
+      const px = e.clientX;
+      const py = e.clientY;
+
+      // Interactive Space FX click reaction (works even if cursor trail is off!)
+      const activeSpaceFx = body.getAttribute('data-space-fx') || profile.spaceFx || 'spirit';
+      if (activeSpaceFx !== 'off') {
+        const ripColor =
+          activeSpaceFx === 'sakura' ? '#f472b6' :
+          activeSpaceFx === 'meteor' ? '#7dd3fc' :
+          activeSpaceFx === 'snow'   ? '#67e8f9' :
+          activeSpaceFx === 'ember'  ? '#fb923c' : '#fde68a';
+        spaceRipples.push({ x: px, y: py, r: 8, maxR: 165, life: 1, color: ripColor });
+        if (spaceRipples.length > 6) spaceRipples.shift();
+
+        if (activeSpaceFx === 'sakura') {
+          for (let k = 0; k < 8; k++) {
+            const a = (Math.PI * 2 * k) / 8 + Math.random() * 0.4;
+            const sp = 1.6 + Math.random() * 2.6;
+            spaceBursts.push({
+              kind: 'petal', x: px, y: py,
+              vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.6,
+              size: 5 + Math.random() * 5, rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.14, life: 1,
+              color: ['#fbcfe8', '#f9a8d4', '#f472b6', '#ffe4e6'][k % 4],
+            });
+          }
+        } else if (activeSpaceFx === 'meteor') {
+          meteors.push({
+            x: px + 260,
+            y: Math.max(-40, py - 150),
+            vx: -11.5,
+            vy: 6.8,
+            len: 140,
+            life: 1,
+            color: Math.random() < 0.5 ? '#7dd3fc' : '#e879f9',
+          });
+        } else if (activeSpaceFx === 'ember') {
+          for (let k = 0; k < 12; k++) {
+            const a = (Math.PI * 2 * k) / 12 + Math.random() * 0.3;
+            const sp = 1.8 + Math.random() * 3.4;
+            spaceBursts.push({
+              kind: 'ember', x: px, y: py,
+              vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.8,
+              size: 2 + Math.random() * 2.6, life: 1,
+              color: ['#fde047', '#fb923c', '#ef4444'][k % 3],
+            });
+          }
+        } else if (activeSpaceFx === 'snow' || activeSpaceFx === 'spirit') {
+          // Repel nearby snowflakes / spirit fireflies outward with a wave!
+          for (let i = 0; i < embers.length; i++) {
+            const em = embers[i];
+            const dx = em.x - px;
+            const dy = em.y - py;
+            const d = Math.hypot(dx, dy);
+            if (d > 1 && d < 210) {
+              const force = (1 - d / 210) * 5.2;
+              em.ix = (em.ix || 0) + (dx / d) * force;
+              em.iy = (em.iy || 0) + (dy / d) * force;
+            }
+          }
+        }
+        if (spaceBursts.length > 60) spaceBursts.splice(0, spaceBursts.length - 60);
+      }
+
       const mode = currentFxMode();
       if (mode === 'off') return;
       const pal = FX_PALETTES[mode] || FX_PALETTES.gold;
-      const x = e.clientX;
-      const y = e.clientY;
+      const x = px;
+      const y = py;
 
       rings.push({
         x,
@@ -4246,7 +4322,10 @@ if (btnSendReport) {
         reticleEl.style.transform = `translate3d(${retX.toFixed(1)}px, ${retY.toFixed(1)}px, 0)`;
       }
 
-      // 1. Render 60fps Dynamic Space FX (Spirit / Sakura / Meteor / Snow+Aurora / Ember)
+      // 1. Render Interactive 60fps Dynamic Space FX (Spirit / Sakura / Meteor / Snow+Aurora / Ember)
+      pointerVX *= 0.88;
+      pointerVY *= 0.88;
+      const hasPtr = mouseX > -200 && mouseY > -200;
       const spaceFx = body.getAttribute('data-space-fx') || profile.spaceFx || 'spirit';
       if (spaceFx !== 'off') {
         const skinKey = body.getAttribute('data-board-skin') || 'wood';
@@ -4255,19 +4334,33 @@ if (btnSendReport) {
         if (spaceFx === 'sakura') {
           for (let i = 0; i < petals.length; i++) {
             const p = petals[i];
-            p.x += p.vx + Math.sin(now * 0.0014 + p.sway) * 0.55;
-            p.y += p.vy;
+            if (hasPtr) {
+              const dx = p.x - mouseX;
+              const dy = p.y - mouseY;
+              const d = Math.hypot(dx, dy);
+              if (d > 1 && d < 155) {
+                const inf = (1 - d / 155);
+                p.ix = (p.ix || 0) + (dx / d) * inf * 0.65 + pointerVX * inf * 0.14;
+                p.iy = (p.iy || 0) + (dy / d) * inf * 0.55 + pointerVY * inf * 0.14;
+                p.rot += inf * 0.12;
+              }
+            }
+            p.ix = (p.ix || 0) * 0.94;
+            p.iy = (p.iy || 0) * 0.94;
+            p.x += p.vx + p.ix + Math.sin(now * 0.0014 + p.sway) * 0.55;
+            p.y += p.vy + p.iy;
             p.rot += p.vrot;
-            if (p.y > H + 20 || p.x < -24) {
+            if (p.y > H + 24 || p.x < -28 || p.x > W + 160) {
               p.y = -14 - Math.random() * 30;
               p.x = Math.random() * (W + 140);
+              p.ix = 0; p.iy = 0;
             }
             const flip = 0.45 + 0.55 * Math.abs(Math.cos(now * 0.002 + p.sway));
             bgCtx.save();
             bgCtx.translate(p.x, p.y);
             bgCtx.rotate(p.rot);
             bgCtx.scale(1, flip);
-            bgCtx.globalAlpha = 0.68;
+            bgCtx.globalAlpha = 0.72;
             bgCtx.fillStyle = p.tone;
             bgCtx.shadowBlur = 10;
             bgCtx.shadowColor = '#f472b6';
@@ -4279,18 +4372,56 @@ if (btnSendReport) {
             bgCtx.restore();
           }
         } else if (spaceFx === 'meteor') {
+          const nearStars = [];
           for (let i = 0; i < stars.length; i++) {
             const st = stars[i];
-            const tw = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(now * 0.0028 + st.phase));
+            let boost = 0;
+            if (hasPtr) {
+              const d = Math.hypot(st.x - mouseX, st.y - mouseY);
+              if (d < 155) {
+                boost = 1 - d / 155;
+                nearStars.push({ st, boost });
+              }
+            }
+            const tw = Math.min(1, 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(now * 0.0028 + st.phase)) + boost * 0.55);
             bgCtx.save();
             bgCtx.globalAlpha = tw;
             bgCtx.fillStyle = st.color;
+            if (boost > 0.1) {
+              bgCtx.shadowBlur = 12;
+              bgCtx.shadowColor = '#7dd3fc';
+            }
             bgCtx.beginPath();
-            bgCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            bgCtx.arc(st.x, st.y, st.r * (1 + boost * 0.95), 0, Math.PI * 2);
             bgCtx.fill();
             bgCtx.restore();
           }
-          if (now - lastMeteorSpawn > 950 && meteors.length < 5) {
+          // Interactive Constellation Web around player's cursor!
+          if (hasPtr && nearStars.length > 0) {
+            bgCtx.save();
+            bgCtx.lineWidth = 1;
+            for (let i = 0; i < nearStars.length; i++) {
+              const a = nearStars[i];
+              bgCtx.strokeStyle = `rgba(125, 211, 252, ${(a.boost * 0.42).toFixed(3)})`;
+              bgCtx.beginPath();
+              bgCtx.moveTo(mouseX, mouseY);
+              bgCtx.lineTo(a.st.x, a.st.y);
+              bgCtx.stroke();
+              for (let j = i + 1; j < nearStars.length; j++) {
+                const b = nearStars[j];
+                const d2 = Math.hypot(a.st.x - b.st.x, a.st.y - b.st.y);
+                if (d2 < 110) {
+                  bgCtx.strokeStyle = `rgba(192, 132, 252, ${((1 - d2 / 110) * 0.32).toFixed(3)})`;
+                  bgCtx.beginPath();
+                  bgCtx.moveTo(a.st.x, a.st.y);
+                  bgCtx.lineTo(b.st.x, b.st.y);
+                  bgCtx.stroke();
+                }
+              }
+            }
+            bgCtx.restore();
+          }
+          if (now - lastMeteorSpawn > 950 && meteors.length < 6) {
             lastMeteorSpawn = now;
             meteors.push({
               x: W * (0.25 + Math.random() * 0.85),
@@ -4329,17 +4460,19 @@ if (btnSendReport) {
             bgCtx.restore();
           }
         } else if (spaceFx === 'snow') {
-          // Subtle Northern Aurora Wave at top
+          // Interactive Northern Aurora Wave bending gently toward pointer
+          const ptrNormX = hasPtr ? (mouseX / (W || 1)) : 0.5;
           bgCtx.save();
-          const aGrad = bgCtx.createLinearGradient(0, 0, W, H * 0.38);
-          aGrad.addColorStop(0, 'rgba(45, 212, 191, 0.09)');
-          aGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.12)');
-          aGrad.addColorStop(1, 'rgba(129, 140, 248, 0.08)');
+          const aGrad = bgCtx.createLinearGradient(0, 0, W, H * 0.4);
+          aGrad.addColorStop(0, 'rgba(45, 212, 191, 0.11)');
+          aGrad.addColorStop(Math.max(0.15, Math.min(0.85, ptrNormX)), 'rgba(56, 189, 248, 0.18)');
+          aGrad.addColorStop(1, 'rgba(129, 140, 248, 0.09)');
           bgCtx.fillStyle = aGrad;
           bgCtx.beginPath();
           bgCtx.moveTo(0, 0);
-          for (let sx = 0; sx <= W; sx += 80) {
-            const sy = H * 0.16 + Math.sin(sx * 0.004 + now * 0.0009) * 34 + Math.cos(sx * 0.008 - now * 0.0006) * 18;
+          for (let sx = 0; sx <= W; sx += 70) {
+            const ptrPull = hasPtr ? Math.exp(-Math.pow((sx - mouseX) / 220, 2)) * 28 : 0;
+            const sy = H * 0.16 + ptrPull + Math.sin(sx * 0.004 + now * 0.0009) * 34 + Math.cos(sx * 0.008 - now * 0.0006) * 18;
             bgCtx.lineTo(sx, sy);
           }
           bgCtx.lineTo(W, 0);
@@ -4349,18 +4482,32 @@ if (btnSendReport) {
 
           for (let i = 0; i < embers.length; i++) {
             const fl = embers[i];
-            fl.y += Math.abs(fl.vy) * 1.45 + 0.35;
-            fl.x += Math.sin(now * 0.0012 + fl.phase) * 0.55;
-            if (fl.y > H + 12) { fl.y = -10; fl.x = Math.random() * W; }
+            let glowBoost = 0;
+            if (hasPtr) {
+              const dx = fl.x - mouseX;
+              const dy = fl.y - mouseY;
+              const d = Math.hypot(dx, dy);
+              if (d > 1 && d < 145) {
+                glowBoost = 1 - d / 145;
+                // Gentle frost swirl around pointer
+                fl.ix = (fl.ix || 0) + (-dy / d) * glowBoost * 0.45 + pointerVX * glowBoost * 0.1;
+                fl.iy = (fl.iy || 0) + (dx / d) * glowBoost * 0.35 + pointerVY * glowBoost * 0.1;
+              }
+            }
+            fl.ix = (fl.ix || 0) * 0.93;
+            fl.iy = (fl.iy || 0) * 0.93;
+            fl.y += Math.abs(fl.vy) * 1.45 + 0.35 + fl.iy;
+            fl.x += Math.sin(now * 0.0012 + fl.phase) * 0.55 + fl.ix;
+            if (fl.y > H + 12) { fl.y = -10; fl.x = Math.random() * W; fl.ix = 0; fl.iy = 0; }
             if (fl.x < -12) fl.x = W + 12;
             if (fl.x > W + 12) fl.x = -12;
             bgCtx.save();
-            bgCtx.globalAlpha = 0.45 + 0.35 * Math.sin(now * 0.002 + fl.phase);
-            bgCtx.fillStyle = '#e0f2fe';
-            bgCtx.shadowBlur = 10;
+            bgCtx.globalAlpha = Math.min(1, 0.45 + 0.35 * Math.sin(now * 0.002 + fl.phase) + glowBoost * 0.4);
+            bgCtx.fillStyle = glowBoost > 0.2 ? '#ffffff' : '#e0f2fe';
+            bgCtx.shadowBlur = 10 + glowBoost * 12;
             bgCtx.shadowColor = '#38bdf8';
             bgCtx.beginPath();
-            bgCtx.arc(fl.x, fl.y, fl.r * 1.15, 0, Math.PI * 2);
+            bgCtx.arc(fl.x, fl.y, fl.r * (1.15 + glowBoost * 0.55), 0, Math.PI * 2);
             bgCtx.fill();
             bgCtx.restore();
           }
@@ -4368,46 +4515,118 @@ if (btnSendReport) {
           const emberPal = ['#fde047', '#fb923c', '#ef4444'];
           for (let i = 0; i < embers.length; i++) {
             const em = embers[i];
-            em.y += em.vy * 2.2 - 0.35;
-            em.x += em.vx * 1.6 + Math.sin(now * 0.0025 + em.phase) * 0.65;
-            if (em.y < -12) { em.y = H + 12; em.x = Math.random() * W; }
+            let heat = 0;
+            if (hasPtr) {
+              const dx = em.x - mouseX;
+              const dy = em.y - mouseY;
+              const d = Math.hypot(dx, dy);
+              if (d > 1 && d < 155) {
+                heat = 1 - d / 155;
+                em.ix = (em.ix || 0) + pointerVX * heat * 0.16 + (dx / d) * heat * 0.45;
+                em.iy = (em.iy || 0) - heat * 0.85 + pointerVY * heat * 0.12;
+              }
+            }
+            em.ix = (em.ix || 0) * 0.93;
+            em.iy = (em.iy || 0) * 0.93;
+            em.y += em.vy * 2.2 - 0.35 + em.iy;
+            em.x += em.vx * 1.6 + Math.sin(now * 0.0025 + em.phase) * 0.65 + em.ix;
+            if (em.y < -12) { em.y = H + 12; em.x = Math.random() * W; em.ix = 0; em.iy = 0; }
             if (em.x < -12) em.x = W + 12;
             if (em.x > W + 12) em.x = -12;
-            const alpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.005 + em.phase));
+            const alpha = Math.min(1, 0.38 + 0.52 * (0.5 + 0.5 * Math.sin(now * 0.005 + em.phase)) + heat * 0.35);
             bgCtx.save();
             bgCtx.globalAlpha = alpha;
-            bgCtx.fillStyle = emberPal[em.colorIdx % 3];
-            bgCtx.shadowBlur = 14;
+            bgCtx.fillStyle = heat > 0.35 ? '#fef08a' : emberPal[em.colorIdx % 3];
+            bgCtx.shadowBlur = 14 + heat * 10;
             bgCtx.shadowColor = '#f97316';
             bgCtx.beginPath();
-            bgCtx.arc(em.x, em.y, em.r * 1.05, 0, Math.PI * 2);
+            bgCtx.arc(em.x, em.y, em.r * (1.05 + heat * 0.6), 0, Math.PI * 2);
             bgCtx.fill();
             bgCtx.restore();
           }
         } else {
-          // Default: Glowing Spirit Fireflies (Linh Khí)
+          // Interactive Spirit Fireflies (Linh Khí): gently gravitate & orbit around player's cursor!
           for (let i = 0; i < embers.length; i++) {
             const em = embers[i];
-            em.y += em.vy;
-            em.x += em.vx + Math.sin(now * 0.001 + em.phase) * 0.22;
-            if (em.y < -10) {
-              em.y = H + 10;
-              em.x = Math.random() * W;
+            let aura = 0;
+            if (hasPtr) {
+              const dx = mouseX - em.x;
+              const dy = mouseY - em.y;
+              const d = Math.hypot(dx, dy);
+              if (d > 28 && d < 190) {
+                aura = 1 - d / 190;
+                // Gentle attraction + tangential orbit
+                em.ix = (em.ix || 0) + (dx / d) * aura * 0.22 + (-dy / d) * aura * 0.18;
+                em.iy = (em.iy || 0) + (dy / d) * aura * 0.22 + (dx / d) * aura * 0.18;
+              }
             }
+            em.ix = (em.ix || 0) * 0.94;
+            em.iy = (em.iy || 0) * 0.94;
+            em.y += em.vy + em.iy;
+            em.x += em.vx + Math.sin(now * 0.001 + em.phase) * 0.22 + em.ix;
+            if (em.y < -10) { em.y = H + 10; em.x = Math.random() * W; em.ix = 0; em.iy = 0; }
+            if (em.y > H + 14) { em.y = -10; em.x = Math.random() * W; }
             if (em.x < -10) em.x = W + 10;
             if (em.x > W + 10) em.x = -10;
 
-            const alpha = 0.24 + 0.38 * (0.5 + 0.5 * Math.sin(now * 0.0022 + em.phase));
+            const alpha = Math.min(1, 0.26 + 0.38 * (0.5 + 0.5 * Math.sin(now * 0.0022 + em.phase)) + aura * 0.45);
             bgCtx.save();
             bgCtx.globalAlpha = alpha;
             bgCtx.fillStyle = ambColors[em.colorIdx % ambColors.length];
-            bgCtx.shadowBlur = 12;
+            bgCtx.shadowBlur = 12 + aura * 12;
             bgCtx.shadowColor = bgCtx.fillStyle;
             bgCtx.beginPath();
-            bgCtx.arc(em.x, em.y, em.r, 0, Math.PI * 2);
+            bgCtx.arc(em.x, em.y, em.r * (1 + aura * 0.65), 0, Math.PI * 2);
             bgCtx.fill();
             bgCtx.restore();
           }
+        }
+
+        // Render Interactive Space Ripples & Click Burst Particles
+        for (let i = spaceRipples.length - 1; i >= 0; i--) {
+          const rp = spaceRipples[i];
+          rp.r += (rp.maxR - rp.r) * 0.11;
+          rp.life -= 0.032;
+          if (rp.life <= 0) { spaceRipples.splice(i, 1); continue; }
+          bgCtx.save();
+          bgCtx.globalAlpha = rp.life * 0.48;
+          bgCtx.strokeStyle = rp.color;
+          bgCtx.lineWidth = 2 * rp.life;
+          bgCtx.shadowBlur = 12;
+          bgCtx.shadowColor = rp.color;
+          bgCtx.beginPath();
+          bgCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          bgCtx.stroke();
+          bgCtx.restore();
+        }
+        for (let i = spaceBursts.length - 1; i >= 0; i--) {
+          const b = spaceBursts[i];
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vx *= 0.96;
+          b.vy = b.kind === 'petal' ? b.vy * 0.96 + 0.04 : b.vy * 0.95 - 0.05;
+          b.life -= 0.02;
+          if (b.life <= 0) { spaceBursts.splice(i, 1); continue; }
+          bgCtx.save();
+          bgCtx.globalAlpha = b.life * 0.85;
+          bgCtx.fillStyle = b.color;
+          bgCtx.shadowBlur = 10;
+          bgCtx.shadowColor = b.color;
+          if (b.kind === 'petal') {
+            b.rot += b.vrot;
+            bgCtx.translate(b.x, b.y);
+            bgCtx.rotate(b.rot);
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, -b.size);
+            bgCtx.bezierCurveTo(b.size * 0.85, -b.size * 0.4, b.size * 0.75, b.size * 0.6, 0, b.size);
+            bgCtx.bezierCurveTo(-b.size * 0.75, b.size * 0.6, -b.size * 0.85, -b.size * 0.4, 0, -b.size);
+            bgCtx.fill();
+          } else {
+            bgCtx.beginPath();
+            bgCtx.arc(b.x, b.y, b.size * b.life, 0, Math.PI * 2);
+            bgCtx.fill();
+          }
+          bgCtx.restore();
         }
       }
 
