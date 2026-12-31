@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '11.0.2';
+const APP_VERSION = '12.0.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -4713,107 +4713,167 @@ if (btnSendReport) {
     returnToMainLobbyClean();
   });
 
-  // ==================== V11.0.0: ACCOUNT SYSTEM (REGISTER / LOGIN / GUEST / CROSS-DEVICE SYNC) ====================
-  const ACCOUNTS_DB_KEY = 'dtdq_accounts_db_v1';
-  const SESSION_KEY = 'dtdq_current_session_v1';
+  // ==================== V12.0.0: SUPABASE CLOUD ACCOUNT SYSTEM (RLS + ANTI-CHEAT RPC + GUEST) ====================
+  const SUPABASE_URL = 'https://shpntegnbwejnjkwmfjg.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNocG50ZWduYndlam5qa3dtZmpnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MTE4MzksImV4cCI6MjExNDI4NzgzOX0.JQlZibOpHn9MircThWqPazvr59DPGS9ErFnF5moAm4o';
+  const SESSION_KEY = 'dtdq_cloud_session_v12';
   const GUEST_BACKUP_KEY = 'dtdq_guest_backup_v1';
 
-  function loadAccountsDB() {
-    try {
-      const obj = JSON.parse(localStorage.getItem(ACCOUNTS_DB_KEY) || '{}');
-      return obj && typeof obj === 'object' ? obj : {};
-    } catch (e) { return {}; }
-  }
-  function saveAccountsDB(db) {
-    try { localStorage.setItem(ACCOUNTS_DB_KEY, JSON.stringify(db)); } catch (e) { /* ignore */ }
-  }
   function loadSession() {
     try {
       const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-      if (s && s.mode === 'account' && s.username) return s;
+      if (s && s.mode === 'account' && s.username && s.access_token) return s;
     } catch (e) { /* ignore */ }
-    return { mode: 'guest', username: '' };
+    return { mode: 'guest', username: '', access_token: '', refresh_token: '', expires_at: 0 };
   }
   function saveSession(s) {
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
   }
 
-  async function hashPassword(str) {
-    try {
-      if (window.crypto?.subtle) {
-        const buf = new TextEncoder().encode(`dtdq-v11-salt:${str}`);
-        const digest = await window.crypto.subtle.digest('SHA-256', buf);
-        return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      }
-    } catch (e) { /* fallback below */ }
-    let h = 2166136261;
-    const s = `dtdq-v11-salt:${str}`;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return `fnv_${(h >>> 0).toString(16)}`;
-  }
-
   let authSession = loadSession();
 
-  function captureCurrentSnapshot() {
-    return {
-      profile: { ...profile },
-      gatoRaw: localStorage.getItem('dtdq_gato_profile_v1') || '',
-      scoreboardRaw: localStorage.getItem('dtdq_scoreboard') || '',
-    };
+  function toSyntheticEmail(username) {
+    return `${username.trim().toLowerCase()}@chessminion.local`;
   }
 
-  function applySnapshotToBrowser(snap) {
-    if (!snap) return;
-    if (snap.profile) {
-      profile = { ...profile, ...snap.profile };
-      saveProfile();
+  function sbHeaders(token = '') {
+    const h = {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_ANON_KEY,
+    };
+    if (token) h.Authorization = `Bearer ${token}`;
+    return h;
+  }
+
+  async function ensureFreshToken() {
+    if (authSession.mode !== 'account' || !authSession.refresh_token) return authSession.access_token || '';
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (authSession.access_token && authSession.expires_at && nowSec < authSession.expires_at - 60) {
+      return authSession.access_token;
     }
-    if (snap.gatoRaw) localStorage.setItem('dtdq_gato_profile_v1', snap.gatoRaw);
-    else localStorage.removeItem('dtdq_gato_profile_v1');
-    if (snap.scoreboardRaw) localStorage.setItem('dtdq_scoreboard', snap.scoreboardRaw);
-    else localStorage.removeItem('dtdq_scoreboard');
     try {
-      scoreboard = JSON.parse(localStorage.getItem('dtdq_scoreboard') || '{"xiangqi":0,"chess":0,"draw":0}');
-    } catch (e) {
-      scoreboard = { xiangqi: 0, chess: 0, draw: 0 };
-    }
-    renderScoreboard();
-    window.GatoProfile?.reloadFromStorage();
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: sbHeaders(),
+        body: JSON.stringify({ refresh_token: authSession.refresh_token }),
+      });
+      if (!res.ok) return authSession.access_token || '';
+      const data = await res.json();
+      if (data?.access_token) {
+        authSession.access_token = data.access_token;
+        authSession.refresh_token = data.refresh_token || authSession.refresh_token;
+        authSession.expires_at = data.expires_at || (nowSec + (data.expires_in || 3600));
+        saveSession(authSession);
+        return authSession.access_token;
+      }
+    } catch (e) { /* ignore network hiccup */ }
+    return authSession.access_token || '';
+  }
+
+  async function fetchCloudProfileRow(token, fallbackUser = authSession.username || '') {
+    if (!token || !fallbackUser) return null;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/init_my_profile`, {
+      method: 'POST',
+      headers: sbHeaders(token),
+      body: JSON.stringify({ p_username: fallbackUser }),
+    });
+    if (!res.ok) return null;
+    const row = await res.json();
+    return row && typeof row === 'object' ? row : null;
+  }
+
+  function applyCloudRowToUI(row) {
+    if (!row) return;
+    if (row.display_name) profile.name = row.display_name;
+    if (row.avatar) profile.avatar = row.avatar;
+    if (row.pref_side === 'chess' || row.pref_side === 'xiangqi') profile.prefSide = row.pref_side;
+    if (row.skin) profile.skin = row.skin;
+    saveProfile();
+    window.GatoProfile?.applyCloudProfile(row);
     applyProfileUI();
   }
 
-  function syncCurrentAccountSnapshot() {
-    const snap = captureCurrentSnapshot();
-    if (authSession.mode === 'account' && authSession.username) {
-      const db = loadAccountsDB();
-      const key = authSession.username.toLowerCase();
-      if (db[key]) {
-        db[key].snapshot = snap;
-        saveAccountsDB(db);
+  function backupGuestSnapshot() {
+    if (authSession.mode !== 'guest') return;
+    try {
+      localStorage.setItem(GUEST_BACKUP_KEY, JSON.stringify({
+        profile: { ...profile },
+        gatoRaw: localStorage.getItem('dtdq_gato_profile_v1') || '',
+        scoreboardRaw: localStorage.getItem('dtdq_scoreboard') || '',
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  function restoreGuestSnapshot() {
+    try {
+      const gb = JSON.parse(localStorage.getItem(GUEST_BACKUP_KEY) || 'null');
+      if (gb?.profile) {
+        profile = { ...profile, ...gb.profile };
+        saveProfile();
       }
-    } else {
-      try { localStorage.setItem(GUEST_BACKUP_KEY, JSON.stringify(snap)); } catch (e) { /* ignore */ }
+      if (gb?.gatoRaw) localStorage.setItem('dtdq_gato_profile_v1', gb.gatoRaw);
+      else localStorage.removeItem('dtdq_gato_profile_v1');
+      if (gb?.scoreboardRaw) localStorage.setItem('dtdq_scoreboard', gb.scoreboardRaw);
+      window.GatoProfile?.reloadFromStorage();
+      applyProfileUI();
+    } catch (e) { /* ignore */ }
+  }
+
+  async function syncCurrentAccountSnapshot() {
+    if (authSession.mode !== 'account' || !authSession.access_token) {
+      backupGuestSnapshot();
+      return;
     }
+    try {
+      const token = await ensureFreshToken();
+      await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_my_cosmetics`, {
+        method: 'POST',
+        headers: sbHeaders(token),
+        body: JSON.stringify({
+          p_display_name: profile.name,
+          p_avatar: profile.avatar,
+          p_pref_side: profile.prefSide,
+          p_skin: profile.skin,
+        }),
+      });
+    } catch (e) { /* ignore offline */ }
+  }
+
+  async function recordCloudMatch(result, oppGato, heroId) {
+    if (authSession.mode !== 'account' || !authSession.access_token) return;
+    try {
+      const token = await ensureFreshToken();
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/record_my_match`, {
+        method: 'POST',
+        headers: sbHeaders(token),
+        body: JSON.stringify({
+          p_result: result,
+          p_opp_gato: Math.round(Number(oppGato) || 1000),
+          p_hero_id: heroId || null,
+        }),
+      });
+      if (res.ok) {
+        const freshRow = await fetchCloudProfileRow(token);
+        if (freshRow) window.GatoProfile?.applyCloudProfile(freshRow);
+      }
+    } catch (e) { /* ignore offline */ }
   }
 
   function updateAuthUI() {
     const chip = document.getElementById('btn-open-auth');
     const curLbl = document.getElementById('auth-current-label');
     const btnLogout = document.getElementById('btn-auth-logout');
-    const loggedIn = authSession.mode === 'account' && Boolean(authSession.username);
+    const loggedIn = authSession.mode === 'account' && Boolean(authSession.username && authSession.access_token);
     if (chip) {
       chip.classList.toggle('is-logged-in', loggedIn);
       chip.classList.toggle('is-guest', !loggedIn);
       chip.textContent = loggedIn
-        ? `✅ @${authSession.username} • Online Mở`
+        ? `☁️ @${authSession.username} • Online Mở`
         : '👤 Khách (Chỉ Đấu Máy) • 🔐 Đăng nhập';
     }
     if (curLbl) {
       curLbl.textContent = loggedIn
-        ? `✅ Tài khoản @${authSession.username} (Đã mở khóa Solo Online)`
+        ? `☁️ Tài khoản @${authSession.username} (Đồng bộ đám mây bảo mật RLS)`
         : '👤 Tài Khoản Khách (Lưu theo trình duyệt • Chỉ Đấu Máy)';
     }
     if (btnLogout) btnLogout.classList.toggle('hidden', !loggedIn);
@@ -4870,37 +4930,68 @@ if (btnSendReport) {
       setAuthFeedback('❌ Tên tài khoản phải dài 3–20 ký tự (chỉ chữ cái, số, dấu gạch dưới).', true);
       return;
     }
-    if (p.length < 4) {
-      setAuthFeedback('❌ Mật khẩu phải có ít nhất 4 ký tự.', true);
+    if (p.length < 6) {
+      setAuthFeedback('❌ Mật khẩu phải có ít nhất 6 ký tự.', true);
       return;
     }
     if (p !== p2) {
       setAuthFeedback('❌ Mật khẩu nhập lại không khớp!', true);
       return;
     }
-    const db = loadAccountsDB();
-    const key = u.toLowerCase();
-    if (db[key]) {
-      setAuthFeedback('❌ Tên tài khoản này đã tồn tại trên thiết bị! Hãy chọn tên khác hoặc Đăng Nhập.', true);
-      return;
+    const btn = document.getElementById('btn-auth-register');
+    if (btn) btn.disabled = true;
+    setAuthFeedback('⏳ Đang tạo tài khoản bảo mật trên máy chủ...', false);
+    try {
+      backupGuestSnapshot();
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+        method: 'POST',
+        headers: sbHeaders(),
+        body: JSON.stringify({
+          email: toSyntheticEmail(u),
+          password: p,
+          data: { username: u },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.access_token) {
+        const errMsg = data?.msg || data?.error_description || data?.message || '';
+        if (/already registered|exists/i.test(errMsg)) {
+          setAuthFeedback('❌ Tên tài khoản này đã được đăng ký! Hãy chọn tên khác hoặc chuyển sang Đăng Nhập.', true);
+        } else {
+          setAuthFeedback(`❌ Không thể đăng ký: ${errMsg || 'Lỗi kết nối máy chủ.'}`, true);
+        }
+        return;
+      }
+
+      const initRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/init_my_profile`, {
+        method: 'POST',
+        headers: sbHeaders(data.access_token),
+        body: JSON.stringify({ p_username: u }),
+      });
+      const row = initRes.ok ? await initRes.json() : null;
+
+      authSession = {
+        mode: 'account',
+        username: u,
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || '',
+        expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + 3500),
+      };
+      saveSession(authSession);
+      if (row) applyCloudRowToUI(row);
+      else {
+        profile.name = u;
+        saveProfile();
+        applyProfileUI();
+      }
+      updateAuthUI();
+      setAuthFeedback(`✅ Tạo tài khoản ☁️ @${u} thành công! Đăng nhập được trên mọi thiết bị.`, false);
+      setTimeout(() => authModalEl?.classList.add('hidden'), 900);
+    } catch (e) {
+      setAuthFeedback('❌ Không kết nối được máy chủ tài khoản (kiểm tra mạng Internet).', true);
+    } finally {
+      if (btn) btn.disabled = false;
     }
-    syncCurrentAccountSnapshot();
-    const passHash = await hashPassword(p);
-    profile.name = u;
-    saveProfile();
-    db[key] = {
-      username: u,
-      passHash,
-      snapshot: captureCurrentSnapshot(),
-      createdAt: Date.now(),
-    };
-    saveAccountsDB(db);
-    authSession = { mode: 'account', username: u };
-    saveSession(authSession);
-    applyProfileUI();
-    updateAuthUI();
-    setAuthFeedback(`✅ Tạo tài khoản @${u} thành công! Đã mở khóa Solo Online.`, false);
-    setTimeout(() => authModalEl?.classList.add('hidden'), 850);
   });
 
   document.getElementById('btn-auth-login')?.addEventListener('click', async () => {
@@ -4910,31 +5001,50 @@ if (btnSendReport) {
       setAuthFeedback('❌ Vui lòng nhập đầy đủ tài khoản và mật khẩu.', true);
       return;
     }
-    const db = loadAccountsDB();
-    const key = u.toLowerCase();
-    const rec = db[key];
-    const passHash = await hashPassword(p);
-    if (!rec || rec.passHash !== passHash) {
-      setAuthFeedback('❌ Sai tài khoản hoặc mật khẩu! Không thể đăng nhập đấu với người.', true);
-      return;
+    const btn = document.getElementById('btn-auth-login');
+    if (btn) btn.disabled = true;
+    setAuthFeedback('⏳ Đang xác thực tài khoản...', false);
+    try {
+      backupGuestSnapshot();
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: sbHeaders(),
+        body: JSON.stringify({
+          email: toSyntheticEmail(u),
+          password: p,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.access_token) {
+        setAuthFeedback('❌ Sai tài khoản hoặc mật khẩu! Không thể đăng nhập đấu với người.', true);
+        return;
+      }
+
+      const row = await fetchCloudProfileRow(data.access_token, u);
+
+      authSession = {
+        mode: 'account',
+        username: row?.username || u,
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || '',
+        expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + 3500),
+      };
+      saveSession(authSession);
+      if (row) applyCloudRowToUI(row);
+      updateAuthUI();
+      setAuthFeedback(`✅ Chào mừng ☁️ @${authSession.username}! Đã đồng bộ hồ sơ & mở khóa Solo Online.`, false);
+      setTimeout(() => authModalEl?.classList.add('hidden'), 800);
+    } catch (e) {
+      setAuthFeedback('❌ Không kết nối được máy chủ tài khoản (kiểm tra mạng Internet).', true);
+    } finally {
+      if (btn) btn.disabled = false;
     }
-    syncCurrentAccountSnapshot();
-    authSession = { mode: 'account', username: rec.username };
-    saveSession(authSession);
-    applySnapshotToBrowser(rec.snapshot);
-    updateAuthUI();
-    setAuthFeedback(`✅ Chào mừng @${rec.username}! Đã mở khóa Solo Online.`, false);
-    setTimeout(() => authModalEl?.classList.add('hidden'), 750);
   });
 
   function switchToGuestAccount() {
-    syncCurrentAccountSnapshot();
-    authSession = { mode: 'guest', username: '' };
+    authSession = { mode: 'guest', username: '', access_token: '', refresh_token: '', expires_at: 0 };
     saveSession(authSession);
-    try {
-      const gb = JSON.parse(localStorage.getItem(GUEST_BACKUP_KEY) || 'null');
-      if (gb) applySnapshotToBrowser(gb);
-    } catch (e) { /* ignore */ }
+    restoreGuestSnapshot();
     if (activeLobbyPanel === 'online') closeLobbyPanel();
     updateAuthUI();
     setAuthFeedback('👤 Đã chuyển sang Tài Khoản Khách (lưu theo trình duyệt • chỉ Đấu Máy).', false);
@@ -4946,11 +5056,21 @@ if (btnSendReport) {
   });
   document.getElementById('btn-auth-logout')?.addEventListener('click', switchToGuestAccount);
 
+  // Auto-sync cloud profile on page load if a cloud session is already saved!
+  if (authSession.mode === 'account' && authSession.access_token) {
+    ensureFreshToken().then(async (tok) => {
+      if (!tok) return;
+      const row = await fetchCloudProfileRow(tok);
+      if (row) applyCloudRowToUI(row);
+    });
+  }
+
   window.AccountSystem = {
-    isLoggedIn: () => authSession.mode === 'account' && Boolean(authSession.username),
+    isLoggedIn: () => authSession.mode === 'account' && Boolean(authSession.username && authSession.access_token),
     getUsername: () => authSession.username || '',
     openAuthModal,
     syncCurrentAccountSnapshot,
+    recordCloudMatch,
     updateAuthUI,
   };
   updateAuthUI();

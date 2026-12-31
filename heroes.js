@@ -2265,6 +2265,10 @@
 
     saveGatoData();
     renderGatoProfileUI();
+    // v12.0.0: Sync match outcome to Supabase server-side anti-cheat RPC when logged in!
+    if (window.AccountSystem?.isLoggedIn()) {
+      window.AccountSystem.recordCloudMatch(result, oppGato, heroId);
+    }
     return { delta, newGato: gatoData.gato };
   }
 
@@ -2316,6 +2320,18 @@
     renderGatoProfileUI,
     reloadFromStorage() {
       gatoData = loadGatoData();
+      renderGatoProfileUI();
+    },
+    applyCloudProfile(row) {
+      if (!row || typeof row !== 'object') return;
+      gatoData = {
+        gato: Number(row.gato) || 1000,
+        wins: Number(row.wins) || 0,
+        losses: Number(row.losses) || 0,
+        draws: Number(row.draws) || 0,
+        heroStats: row.hero_stats && typeof row.hero_stats === 'object' ? row.hero_stats : {},
+      };
+      saveGatoData();
       renderGatoProfileUI();
     },
   };
