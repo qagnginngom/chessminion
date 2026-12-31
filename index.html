@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v9.1.0)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v9.2.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -236,14 +236,49 @@
       <div class="p3-mega-headline" id="p3-headline">CHIẾN THẮNG!</div>
     </div>
 
-    <!-- Layer 6: Bottom-Right Iconic P3R Action Cluster -->
+    <!-- Layer 6: Bottom-Right Iconic P3R Action Cluster + Online Rematch & Host Map Switcher -->
+    <div id="p3-online-postmatch" class="p3-online-postmatch hidden">
+      <div id="p3-host-map-bar" class="p3-host-map-bar hidden">
+        <span class="p3-map-lbl">👑 Chủ phòng đổi bản đồ ván sau:</span>
+        <div class="p3-map-chips">
+          <button type="button" class="p3-map-chip active" data-p3-map="classic">🗺️ Cổ Điển</button>
+          <button type="button" class="p3-map-chip" data-p3-map="hero">⚡ Chiến Thần</button>
+          <button type="button" class="p3-map-chip" data-p3-map="deathmatch">🔥 Tử Chiến</button>
+          <button type="button" class="p3-map-chip" data-p3-map="bluff">🎭 Cờ Bịp</button>
+        </div>
+      </div>
+      <div id="p3-guest-map-note" class="p3-guest-map-note hidden">🗺️ Bản đồ ván sau: <strong>Cổ Điển</strong></div>
+      <div id="p3-rematch-banner" class="p3-rematch-banner hidden">
+        <span id="p3-rematch-text">⚔️ Đối thủ mời tái đấu!</span>
+        <div id="p3-rematch-incoming-btns" class="p3-rematch-btns hidden">
+          <button type="button" id="btn-p3-accept-rematch" class="btn btn-primary btn-sm">✅ Chấp nhận</button>
+          <button type="button" id="btn-p3-decline-rematch" class="btn btn-secondary btn-sm">✕ Từ chối</button>
+        </div>
+      </div>
+    </div>
+
     <div class="p3-actions-dock">
       <button type="button" id="btn-p3-review" class="p3-action-ghost">🔍 Xem bàn cờ</button>
       <button type="button" id="btn-p3-lobby" class="p3-action-ghost">🏠 Sảnh Chính</button>
       <button type="button" id="btn-p3-rematch" class="p3-action-ok">
         <span class="p3-ok-circle">↻</span>
-        <span>CHƠI LẠI</span>
+        <span id="p3-rematch-label">CHƠI LẠI</span>
       </button>
+    </div>
+  </div>
+
+  <!-- Floating Online Rematch Invite Toast (Appears even if opponent returned to Main Lobby!) -->
+  <div id="lobby-rematch-toast" class="lobby-rematch-toast hidden" role="alertdialog" aria-live="assertive">
+    <div class="lrt-body">
+      <span class="lrt-icon">⚔️</span>
+      <div class="lrt-text">
+        <strong id="lrt-title">Đối thủ mời bạn tái đấu!</strong>
+        <small id="lrt-sub">Bản đồ: Cổ Điển • Bấm Vào Tái Đấu để chiến ngay</small>
+      </div>
+    </div>
+    <div class="lrt-actions">
+      <button type="button" id="btn-lrt-accept" class="btn btn-primary btn-sm">✅ Vào Tái Đấu</button>
+      <button type="button" id="btn-lrt-decline" class="btn btn-secondary btn-sm">✕ Từ chối</button>
     </div>
   </div>
 
@@ -342,7 +377,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v9.1.0</span> • 16 Chiến Thần • Chiêu 2 Sao Chép • GATO Matchmaking.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v9.2.0</span> • 16 Chiến Thần • Chiêu 2 Sao Chép • GATO Matchmaking.</p>
         </div>
       </div>
 

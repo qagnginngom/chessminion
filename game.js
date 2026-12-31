@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '9.1.0';
+const APP_VERSION = '9.2.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2246,7 +2246,8 @@ function setMode(mode) {
   btnAI.classList.toggle('active', mode === 'ai');
   btnAivai.classList.toggle('active', mode === 'aivai');
   btnOnline.classList.toggle('active', mode === 'online');
-  onlineBarEl.classList.toggle('hidden', mode !== 'online');
+  document.body.classList.toggle('mode-online', mode === 'online');
+  onlineBarEl.classList.toggle('hidden', mode !== 'online' || onlineConnected);
   const chatCardEl = document.getElementById('online-chat-card');
   if (chatCardEl) chatCardEl.classList.toggle('hidden', mode !== 'online');
   const isAnyAI = mode === 'ai' || mode === 'aivai';
@@ -2433,11 +2434,14 @@ function checkOnlineReadyPhase() {
 }
 
 function updateNegotiationUI() {
+  if (gameMode === 'online') {
+    // Once connected, hide the waiting room/matchmaking bar completely so the board gets MAXIMUM space!
+    onlineBarEl.classList.toggle('hidden', onlineConnected);
+  }
   if (gameMode !== 'online' || !onlineConnected) {
     negotiationBarEl.classList.add('hidden');
     return;
   }
-  negotiationBarEl.classList.remove('hidden');
 
   const btnReady = document.getElementById('btn-online-ready');
   const negTitle = document.getElementById('neg-title-label');
@@ -2445,69 +2449,54 @@ function updateNegotiationUI() {
   btnPickChess.classList.toggle('btn-pick-active-chess', myPref === SIDE_CHESS);
   btnPickXiangqi.classList.toggle('btn-pick-active-xiangqi', myPref === SIDE_XIANGQI);
 
-  // Phase 1: Both players must press Ready
+  // Phase 1: Giant Centered Floating READY Overlay
   if (!myOnlineReady || !oppOnlineReady) {
+    negotiationBarEl.classList.remove('hidden');
     if (btnReady) {
       btnReady.classList.remove('hidden');
       btnReady.classList.toggle('is-ready', myOnlineReady);
-      btnReady.textContent = myOnlineReady ? '✓ Đã Sẵn Sàng (Chờ đối thủ...)' : '✅ Sẵn Sàng';
+      btnReady.textContent = myOnlineReady ? '✓ ĐÃ SẴN SÀNG (CHỜ ĐỐI THỦ...)' : '✅ SẴN SÀNG';
     }
     btnPickChess.classList.add('hidden');
     btnPickXiangqi.classList.add('hidden');
     btnPickRandom.classList.add('hidden');
     btnRenegotiate.classList.add('hidden');
-    if (negTitle) negTitle.textContent = '1️⃣ Bước 1 — Xác nhận Sẵn Sàng:';
+    if (negTitle) negTitle.textContent = '⚔️ ĐÃ TÌM THẤY TRẬN ĐẤU!';
     negSummaryEl.textContent = `Bạn: ${myOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'} • Đối thủ (GATO ${remoteOppGato}): ${oppOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'}`;
     negSummaryEl.className = 'neg-summary';
-    setOnlineStatus('Đã kết nối! Cả 2 bên bấm Sẵn Sàng để bắt đầu.', 'connected');
     return;
   }
 
   if (btnReady) btnReady.classList.add('hidden');
 
-  // Phase 1.5: Online Ban/Pick when Map = Chiến Thần
+  // Phase 1.5: Online Ban/Pick modal is open -> hide Ready overlay so Ban/Pick is unobstructed
   if (onlineMap === 'hero' && !onlineBanPickDone) {
-    btnPickChess.classList.add('hidden');
-    btnPickXiangqi.classList.add('hidden');
-    btnPickRandom.classList.add('hidden');
-    btnRenegotiate.classList.add('hidden');
-    if (negTitle) negTitle.textContent = '2️⃣ Bước 2 — Cấm / Chọn Chiến Thần:';
-    negSummaryEl.textContent = '⚔️ Đang thực hiện Ban/Pick 16 Chiến Thần...';
-    negSummaryEl.className = 'neg-summary';
-    setOnlineStatus('Đang Cấm / Chọn Tướng Chiến Thần...', 'connected');
+    negotiationBarEl.classList.add('hidden');
     return;
   }
 
-  // Phase 3: Sides Agreed -> Match live
+  // Phase 3: Match Live -> Hide overlay completely!
   if (sidesAgreed) {
-    btnPickChess.classList.add('hidden');
-    btnPickXiangqi.classList.add('hidden');
-    btnPickRandom.classList.add('hidden');
-    btnRenegotiate.classList.remove('hidden');
-    if (negTitle) negTitle.textContent = '⚔️ Trận Đấu Đang Diễn Ra:';
-    negSummaryEl.textContent = `Đã chốt! Bạn cầm ${sideLabel(mySide)} — Bắt đầu đánh!`;
-    negSummaryEl.className = 'neg-summary agreed';
-    setOnlineStatus(`Đã kết nối! Bạn cầm Phe ${sideLabel(mySide)}`, 'connected');
-  } else {
-    // Phase 2: Pick Color (auto-random on conflict)
-    btnPickChess.classList.remove('hidden');
-    btnPickXiangqi.classList.remove('hidden');
-    btnPickRandom.classList.remove('hidden');
-    btnRenegotiate.classList.add('hidden');
-    if (negTitle) {
-      negTitle.textContent = onlineMap === 'hero'
-        ? '3️⃣ Bước 3 — Chọn màu cờ (Trùng màu → Random):'
-        : '2️⃣ Bước 2 — Chọn màu cờ (Trùng màu → Random):';
-    }
+    negotiationBarEl.classList.add('hidden');
+    return;
+  }
 
-    if (myPref && oppPref && myPref === oppPref) {
-      negSummaryEl.textContent = `🎲 Cả 2 cùng chọn ${sideLabel(myPref)}! Đang tự động chia màu ngẫu nhiên...`;
-      negSummaryEl.className = 'neg-summary conflict';
-    } else {
-      negSummaryEl.textContent = `Bạn: ${sideLabel(myPref)} • Đối thủ: ${sideLabel(oppPref)}`;
-      negSummaryEl.className = 'neg-summary';
-    }
-    setOnlineStatus('Hãy chọn màu cờ! Nếu 2 bên chọn trùng sẽ tự động Random.', 'connected');
+  // Phase 2: Giant Centered Floating Color Pick Overlay (auto-random on conflict)
+  negotiationBarEl.classList.remove('hidden');
+  btnPickChess.classList.remove('hidden');
+  btnPickXiangqi.classList.remove('hidden');
+  btnPickRandom.classList.remove('hidden');
+  btnRenegotiate.classList.add('hidden');
+  if (negTitle) {
+    negTitle.textContent = '🎨 CHỌN MÀU CỜ (TRÙNG MÀU → TỰ RANDOM)';
+  }
+
+  if (myPref && oppPref && myPref === oppPref) {
+    negSummaryEl.textContent = `🎲 Cả 2 cùng chọn ${sideLabel(myPref)}! Đang tự động chia màu ngẫu nhiên...`;
+    negSummaryEl.className = 'neg-summary conflict';
+  } else {
+    negSummaryEl.textContent = `Bạn: ${sideLabel(myPref)} • Đối thủ: ${sideLabel(oppPref)}`;
+    negSummaryEl.className = 'neg-summary';
   }
 }
 
@@ -2637,7 +2626,18 @@ function setupConnection(connection) {
       updateMapCardsUI();
       updateDeathmatchHUD();
       updateNegotiationUI();
+      window.__syncPostMatchOnlineUI?.();
       render();
+    } else if (data.type === 'rematch_invite') {
+      if (data.map && ['classic', 'hero', 'deathmatch', 'bluff'].includes(data.map)) {
+        onlineMap = data.map;
+        if (window.HeroArena) window.HeroArena.state.enabled = (onlineMap === 'hero');
+      }
+      window.__onIncomingRematchInvite?.(data.fromName || 'Đối thủ', onlineMap);
+    } else if (data.type === 'rematch_accept') {
+      window.__onRematchAccepted?.();
+    } else if (data.type === 'rematch_decline') {
+      window.__onRematchDeclined?.();
     } else if (data.type === 'hover_select') {
       if (data.r !== null && data.c !== null) {
         oppHoverCell = { r: data.r, c: data.c };
@@ -5907,8 +5907,145 @@ if (btnSendReport) {
       if (tag1) tag1.textContent = 'Bại binh bất nản — Phục thù ngay';
       if (tag2) tag2.textContent = `Tỉ số phiên: ${scoreboard?.xiangqi || 0} - ${scoreboard?.chess || 0}`;
     }
+
+    syncPostMatchOnlineUI();
   }
   window.previewMatchResult = showMatchResultScreen;
+
+  const P3_MAP_NAMES = {
+    classic: '🗺️ Cổ Điển',
+    hero: '⚡ Chiến Thần',
+    deathmatch: '🔥 Tử Chiến',
+    bluff: '🎭 Cờ Bịp',
+  };
+
+  function syncPostMatchOnlineUI() {
+    const isOnline = typeof gameMode !== 'undefined' && gameMode === 'online';
+    const postBox = document.getElementById('p3-online-postmatch');
+    const hostMapBar = document.getElementById('p3-host-map-bar');
+    const guestMapNote = document.getElementById('p3-guest-map-note');
+    const rematchBanner = document.getElementById('p3-rematch-banner');
+    const rematchLabel = document.getElementById('p3-rematch-label');
+
+    if (rematchLabel) rematchLabel.textContent = isOnline ? 'MỜI TÁI ĐẤU' : 'CHƠI LẠI';
+    if (!postBox) return;
+    postBox.classList.toggle('hidden', !isOnline);
+    if (!isOnline) return;
+
+    const canChangeMap = Boolean(typeof isHost !== 'undefined' && isHost && gameVariant === 'hybrid');
+    if (hostMapBar) {
+      hostMapBar.classList.toggle('hidden', !canChangeMap);
+      hostMapBar.querySelectorAll('[data-p3-map]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.p3Map === onlineMap);
+      });
+    }
+    if (guestMapNote) {
+      guestMapNote.classList.toggle('hidden', canChangeMap || gameVariant !== 'hybrid');
+      guestMapNote.innerHTML = `🗺️ Bản đồ ván sau (Chủ phòng chọn): <strong>${P3_MAP_NAMES[onlineMap] || 'Cổ Điển'}</strong>`;
+    }
+    if (rematchBanner && !rematchBanner.dataset.keepOpen) {
+      rematchBanner.classList.add('hidden');
+    }
+  }
+  window.__syncPostMatchOnlineUI = syncPostMatchOnlineUI;
+
+  document.getElementById('p3-host-map-bar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-p3-map]');
+    if (!btn || !isHost) return;
+    selectOnlineMap(btn.dataset.p3Map);
+    syncPostMatchOnlineUI();
+  });
+
+  function acceptOnlineRematchFlow() {
+    document.getElementById('lobby-rematch-toast')?.classList.add('hidden');
+    p3Overlay?.classList.add('hidden');
+    const rematchBanner = document.getElementById('p3-rematch-banner');
+    if (rematchBanner) {
+      delete rematchBanner.dataset.keepOpen;
+      rematchBanner.classList.add('hidden');
+    }
+    // If opponent was in Lobby, switch them straight back into Arena!
+    if (body.classList.contains('in-lobby')) {
+      body.classList.remove('in-lobby');
+      body.classList.add('in-arena');
+      applyProfileUI();
+    }
+    if (conn && conn.open) {
+      conn.send({ type: 'rematch_accept', map: onlineMap });
+    }
+    resetNegotiation();
+  }
+
+  function declineOnlineRematchFlow() {
+    document.getElementById('lobby-rematch-toast')?.classList.add('hidden');
+    const rematchBanner = document.getElementById('p3-rematch-banner');
+    if (rematchBanner) {
+      delete rematchBanner.dataset.keepOpen;
+      rematchBanner.classList.add('hidden');
+    }
+    if (conn && conn.open) {
+      conn.send({ type: 'rematch_decline' });
+    }
+  }
+
+  window.__onIncomingRematchInvite = (fromName, mapKey) => {
+    const mapTxt = P3_MAP_NAMES[mapKey] || '🗺️ Cổ Điển';
+    // If this player already exited to Lobby -> pop up the glowing Rematch Toast on the Lobby!
+    if (body.classList.contains('in-lobby')) {
+      const toast = document.getElementById('lobby-rematch-toast');
+      const tTitle = document.getElementById('lrt-title');
+      const tSub = document.getElementById('lrt-sub');
+      if (tTitle) tTitle.textContent = `⚔️ ${fromName} mời bạn tái đấu!`;
+      if (tSub) tSub.textContent = `Bản đồ: ${mapTxt} • Bấm Vào Tái Đấu để chiến ngay`;
+      toast?.classList.remove('hidden');
+      playSfx('mind');
+      return;
+    }
+    // Otherwise show inside Post-Match Overlay
+    const banner = document.getElementById('p3-rematch-banner');
+    const txt = document.getElementById('p3-rematch-text');
+    const btns = document.getElementById('p3-rematch-incoming-btns');
+    if (banner && txt && btns) {
+      banner.dataset.keepOpen = '1';
+      txt.textContent = `⚔️ ${fromName} mời bạn tái đấu (${mapTxt})!`;
+      btns.classList.remove('hidden');
+      banner.classList.remove('hidden');
+    }
+    playSfx('mind');
+  };
+
+  window.__onRematchAccepted = () => {
+    document.getElementById('lobby-rematch-toast')?.classList.add('hidden');
+    p3Overlay?.classList.add('hidden');
+    const banner = document.getElementById('p3-rematch-banner');
+    if (banner) {
+      delete banner.dataset.keepOpen;
+      banner.classList.add('hidden');
+    }
+    if (body.classList.contains('in-lobby')) {
+      body.classList.remove('in-lobby');
+      body.classList.add('in-arena');
+      applyProfileUI();
+    }
+    resetNegotiation();
+  };
+
+  window.__onRematchDeclined = () => {
+    const banner = document.getElementById('p3-rematch-banner');
+    const txt = document.getElementById('p3-rematch-text');
+    const btns = document.getElementById('p3-rematch-incoming-btns');
+    if (banner && txt) {
+      delete banner.dataset.keepOpen;
+      txt.textContent = '❌ Đối thủ đã từ chối lời mời tái đấu.';
+      btns?.classList.add('hidden');
+      banner.classList.remove('hidden');
+    }
+  };
+
+  document.getElementById('btn-p3-accept-rematch')?.addEventListener('click', acceptOnlineRematchFlow);
+  document.getElementById('btn-p3-decline-rematch')?.addEventListener('click', declineOnlineRematchFlow);
+  document.getElementById('btn-lrt-accept')?.addEventListener('click', acceptOnlineRematchFlow);
+  document.getElementById('btn-lrt-decline')?.addEventListener('click', declineOnlineRematchFlow);
 
   document.getElementById('btn-p3-review')?.addEventListener('click', () => {
     p3Overlay?.classList.add('hidden');
@@ -5918,6 +6055,30 @@ if (btnSendReport) {
     btnBackLobby?.click();
   });
   document.getElementById('btn-p3-rematch')?.addEventListener('click', () => {
+    if (typeof gameMode !== 'undefined' && gameMode === 'online') {
+      if (!conn || !conn.open) {
+        const banner = document.getElementById('p3-rematch-banner');
+        const txt = document.getElementById('p3-rematch-text');
+        const btns = document.getElementById('p3-rematch-incoming-btns');
+        if (banner && txt) {
+          txt.textContent = '⚠️ Đối thủ đã rời phòng, không thể gửi lời mời tái đấu.';
+          btns?.classList.add('hidden');
+          banner.classList.remove('hidden');
+        }
+        return;
+      }
+      conn.send({ type: 'rematch_invite', map: onlineMap, fromName: profile?.name || 'Đối thủ' });
+      const banner = document.getElementById('p3-rematch-banner');
+      const txt = document.getElementById('p3-rematch-text');
+      const btns = document.getElementById('p3-rematch-incoming-btns');
+      if (banner && txt) {
+        banner.dataset.keepOpen = '1';
+        txt.textContent = '⏳ Đã gửi lời mời tái đấu! Đang chờ đối thủ chấp nhận...';
+        btns?.classList.add('hidden');
+        banner.classList.remove('hidden');
+      }
+      return;
+    }
     p3Overlay?.classList.add('hidden');
     document.getElementById('btn-reset')?.click();
   });

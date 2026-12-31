@@ -1,6 +1,6 @@
 {
-  "version": "9.1.0",
+  "version": "9.2.0",
   "releasedAt": "2026-12-31",
-  "notes": "v9.1.0: Đưa Ghép Trận 20s & Tạo Phòng ra sảnh Solo Online (áp dụng mọi chế độ), thu gọn thanh người chơi 1 dòng + chuyển quân đã ăn dọc 2 bên bàn cờ để phóng to bàn cờ tối đa & cân đối tỉ lệ mọi kích thước màn hình.",
+  "notes": "v9.2.0: Ẩn hoàn toàn thanh Online khi vào trận, nút SẴN SÀNG nổi siêu to giữa màn hình, bỏ Hoàn tác/Ván mới khi đấu Online, thêm Mời Tái Đấu (hiện cả trên Sảnh đối thủ) & Chủ phòng đổi bản đồ ở bảng tổng kết trận.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
