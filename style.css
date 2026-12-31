@@ -7352,6 +7352,44 @@ body[data-board-skin="jade"] .p5-drawer {
   aspect-ratio: 1 / 0.92;
 }
 
+/* V8.0.1: Opponent Hero 2-Skill Pills on Top Dock (No Energy / No Cost Shown!) */
+.opp-skill-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.opp-sk-pill {
+  display: flex;
+  flex-direction: column;
+  padding: 3px 8px;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  background: rgba(15, 23, 42, 0.9);
+  border-left: 2px solid #38bdf8;
+  max-width: 126px;
+  cursor: help;
+}
+.opp-sk-pill.ult {
+  border-left-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.35), rgba(15, 23, 42, 0.92));
+}
+.opp-sk-pill small {
+  font-size: 0.56rem;
+  font-weight: 800;
+  color: #7dd3fc;
+  line-height: 1.1;
+}
+.opp-sk-pill.ult small {
+  color: #fde047;
+}
+.opp-sk-pill b {
+  font-size: 0.67rem;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 
 
 

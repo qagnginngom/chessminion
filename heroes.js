@@ -1523,11 +1523,17 @@
     }
   }
 
+  function stripCostText(desc) {
+    return String(desc || '').replace(/^Tốn\s+[^.]+\.\s*/i, '');
+  }
+
   // ==================== IN-GAME SKILL HUD SYNC (120 ENERGY BAR) ====================
   function updateSkillHUD() {
     const bar = document.getElementById('hero-skill-hud');
+    const oppPillsEl = document.getElementById('opp-skill-pills');
     if (!bar) return;
     bar.classList.toggle('hidden', !state.enabled);
+    if (oppPillsEl) oppPillsEl.classList.toggle('hidden', !state.enabled);
     if (!state.enabled) return;
 
     const mySide = window.__getMyActiveSide ? window.__getMyActiveSide() : 'chess';
@@ -1535,7 +1541,6 @@
     const myHero = getHeroForSide(mySide);
     const oppHero = getHeroForSide(oppSide);
     const myEnergy = state.energy[mySide] || 0;
-    const oppEnergy = state.energy[oppSide] || 0;
 
     const btnS1 = document.getElementById('btn-hero-skill1');
     const btnUlt = document.getElementById('btn-hero-ult');
@@ -1568,13 +1573,30 @@
     if (rageFill) rageFill.style.width = `${Math.min(100, (myEnergy / MAX_ENERGY) * 100)}%`;
     if (rageText) rageText.textContent = `${myEnergy}/${MAX_ENERGY}`;
     if (oppBadge) {
-      oppBadge.textContent = `Đối thủ: ${oppHero.name} (${oppEnergy}/${MAX_ENERGY} NL)`;
+      // Hide opponent's energy completely!
+      oppBadge.textContent = `Đối thủ: ${oppHero.name}`;
+    }
+
+    // Show Opponent Hero's 2 Skills on top dock WITHOUT energy or energy cost!
+    if (oppPillsEl) {
+      const d1 = stripCostText(oppHero.skill1.desc);
+      const d2 = stripCostText(oppHero.ult.desc);
+      oppPillsEl.innerHTML = `
+        <span class="opp-sk-pill s1" title="Chiêu 1 (${oppHero.skill1.type}): ${d1}">
+          <small>${oppHero.skill1.type}</small><b>${oppHero.skill1.name}</b>
+        </span>
+        <span class="opp-sk-pill ult" title="Sát Chiêu: ${d2}">
+          <small>💥 Sát Chiêu</small><b>${oppHero.ult.name}</b>
+        </span>
+      `;
     }
 
     const topAv = document.getElementById('top-player-avatar');
     const botAv = document.getElementById('bottom-player-avatar');
+    const topName = document.getElementById('top-player-name');
     if (botAv) botAv.innerHTML = `<img class="avatar-img-fit" src="${myHero.avatar}" alt="${myHero.name}" />`;
     if (topAv) topAv.innerHTML = `<img class="avatar-img-fit" src="${oppHero.avatar}" alt="${oppHero.name}" />`;
+    if (topName) topName.textContent = `${oppHero.name} (AI)`;
   }
 
   // ==================== BAN / PICK DRAFT MODAL CONTROLLER ====================

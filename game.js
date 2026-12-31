@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '8.0.0';
+const APP_VERSION = '8.0.1';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -3578,6 +3578,9 @@ if (btnSendReport) {
         stripTopTag.classList.add('me-tag');
         stripBottomTag.textContent = `🤖 ${aiName}`;
         stripBottomTag.classList.remove('me-tag');
+      }
+      if (window.HeroArena?.state.enabled) {
+        window.HeroArena.updateSkillHUD();
       }
     } else if (curMode === 'pvp') {
       const p1 = (lobbyP1Name?.value || '').trim() || profile.name;
