@@ -1,6 +1,6 @@
 {
-  "version": "12.3.1",
+  "version": "12.3.2",
   "releasedAt": "2026-12-31",
-  "notes": "v12.3.1: Sửa lỗi cắt nửa bảng thiết lập trên BlueStacks/Android Chrome (bỏ clip-path GPU lỗi trên Android, khóa 100dvh cuộn nội bộ + ghim nút Bắt đầu ở đáy, thêm ?v=12.3.1 chống cache CSS/JS cũ).",
+  "notes": "v12.3.2: Chỉ cho đổi bản đồ sau trận ở phòng Tạo Phòng (Ghép Trận Online tái đấu đúng chế độ đã ghép), thay quân Cận Vệ sang biểu tượng SVG Khiên+Thập Tự sắc nét trên iPhone 7 Plus/iOS 15, và sửa lỗi đè chữ màn hình kết trận P3R trên điện thoại dọc.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

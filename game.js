@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.3.1';
+const APP_VERSION = '12.3.2';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -46,7 +46,7 @@ const PIECE_META = {
   R: { name: 'Xe Vua', symbol: '♖', value: 5.5, side: SIDE_CHESS },
   B: { name: 'Tượng Vua (≤2 ô)', symbol: '♗', value: 2.5, side: SIDE_CHESS },
   N: { name: 'Mã Vua', symbol: '♘', value: 4.0, side: SIDE_CHESS },
-  G: { name: 'Cận Vệ', symbol: '⛨', value: 3.0, side: SIDE_CHESS },
+  G: { name: 'Cận Vệ', symbol: '✠', value: 3.0, side: SIDE_CHESS },
   P: { name: 'Tốt Vua', symbol: '♙', value: 1.4, side: SIDE_CHESS },
 
   // Xiangqi pieces (Hybrid balanced values -> tổng đầu trận = 36.0)
@@ -2074,7 +2074,12 @@ function render() {
           const isCrossedPawn = p.type === 'p' && (p.side === SIDE_XIANGQI ? r >= 5 : r <= 4);
           pieceEl.className = `piece ${getPieceCssClass(p)}${isCrossedPawn ? ' crossed' : ''}`;
           pieceEl.title = PIECE_META[p.type].name;
-          pieceEl.textContent = getPieceSymbol(p);
+          if (p.type === 'G') {
+            // Crisp inline SVG Shield+Cross so Cận Vệ renders sharply on ALL devices (incl. iPhone 7 Plus / iOS 15)
+            pieceEl.innerHTML = '<svg class="guard-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2L4 5.4v5.7c0 5.1 3.4 9.6 8 10.9 4.6-1.3 8-5.8 8-10.9V5.4L12 2.2z" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6.8v9.4M7.8 11.2h8.4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>';
+          } else {
+            pieceEl.textContent = getPieceSymbol(p);
+          }
           if (gameVariant === 'hybrid' && (p.type === 'Q' || p.type === 'B' || p.type === 'e')) {
             const badge = document.createElement('span');
             badge.className = 'piece-badge';
@@ -2365,6 +2370,7 @@ let remoteOppGato = 1000;
 let remoteOppPeerId = null;
 
 let mmActive = false;
+let onlineIsMatchmade = false;
 let mmTimer = null;
 let mmSeconds = 20;
 let mmProbeTimer = null;
@@ -2392,6 +2398,7 @@ function stopMatchmaking(updateText = true) {
 
 function disconnectOnline() {
   stopMatchmaking(false);
+  onlineIsMatchmade = false;
   onlineConnected = false;
   mySide = null;
   myPref = null;
@@ -2889,6 +2896,7 @@ function startMatchmaking60s(variantKey = gameVariant, mapKey = onlineMap) {
   disconnectOnline();
 
   // Prepare engine state silently in background (stays in Lobby until match found!)
+  onlineIsMatchmade = true;
   gameMode = 'online';
   document.body.classList.add('mode-online');
   setVariant(variantKey, true);
@@ -6790,7 +6798,8 @@ if (btnSendReport) {
     postBox.classList.toggle('hidden', !isOnline);
     if (!isOnline) return;
 
-    const canChangeMap = Boolean(typeof isHost !== 'undefined' && isHost);
+    const isCustomRoom = typeof onlineIsMatchmade !== 'undefined' ? !onlineIsMatchmade : true;
+    const canChangeMap = Boolean(isCustomRoom && typeof isHost !== 'undefined' && isHost);
     if (hostMapBar) {
       hostMapBar.classList.toggle('hidden', !canChangeMap);
       hostMapBar.querySelectorAll('[data-p3-map]').forEach((btn) => {
@@ -6800,7 +6809,7 @@ if (btnSendReport) {
       });
     }
     if (guestMapNote) {
-      guestMapNote.classList.toggle('hidden', canChangeMap);
+      guestMapNote.classList.toggle('hidden', !isCustomRoom || canChangeMap);
       guestMapNote.innerHTML = `🗺️ Bản đồ ván sau (Chủ phòng chọn): <strong>${P3_MAP_NAMES[onlineMap] || 'Cổ Điển'}</strong>`;
     }
     if (rematchBanner && !rematchBanner.dataset.keepOpen) {
@@ -6811,7 +6820,7 @@ if (btnSendReport) {
 
   document.getElementById('p3-host-map-bar')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-p3-map]');
-    if (!btn || !isHost) return;
+    if (!btn || !isHost || onlineIsMatchmade) return;
     selectOnlineMap(btn.dataset.p3Map);
     syncPostMatchOnlineUI();
   });
