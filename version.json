@@ -1,6 +1,6 @@
 {
-  "version": "9.0.1",
+  "version": "9.1.0",
   "releasedAt": "2026-12-31",
-  "notes": "v9.0.1: Gộp Chiến Thần hoàn toàn vào Đấu với AI & Solo Online (bỏ mục riêng ở sảnh), bỏ cơ chế chống ghép trùng khi ghép trận 20s theo GATO.",
+  "notes": "v9.1.0: Đưa Ghép Trận 20s & Tạo Phòng ra sảnh Solo Online (áp dụng mọi chế độ), thu gọn thanh người chơi 1 dòng + chuyển quân đã ăn dọc 2 bên bàn cờ để phóng to bàn cờ tối đa & cân đối tỉ lệ mọi kích thước màn hình.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

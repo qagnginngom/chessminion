@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v9.0.1)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v9.1.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -342,7 +342,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v9.0.1</span> • 16 Chiến Thần • Chiêu 2 Sao Chép • GATO Matchmaking.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v9.1.0</span> • 16 Chiến Thần • Chiêu 2 Sao Chép • GATO Matchmaking.</p>
         </div>
       </div>
 
@@ -808,19 +808,13 @@
         <!-- Status Alert Banner (only visible when Check / Checkmate / Draw) -->
         <div class="status-banner arena-float-status hidden" id="status-banner"></div>
 
-        <!-- Integrated Top Player Dock (Opponent / Top Side) -->
-        <div class="player-dock top-dock" id="combatant-top">
+        <!-- Integrated Ultra-Slim Top Player Dock (Opponent / Top Side) -->
+        <div class="player-dock top-dock slim-dock" id="combatant-top">
           <div class="dock-identity">
             <div class="combatant-avatar" id="top-player-avatar">🤖</div>
-            <div class="combatant-info">
-              <div class="dock-name-line">
-                <strong id="top-player-name">Đối Thủ</strong>
-                <span class="dock-side-tag xiangqi-text" id="top-player-role">Phe Cờ Tướng</span>
-              </div>
-              <div class="dock-captured-row" title="Quân Phe Dưới đã bị Phe Trên ăn">
-                <span class="dock-cap-label">Đã ăn:</span>
-                <div class="captured-list compact-cap" id="captured-chess"></div>
-              </div>
+            <div class="dock-name-line">
+              <strong id="top-player-name">Đối Thủ</strong>
+              <span class="dock-side-tag xiangqi-text" id="top-player-role">Phe Cờ Tướng</span>
             </div>
           </div>
           <div id="opp-skill-pills" class="opp-skill-pills hidden" title="Bộ 2 Chiêu của Tướng Đối Thủ (ẩn Năng Lượng)"></div>
@@ -830,8 +824,15 @@
           </div>
         </div>
 
-        <!-- 3D Sculpted Board Frame -->
-        <div class="board-frame" id="board-frame">
+        <!-- Centered Board Stage Flanked by Vertical Captured Piece Rails! -->
+        <div class="board-stage-row">
+          <aside class="side-captured-rail left-rail" title="Quân Phe Dưới đã bị Phe Trên ăn">
+            <span class="rail-title xiangqi-text">ĐÃ ĂN</span>
+            <div class="captured-list vertical-cap" id="captured-chess"></div>
+          </aside>
+
+          <!-- 3D Sculpted Board Frame -->
+          <div class="board-frame" id="board-frame">
           <div class="board-label-top hidden">PHE CỜ TƯỚNG (ĐỎ)</div>
           <div class="board-wrap">
             <div id="board" class="board" aria-label="Bàn cờ 9x10"></div>
@@ -878,19 +879,19 @@
           <span id="strip-bottom-tag" class="hidden"></span>
         </div>
 
-        <!-- Integrated Bottom Player Dock (You / Bottom Side + Quick Undo & Reset Actions) -->
-        <div class="player-dock bottom-dock" id="combatant-bottom">
+          <aside class="side-captured-rail right-rail" title="Quân Phe Trên đã bị Phe Dưới ăn">
+            <span class="rail-title chess-text">ĐÃ ĂN</span>
+            <div class="captured-list vertical-cap" id="captured-xiangqi"></div>
+          </aside>
+        </div>
+
+        <!-- Integrated Ultra-Slim Bottom Player Dock (You / Bottom Side + Quick Undo & Reset Actions) -->
+        <div class="player-dock bottom-dock slim-dock" id="combatant-bottom">
           <div class="dock-identity">
             <div class="combatant-avatar me" id="bottom-player-avatar">🐉</div>
-            <div class="combatant-info">
-              <div class="dock-name-line">
-                <strong id="bottom-player-name">Kỳ Thủ Đông Tây</strong>
-                <span class="dock-side-tag chess-text" id="bottom-player-role">Phe Cờ Vua</span>
-              </div>
-              <div class="dock-captured-row" title="Quân Phe Trên đã bị Phe Dưới ăn">
-                <span class="dock-cap-label">Đã ăn:</span>
-                <div class="captured-list compact-cap" id="captured-xiangqi"></div>
-              </div>
+            <div class="dock-name-line">
+              <strong id="bottom-player-name">Kỳ Thủ Đông Tây</strong>
+              <span class="dock-side-tag chess-text" id="bottom-player-role">Phe Cờ Vua</span>
             </div>
           </div>
           <div class="dock-right-cluster">

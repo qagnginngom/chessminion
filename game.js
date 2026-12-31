@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '9.0.1';
+const APP_VERSION = '9.1.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -3789,7 +3789,23 @@ if (btnSendReport) {
       p5DrawerEl.setAttribute('data-accent', info.accent);
       if (p5DrawerTitle) p5DrawerTitle.textContent = info.title;
       if (step3Subtitle) step3Subtitle.textContent = info.sub;
-      if (btnEnterArenaLabel && info.cta) btnEnterArenaLabel.textContent = info.cta;
+      const btnP5CloseEl = document.getElementById('btn-p5-close');
+      if (activeLobbyPanel === 'online') {
+        const typedCode = (lobbyRoomCode?.value || '').trim().toUpperCase();
+        if (btnEnterArenaLabel) {
+          btnEnterArenaLabel.textContent = typedCode ? `🌐 VÀO PHÒNG ${typedCode}` : '⚡ GHÉP TRẬN 20s';
+        }
+        if (btnP5CloseEl) {
+          btnP5CloseEl.innerHTML = '＋ TẠO PHÒNG';
+          btnP5CloseEl.classList.add('is-create-room');
+        }
+      } else {
+        if (btnEnterArenaLabel && info.cta) btnEnterArenaLabel.textContent = info.cta;
+        if (btnP5CloseEl) {
+          btnP5CloseEl.innerHTML = 'ĐÓNG <span>[ESC]</span>';
+          btnP5CloseEl.classList.remove('is-create-room');
+        }
+      }
     }
 
     p5VariantStrip?.classList.toggle('hidden', !showVariantStrip);
@@ -4053,8 +4069,21 @@ if (btnSendReport) {
     });
   });
 
-  document.getElementById('btn-p5-close')?.addEventListener('click', closeLobbyPanel);
+  document.getElementById('btn-p5-close')?.addEventListener('click', () => {
+    if (activeLobbyPanel === 'online') {
+      if (lobbyRoomCode) lobbyRoomCode.value = '';
+      if (window.HeroArena) {
+        window.HeroArena.state.enabled = (wizVariant === 'hybrid' && wizMap === 'hero');
+        window.HeroArena.updateSkillHUD();
+      }
+      launchIntoArena();
+      document.getElementById('btn-create-room')?.click();
+      return;
+    }
+    closeLobbyPanel();
+  });
   document.getElementById('btn-p5-close-top')?.addEventListener('click', closeLobbyPanel);
+  lobbyRoomCode?.addEventListener('input', renderWizard);
 
   document.getElementById('btn-quick-play')?.addEventListener('click', () => {
     wizVariant = 'hybrid';
@@ -4192,7 +4221,12 @@ if (btnSendReport) {
       window.HeroArena.state.enabled = (wizMode === 'online' && wizVariant === 'hybrid' && wizMap === 'hero');
       window.HeroArena.updateSkillHUD();
     }
+    const typedCode = (lobbyRoomCode?.value || '').trim();
     launchIntoArena();
+    // In Solo Online, clicking primary CTA ("⚡ GHÉP TRẬN 20s") without a room code starts 20s matchmaking immediately!
+    if (wizMode === 'online' && !typedCode) {
+      startMatchmaking20s();
+    }
   });
 
   // Wire ⚡ CHIẾN THẦN (Hero Arena 16 Heroes Ban/Pick + Dynamic Terrain + Skill 2 Copy!)

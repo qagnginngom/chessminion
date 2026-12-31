@@ -7603,6 +7603,266 @@ body[data-board-skin="jade"] .p5-drawer {
 .gato-hero-info small { font-size: 0.68rem; color: #94a3b8; }
 .gato-hero-wr { font-size: 0.84rem; font-weight: 900; color: #fde047; }
 
+/* ==================== V9.1.0: PROPORTIONAL MAX-BOARD ARENA, SLIM DOCKS & VERTICAL CAPTURED RAILS ==================== */
+
+/* 1. Fix board aspect-ratio spill-out: let CSS Grid size height naturally from square cells so pieces NEVER overflow .board-frame! */
+.board {
+  aspect-ratio: auto !important;
+  height: auto !important;
+  grid-template-rows: none !important;
+  grid-auto-rows: auto;
+}
+.board .cell {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 2. Lobby Solo Online: Secondary button becomes "+ TẠO PHÒNG" */
+.p5-close-btn.is-create-room {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(37, 99, 235, 0.35)) !important;
+  border-color: rgba(56, 189, 248, 0.72) !important;
+  color: #e0f2fe !important;
+  font-weight: 800;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+}
+.p5-close-btn.is-create-room:hover {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb) !important;
+  color: #ffffff !important;
+}
+
+/* 3. Super-Slim 1-Line Online Bar inside Arena (frees ~75px vertical space!) */
+.arena-screen .online-bar {
+  padding: 4px 10px !important;
+  margin-bottom: 0 !important;
+  width: min(860px, 96vw) !important;
+  max-width: 96vw !important;
+  border-radius: 10px;
+}
+.arena-screen .online-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.arena-screen .online-group {
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.arena-screen .online-bar .btn {
+  padding: 3px 9px !important;
+  font-size: 0.73rem !important;
+  white-space: nowrap;
+}
+.arena-screen .online-bar .online-divider,
+.arena-screen .online-bar #input-room-code,
+.arena-screen .online-bar #btn-join-room {
+  display: none !important;
+}
+.arena-screen .online-bar .online-status {
+  font-size: 0.74rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+.arena-screen .mm-status-box {
+  padding: 2px 8px;
+  font-size: 0.73rem;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  max-width: 380px;
+  overflow: hidden;
+}
+.arena-screen #mm-status-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arena-screen .online-row:has(#mm-status-box:not(.hidden)) .online-status {
+  display: none;
+}
+.arena-screen .room-info {
+  padding: 2px 8px;
+  font-size: 0.74rem;
+}
+
+/* 4. Ultra-Slim Horizontal Player Docks (Short height, wide horizontal layout!) */
+.arena-centerpiece-layout .player-dock.slim-dock {
+  width: min(740px, 94vw) !important;
+  max-width: 94vw !important;
+  padding: 4px 12px !important;
+  min-height: 36px !important;
+  gap: 8px !important;
+  border-radius: 10px;
+}
+.player-dock.slim-dock .dock-identity {
+  gap: 8px;
+  min-width: 0;
+}
+.player-dock.slim-dock .combatant-avatar {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  font-size: 0.88rem !important;
+  border-radius: 7px;
+}
+.player-dock.slim-dock .dock-name-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.player-dock.slim-dock .dock-name-line strong {
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 155px;
+}
+.player-dock.slim-dock .dock-side-tag {
+  font-size: 0.7rem;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.player-dock.slim-dock .dock-power-pill {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px !important;
+  min-width: auto !important;
+}
+.player-dock.slim-dock .dock-power-pill span {
+  font-size: 0.6rem;
+}
+.player-dock.slim-dock .dock-power-pill strong {
+  font-size: 0.86rem;
+}
+.player-dock.slim-dock .dock-inline-actions .btn-sm {
+  padding: 3px 9px !important;
+  font-size: 0.72rem !important;
+}
+.player-dock.slim-dock .opp-skill-pills {
+  gap: 5px;
+}
+.player-dock.slim-dock .opp-sk-pill {
+  padding: 2px 7px;
+}
+.player-dock.slim-dock .opp-sk-pill strong {
+  font-size: 0.68rem;
+}
+
+/* 5. Centered Board Stage Flanked by Vertical Captured Piece Rails */
+.board-stage-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: clamp(6px, 0.9vw, 14px);
+  width: 100%;
+  max-width: 98vw;
+}
+.side-captured-rail {
+  width: clamp(36px, 3.8vw, 54px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 3px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(14, 20, 40, 0.82), rgba(8, 12, 26, 0.88));
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.4), 0 8px 20px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.side-captured-rail.left-rail {
+  border-top: 2px solid rgba(248, 113, 113, 0.55);
+}
+.side-captured-rail.right-rail {
+  border-top: 2px solid rgba(56, 189, 248, 0.55);
+}
+.side-captured-rail .rail-title {
+  font-size: 0.54rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+.captured-list.vertical-cap {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  font-size: clamp(0.84rem, 1.3vw, 1.12rem);
+  line-height: 1.05;
+}
+.captured-list.vertical-cap .empty-cap {
+  font-size: 0.56rem;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  opacity: 0.42;
+  margin-top: 8px;
+}
+
+/* 6. Proportional Viewport-Scaled Maximum Board Width across ALL Screen Sizes (Zero-Scroll, Zero-Overlap!) */
+.arena-screen {
+  --arena-board-w: clamp(250px, min(calc((100dvh - 156px) * 0.87), calc(100vw - 116px)), 680px);
+}
+.arena-screen:has(#hero-skill-hud:not(.hidden)) {
+  --arena-board-w: clamp(235px, min(calc((100dvh - 216px) * 0.87), calc(100vw - 116px)), 640px);
+}
+.arena-screen:has(#online-bar:not(.hidden)) {
+  --arena-board-w: clamp(235px, min(calc((100dvh - 202px) * 0.87), calc(100vw - 116px)), 640px);
+}
+.arena-screen:has(#online-bar:not(.hidden)):has(#hero-skill-hud:not(.hidden)) {
+  --arena-board-w: clamp(220px, min(calc((100dvh - 262px) * 0.87), calc(100vw - 116px)), 600px);
+}
+.arena-screen:has(#negotiation-bar:not(.hidden)) {
+  --arena-board-w: clamp(210px, min(calc((100dvh - 288px) * 0.87), calc(100vw - 116px)), 580px);
+}
+.arena-screen .arena-centerpiece-layout .board-frame {
+  width: var(--arena-board-w) !important;
+  max-width: var(--arena-board-w) !important;
+  padding: 6px 8px !important;
+  flex-shrink: 0;
+}
+.arena-screen .arena-centerpiece-layout .board-frame:has(.board.board-chess) {
+  width: calc(var(--arena-board-w) * 1.09) !important;
+  max-width: min(calc(var(--arena-board-w) * 1.09), calc(100vw - 116px)) !important;
+}
+.arena-screen .arena-board-col {
+  gap: clamp(4px, 0.7dvh, 8px) !important;
+}
+.arena-screen .arena-top-bar {
+  padding: 4px 12px !important;
+  min-height: 36px;
+}
+
+@media (max-width: 720px) {
+  .side-captured-rail {
+    width: 28px;
+    padding: 4px 2px;
+  }
+  .player-dock.slim-dock .dock-side-tag {
+    display: none;
+  }
+  .arena-screen .online-row {
+    flex-wrap: wrap;
+  }
+}
+
+
 
 
 
