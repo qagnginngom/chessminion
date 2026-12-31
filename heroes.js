@@ -1,7 +1,41 @@
-// ==================== ĐÔNG TÂY ĐỐI QUYẾT v7.0.0: CHIẾN THẦN ĐẤU TRƯỜNG ====================
-// 12 Tướng × 2 Chiêu (Chiến Kỹ + Sát Chiêu Nộ Khí) + Ban/Pick + 3 Địa Hình Biến Dị (Cổng Dịch Chuyển, Ô Tăng Lực ×2, Sương Mù)
+// ==================== ĐÔNG TÂY ĐỐI QUYẾT v7.1.0: CHIẾN THẦN ĐẤU TRƯỜNG (BALANCE PATCH) ====================
+// Hệ thống 120 Năng Lượng dùng chung cho cả Chiêu 1 (35-60 NL) & Sát Chiêu (80-120 NL)
+// 12 Tướng × 2 Chiêu cân bằng + Ban/Pick + 3 Địa Hình Biến Dị (Cổng Dịch Chuyển, Ô Tăng Lực ×2, Sương Mù)
 (() => {
   'use strict';
+
+  const MAX_ENERGY = 120;
+
+  // Dynamic energy cost (80 - 120 NL) based on target piece strength
+  function getDynamicPieceEnergyCost(piece) {
+    if (!piece) return 100;
+    const t = piece.type;
+    if (['P', 'p', 'G', 'a'].includes(t)) return 80;
+    if (['B', 'e'].includes(t)) return 95;
+    if (['N', 'h', 'c'].includes(t)) return 110;
+    return 120; // R, r, Q
+  }
+
+  // Thunderlord Ult hit chance (80% near your Royal -> 40% deep in enemy backline)
+  function getThunderHitChance(board, rows, cols, casterSide, targetR, targetC) {
+    let royalR = casterSide === 'chess' ? rows - 1 : 0;
+    let royalC = Math.floor(cols / 2);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const p = board[r]?.[c];
+        if (p && p.side === casterSide && (p.type === 'K' || p.type === 'k')) {
+          royalR = r;
+          royalC = c;
+          break;
+        }
+      }
+    }
+    const dist = Math.hypot(targetR - royalR, targetC - royalC);
+    if (dist <= 3.5) return 80;
+    if (dist <= 5.5) return 65;
+    if (dist <= 7.5) return 50;
+    return 40;
+  }
 
   const HERO_ROSTER = [
     {
@@ -16,15 +50,17 @@
       skill1: {
         name: 'Phương Thiên Họa Kích',
         type: '⚔️ Công',
-        cd: 4,
+        cost: 55,
+        cd: 3,
         target: 'ally',
-        desc: 'Bọc Chiến Hồn cho 1 quân mình: nếu ăn quân địch ở lượt này sẽ được đi thêm 1 nước nữa!',
+        desc: 'Tốn 55 NL. Bọc Chiến Hồn cho 1 quân mình: nếu ăn quân địch ở lượt này sẽ được đi thêm 1 nước!',
       },
       ult: {
         name: 'Vô Song Loạn Vũ',
         type: '💥 Sát Chiêu',
+        cost: 120,
         target: 'instant',
-        desc: 'Kích hoạt Nhị Liên Kích: toàn phe được đi liên tiếp 2 nước trong lượt này!',
+        desc: 'Tốn 120 NL. Kích hoạt Nhị Liên Kích: toàn phe được đi liên tiếp 2 nước trong lượt này!',
       },
     },
     {
@@ -35,19 +71,21 @@
       roleTag: '✨ Phép',
       accent: '#f59e0b',
       avatar: 'assets/avatars/wukong.jpg',
-      quote: 'Một bước Cân Đẩu Vân, mười vạn tám nghìn dặm!',
+      quote: 'Một bước Cân Đẩu Vân, biến hóa khôn lường!',
       skill1: {
         name: 'Cân Đẩu Vân',
         type: '✨ Phép',
-        cd: 4,
+        cost: 50,
+        cd: 3,
         target: 'ally_then_empty_near2',
-        desc: 'Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn 1 ô trống trong bán kính 2 ô để dịch chuyển tức thì!',
+        desc: 'Tốn 50 NL. Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn ô trống bán kính 2 ô để dịch chuyển tức thì!',
       },
       ult: {
         name: '72 Phép Biến Hóa',
         type: '💥 Sát Chiêu',
+        cost: 90,
         target: 'ally_pawn',
-        desc: 'Chọn 1 Tốt của mình để hóa thân vĩnh viễn thành Xe (♖/車) ngay lập tức!',
+        desc: 'Tốn 90 NL. Chọn 1 Tốt của mình hóa thân thành Xe (♖/車) trong 3 lượt (hết 3 lượt tự hoàn nguyên thành Tốt)!',
       },
     },
     {
@@ -58,19 +96,23 @@
       roleTag: '🪤 Bẫy',
       accent: '#a855f7',
       avatar: 'assets/avatars/shadow.jpg',
-      quote: 'Trong bóng tối, mỗi bước chân của ngươi đều là cạm bẫy.',
+      quote: 'Trong bóng tối, mục tiêu càng mạnh càng tốn nhiều linh lực đoạt mệnh.',
       skill1: {
         name: 'Ám Ảnh Bẫy',
         type: '🪤 Bẫy',
-        cd: 4,
+        cost: 45,
+        cd: 3,
         target: 'empty',
-        desc: 'Đặt 1 Bẫy Hắc Ám ẩn trên ô trống: quân địch bước vào bị Trói Chân 2 lượt!',
+        desc: 'Tốn 45 NL. Đặt 1 Bẫy Hắc Ám ẩn trên ô trống: quân địch bước vào bị Trói Chân 1 lượt!',
       },
       ult: {
         name: 'Ảnh Bộ Xuyên Tâm',
         type: '💥 Sát Chiêu',
+        cost: 80,
+        dynamicCost: true,
+        costLabel: '80-120 NL',
         target: 'enemy_nonroyal',
-        desc: 'Ám sát tức thì 1 quân địch bất kỳ (trừ Vua/Tướng/Xe/Hậu) đang đứng trên bàn cờ!',
+        desc: 'Tốn 80–120 NL tùy sức mạnh quân địch (Tốt/Sĩ: 80, Tượng: 95, Mã/Pháo: 110, Xe/Hậu: 120). Ám sát tức thì mục tiêu (trừ Vua/Tướng)!',
       },
     },
     {
@@ -81,19 +123,23 @@
       roleTag: '🛡️ Thủ',
       accent: '#38bdf8',
       avatar: 'assets/avatars/valkyrie.jpg',
-      quote: 'Dưới ánh Thánh Kiếm, không kẻ nào chạm được tới đồng đội ta!',
+      quote: 'Thánh Kiếm phong ấn mọi kẻ thù — dù mạnh đến đâu cũng phải dừng bước!',
       skill1: {
         name: 'Khiên Thánh Quang',
         type: '🛡️ Thủ',
-        cd: 4,
+        cost: 50,
+        cd: 3,
         target: 'ally',
-        desc: 'Bọc Khiên Thánh cho 1 quân mình (trừ Vua/Tướng): miễn nhiễm hoàn toàn 1 lần bị ăn!',
+        desc: 'Tốn 50 NL. Bọc Khiên Thánh cho 1 quân mình (trừ Vua/Tướng): miễn nhiễm hoàn toàn 1 lần bị ăn!',
       },
       ult: {
         name: 'Thánh Kiếm Phán Quyết',
         type: '💥 Sát Chiêu',
-        target: 'instant',
-        desc: 'Bọc Khiên Thánh cho tối đa 3 quân đồng minh gần Vua/Tướng nhất + Đóng Băng 1 quân địch mạnh nhất 1 lượt!',
+        cost: 80,
+        dynamicCost: true,
+        costLabel: '80-120 NL',
+        target: 'enemy_nonroyal',
+        desc: 'Tốn 80–120 NL tùy quân địch chọn đóng băng (Tốt/Sĩ: 80, Tượng: 95, Mã/Pháo: 110, Xe/Hậu: 120). Đóng băng 2 lượt quân địch bất kỳ + bọc Khiên cho 2 đồng minh!',
       },
     },
     {
@@ -108,15 +154,17 @@
       skill1: {
         name: 'Hoán Ảnh Phong Bộ',
         type: '✨ Phép',
-        cd: 4,
+        cost: 45,
+        cd: 3,
         target: 'two_allies',
-        desc: 'Chọn 2 quân bất kỳ của mình (trừ Vua/Tướng) để hoán đổi vị trí tức thì!',
+        desc: 'Tốn 45 NL. Chọn 2 quân bất kỳ của mình (trừ Vua/Tướng) để hoán đổi vị trí tức thì!',
       },
       ult: {
         name: 'Trảm Phong Nhất Kích',
         type: '💥 Sát Chiêu',
+        cost: 95,
         target: 'instant',
-        desc: 'Tăng cường toàn quân trong 2 lượt: Hậu/Tịnh/Tượng bỏ giới hạn ≤2 và Mã bỏ cản chân!',
+        desc: 'Tốn 95 NL. Tăng cường toàn quân trong 2 lượt: Hậu/Tịnh/Tượng bỏ giới hạn ≤2 và Mã bỏ cản chân!',
       },
     },
     {
@@ -127,19 +175,21 @@
       roleTag: '✨ Phép',
       accent: '#818cf8',
       avatar: 'assets/avatars/cultivator.jpg',
-      quote: 'Một niệm Cấm Chế, vạn quân bất động!',
+      quote: 'Một niệm Cấm Chế, khóa chân vạn địch!',
       skill1: {
         name: 'Cấm Chế Ấn',
         type: '✨ Phép',
-        cd: 4,
+        cost: 55,
+        cd: 3,
         target: 'enemy_nonroyal',
-        desc: 'Chọn 1 quân địch (trừ Vua/Tướng) để Đóng Băng / Cấm Chế không thể di chuyển trong 2 lượt!',
+        desc: 'Tốn 55 NL. Chọn 1 quân địch (trừ Vua/Tướng) để khóa chân không thể di chuyển trong đúng 1 lượt!',
       },
       ult: {
         name: 'Hô Phong Hoán Vũ',
         type: '💥 Sát Chiêu',
+        cost: 105,
         target: 'instant',
-        desc: 'Đóng băng 2 quân địch mạnh nhất (trừ Vua/Tướng) trong 2 lượt + tạo Ô Tăng Lực ×2 dưới quân mạnh nhất của mình!',
+        desc: 'Tốn 105 NL. Khóa chân 2 quân địch mạnh nhất (trừ Vua/Tướng) trong 1 lượt + tạo Ô Tăng Lực ×2 dưới quân mạnh nhất của mình!',
       },
     },
     {
@@ -154,15 +204,17 @@
       skill1: {
         name: 'Địa Ngục Hỏa Ấn',
         type: '🪤 Bẫy',
-        cd: 4,
+        cost: 40,
+        cd: 3,
         target: 'empty',
-        desc: 'Đốt cháy 1 ô trống thành Vùng Lửa trong 3 lượt — phong tỏa không cho quân địch đi vào!',
+        desc: 'Tốn 40 NL. Đốt cháy 1 ô trống thành Vùng Lửa trong 3 lượt — phong tỏa không cho quân địch đi vào!',
       },
       ult: {
         name: 'Phượng Hoàng Liêu Nguyên',
         type: '💥 Sát Chiêu',
+        cost: 95,
         target: 'instant',
-        desc: 'Thiêu rụi tối đa 2 quân Tốt/Sĩ/Cận Vệ địch gần sông nhất + đốt cháy 2 ô Vùng Lửa chắn đường!',
+        desc: 'Tốn 95 NL. Thiêu rụi tối đa 2 quân Tốt/Sĩ/Cận Vệ địch gần sông nhất + đốt cháy 2 ô Vùng Lửa chắn đường!',
       },
     },
     {
@@ -177,15 +229,17 @@
       skill1: {
         name: 'Long Uy Trấn Áp',
         type: '⚔️ Công',
-        cd: 4,
+        cost: 50,
+        cd: 3,
         target: 'enemy_nonroyal',
-        desc: 'Đẩy lùi 1 quân địch (trừ Vua/Tướng) về phía sân địch 1 ô và gây Choáng 1 lượt!',
+        desc: 'Tốn 50 NL. Đẩy lùi 1 quân địch (trừ Vua/Tướng) về phía sân địch 1 ô và gây Choáng 1 lượt!',
       },
       ult: {
         name: 'Hắc Long Thôn Thiên',
         type: '💥 Sát Chiêu',
+        cost: 115,
         target: 'enemy_nonroyal',
-        desc: 'Triệu hồi Hắc Long hủy diệt 1 quân địch (trừ Vua/Tướng) đang đứng trên nửa sân mình hoặc quanh sông!',
+        desc: 'Tốn 115 NL. Triệu hồi Hắc Long tiêu diệt 1 quân địch (trừ Vua/Tướng) đang đứng trên nửa sân mình!',
       },
     },
     {
@@ -200,15 +254,17 @@
       skill1: {
         name: 'Băng Tiễn Trận',
         type: '🪤 Bẫy',
-        cd: 4,
+        cost: 45,
+        cd: 3,
         target: 'empty',
-        desc: 'Đặt Bẫy Băng ẩn trên 1 ô trống: quân địch bước vào sẽ bị Đóng Băng 2 lượt!',
+        desc: 'Tốn 45 NL. Đặt Bẫy Băng ẩn trên 1 ô trống: quân địch bước vào sẽ bị Đóng Băng 1 lượt!',
       },
       ult: {
         name: 'Vĩnh Hằng Băng Giới',
         type: '💥 Sát Chiêu',
+        cost: 100,
         target: 'instant',
-        desc: 'Đóng băng 2 quân địch gần Vua/Tướng mình nhất trong 2 lượt + bọc Khiên Thánh cho 1 quân mình!',
+        desc: 'Tốn 100 NL. Đóng băng 2 quân địch gần Vua/Tướng mình nhất trong 1 lượt + bọc Khiên Thánh cho 1 quân mình!',
       },
     },
     {
@@ -219,19 +275,21 @@
       roleTag: '🪤 Bẫy',
       accent: '#facc15',
       avatar: 'assets/avatars/thunderlord.jpg',
-      quote: 'Cửu Thiên Thần Lôi giáng thế — kẻ xâm phạm tất vong!',
+      quote: 'Cửu Thiên Thần Lôi giáng thế — kẻ càng tiến gần càng khó thoát!',
       skill1: {
-        name: 'Lôi Trì Bẫy',
+        name: 'Lôi Trì Biến Hình',
         type: '🪤 Bẫy',
-        cd: 4,
+        cost: 55,
+        cd: 3,
         target: 'empty',
-        desc: 'Đặt Lôi Trì ẩn trên 1 ô trống: quân địch bước vào lập tức bị Sét Đánh tiêu diệt (trừ Vua/Tướng)!',
+        desc: 'Tốn 55 NL. Đặt Lôi Trì ẩn trên ô trống: quân địch bước vào (trừ Vua/Tướng) sẽ bị sét làm suy yếu, biến thành Tốt trong 3 lượt!',
       },
       ult: {
         name: 'Cửu Thiên Thần Lôi',
         type: '💥 Sát Chiêu',
+        cost: 100,
         target: 'enemy_nonroyal',
-        desc: 'Giáng Thiên Lôi xuống 1 quân địch bất kỳ (trừ Vua/Tướng/Xe/Hậu) tiêu diệt ngay lập tức!',
+        desc: 'Tốn 100 NL. Giáng Thiên Lôi xuống 1 quân địch (trừ Vua/Tướng) với tỉ lệ tiêu diệt 80% → 40% tùy khoảng cách (trượt vẫn gây Choáng 1 lượt)!',
       },
     },
     {
@@ -246,15 +304,17 @@
       skill1: {
         name: 'Mở Cổng Thời Không',
         type: '✨ Phép',
-        cd: 4,
+        cost: 35,
+        cd: 3,
         target: 'instant',
-        desc: 'Tái tạo cặp Cổng Dịch Chuyển mới ngay lập tức (1 cổng gần quân mình, 1 cổng sát sân địch)!',
+        desc: 'Tốn 35 NL. Tái tạo cặp Cổng Dịch Chuyển mới ngay lập tức trên bàn cờ!',
       },
       ult: {
         name: 'Ngưng Đọng Thời Không',
         type: '💥 Sát Chiêu',
+        cost: 120,
         target: 'instant',
-        desc: 'Ngưng đọng thời gian đối thủ — bạn lập tức nhận thêm 1 lượt đi liên tiếp!',
+        desc: 'Tốn 120 NL. Ngưng đọng thời gian đối thủ — bạn lập tức nhận thêm 1 lượt đi liên tiếp!',
       },
     },
     {
@@ -269,15 +329,17 @@
       skill1: {
         name: 'Hộ Thể Quang Minh',
         type: '🛡️ Thủ',
-        cd: 4,
+        cost: 50,
+        cd: 3,
         target: 'ally',
-        desc: 'Bọc Khiên Thánh cho 1 quân mình + hồi ngay +25% thanh Nộ Khí!',
+        desc: 'Tốn 50 NL. Bọc Khiên Thánh Quang cho 1 quân đồng minh (trừ Vua/Tướng) miễn nhiễm 1 lần bị ăn!',
       },
       ult: {
         name: 'Thánh Quang Phục Sinh',
         type: '💥 Sát Chiêu',
+        cost: 115,
         target: 'instant',
-        desc: 'Hồi sinh quân đồng minh mạnh nhất đã bị ăn, đặt vào ô trống gần Vua/Tướng của bạn!',
+        desc: 'Tốn 115 NL. Hồi sinh quân đồng minh mạnh nhất đã bị ăn, đặt vào ô trống gần Vua/Tướng của bạn!',
       },
     },
   ];
@@ -286,36 +348,33 @@
 
   // ==================== RUNTIME STATE ====================
   const state = {
-    enabled: false,         // True when in Chiến Thần Đấu Trường mode!
+    enabled: false,
     enablePortals: true,
     enablePowerTiles: true,
-    enableFog: false,       // Optional Fog of War toggle in Ban/Pick!
+    enableFog: false,
 
-    // Draft (Ban/Pick) State
-    draftPhase: 'ban',      // 'ban' | 'pick' | 'ready'
+    draftPhase: 'ban',
     bannedIds: [],
     myHeroId: 'lubu',
     oppHeroId: 'cultivator',
     previewHeroId: 'lubu',
 
-    // Match Hero Combat State (keyed by side: 'chess' | 'xiangqi')
     heroes: { chess: 'lubu', xiangqi: 'cultivator' },
-    cd: { chess: 0, xiangqi: 0 },        // Skill 1 cooldown (turns remaining)
-    rage: { chess: 30, xiangqi: 30 },    // Ult Rage 0..100 (starts at 30% so action begins fast!)
+    cd: { chess: 0, xiangqi: 0 },
+    energy: { chess: 35, xiangqi: 35 },  // 0 .. MAX_ENERGY (120)
     extraTurns: { chess: 0, xiangqi: 0 },
-    windBuffTurns: { chess: 0, xiangqi: 0 }, // Ronin Ult global mobility buff
-    hunBuffCell: null, // Lu Bu Skill 1: { r, c, side } -> if kills this turn, +1 move!
+    windBuffTurns: { chess: 0, xiangqi: 0 },
+    hunBuffCell: null,
 
-    // Active Skill Targeting State
     targeting: null, // { side, slot: 'skill1'|'ult', heroId, step: 0, firstCell: null }
 
-    // Board Overlays & Status Effects
-    portals: [],     // [{ r, c }, { r, c }]
-    powerTiles: [],  // [{ r, c }, { r, c }]
+    portals: [],
+    powerTiles: [],
     traps: [],       // [{ r, c, side, kind: 'shadow'|'frost'|'thunder', ttl }]
     fireTiles: [],   // [{ r, c, side, ttl }]
     frozen: [],      // [{ r, c, ttl }]
     shields: [],     // [{ r, c, side }]
+    transformed: [], // [{ r, c, origType, side, ttl }] -> Wukong 3-turn Rook & Thunderlord 3-turn Pawn!
     turnCounter: 0,
     lastRevealedEnemyCell: null,
   };
@@ -369,7 +428,7 @@
 
   function resetMatchState(board, rows, cols, mySide) {
     state.cd = { chess: 0, xiangqi: 0 };
-    state.rage = { chess: 35, xiangqi: 35 };
+    state.energy = { chess: 35, xiangqi: 35 };
     state.extraTurns = { chess: 0, xiangqi: 0 };
     state.windBuffTurns = { chess: 0, xiangqi: 0 };
     state.hunBuffCell = null;
@@ -378,6 +437,7 @@
     state.fireTiles = [];
     state.frozen = [];
     state.shields = [];
+    state.transformed = [];
     state.turnCounter = 0;
     state.lastRevealedEnemyCell = null;
 
@@ -429,6 +489,9 @@
     state.frozen.forEach((f) => {
       if (f.r === fromR && f.c === fromC) { f.r = toR; f.c = toC; }
     });
+    state.transformed.forEach((tr) => {
+      if (tr.r === fromR && tr.c === fromC) { tr.r = toR; tr.c = toC; }
+    });
     if (state.hunBuffCell && state.hunBuffCell.r === fromR && state.hunBuffCell.c === fromC) {
       state.hunBuffCell.r = toR;
       state.hunBuffCell.c = toC;
@@ -438,6 +501,7 @@
   function removeStatusAt(r, c) {
     state.shields = state.shields.filter((s) => !(s.r === r && s.c === c));
     state.frozen = state.frozen.filter((f) => !(f.r === r && f.c === c));
+    state.transformed = state.transformed.filter((tr) => !(tr.r === r && tr.c === c));
   }
 
   // ==================== EXTRA MOVES FROM POWER TILE (×2) & WIND BUFF ====================
@@ -446,13 +510,10 @@
     const p = board[r]?.[c];
     if (!p) return baseMoves;
 
-    // Frozen piece cannot move!
     if (isFrozenAt(r, c)) return [];
 
-    // Filter out enemy fire tiles
     let moves = baseMoves.filter((m) => !isFireBlockedFor(m.r, m.c, p.side));
 
-    // If standing on Power Tile (×2) or Ronin Wind Buff is active -> Supercharged Range!
     if (isPowerBoosted(r, c, p.side)) {
       const addIfValid = (nr, nc) => {
         if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) return false;
@@ -468,7 +529,6 @@
         return false;
       };
 
-      // Queen / Bishop / Xiangqi Elephant: Unlimited diagonal slides!
       if (p.type === 'Q' || p.type === 'B' || p.type === 'e') {
         for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
           for (let step = 1; step < Math.max(rows, cols); step++) {
@@ -476,19 +536,16 @@
           }
         }
       }
-      // Xiangqi Horse: Unblocked knight jumps!
       if (p.type === 'h') {
         for (const [dr, dc] of [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]) {
           addIfValid(r + dr, c + dc);
         }
       }
-      // Pawns: Also move diagonally forward 1 step!
       if (p.type === 'P' || p.type === 'p') {
         const dir = p.side === 'chess' ? -1 : 1;
         addIfValid(r + dir, c - 1);
         addIfValid(r + dir, c + 1);
       }
-      // Guard / Advisor: 2 steps orthogonal/diagonal!
       if (p.type === 'G' || p.type === 'a') {
         for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]]) {
           addIfValid(r + dr * 2, c + dc * 2);
@@ -500,7 +557,6 @@
   }
 
   // ==================== BEFORE / AFTER MOVE HOOKS ====================
-  // Check if target piece has Holy Shield (blocks capture!)
   function tryBlockCaptureWithShield(fromR, fromC, toR, toC, board) {
     if (!state.enabled) return false;
     const target = board[toR]?.[toC];
@@ -513,24 +569,23 @@
     return true;
   }
 
-  // Called right after a piece moves to (toR, toC)
   function onAfterMove(board, rows, cols, moverSide, fromR, fromC, toR, toC, capturedPiece) {
     if (!state.enabled) return { extraTurn: false, finalR: toR, finalC: toC };
 
     moveStatusMarkers(fromR, fromC, toR, toC);
     if (capturedPiece) {
-      // Remove any dead status at target (shield already checked before)
       state.frozen = state.frozen.filter((f) => !(f.r === toR && f.c === toC));
+      state.transformed = state.transformed.filter((tr) => !(tr.r === toR && tr.c === toC));
     }
 
     let finalR = toR;
     let finalC = toC;
 
-    // 1. Gain Rage (+12 per move, +22 on capture, opponent +14 when losing a piece)
+    // 1. Gain Energy (0 .. 120): +12 per move, +24 on capture, +14 when losing a piece
     const oppSide = moverSide === 'chess' ? 'xiangqi' : 'chess';
-    state.rage[moverSide] = Math.min(100, state.rage[moverSide] + (capturedPiece ? 26 : 12));
+    state.energy[moverSide] = Math.min(MAX_ENERGY, state.energy[moverSide] + (capturedPiece ? 24 : 12));
     if (capturedPiece) {
-      state.rage[oppSide] = Math.min(100, state.rage[oppSide] + 16);
+      state.energy[oppSide] = Math.min(MAX_ENERGY, state.energy[oppSide] + 14);
     }
 
     // 2. Check Portal Teleport!
@@ -556,12 +611,18 @@
       const victim = board[finalR][finalC];
       const isRoyal = victim.type === 'K' || victim.type === 'k';
       if (trap.kind === 'thunder' && !isRoyal) {
-        board[finalR][finalC] = null;
-        removeStatusAt(finalR, finalC);
-        showToastBanner('⚡ BẪY LÔI TRÌ KÍCH HOẠT!', 'Quân cờ bước trúng Lôi Trì và bị sét đánh tan xác!');
+        // Rebalanced Thunder Trap: Polymorph into Pawn for 3 turns instead of instant kill!
+        const origType = victim.type;
+        const pawnType = victim.side === 'chess' ? 'P' : 'p';
+        if (origType !== pawnType) {
+          victim.type = pawnType;
+          state.transformed = state.transformed.filter((tr) => !(tr.r === finalR && tr.c === finalC));
+          state.transformed.push({ r: finalR, c: finalC, origType, side: victim.side, ttl: 3 });
+        }
+        showToastBanner('⚡ LÔI TRÌ BIẾN HÌNH!', 'Quân cờ trúng sét suy yếu — hóa thành Tốt trong 3 lượt!');
       } else if (!isRoyal) {
-        state.frozen.push({ r: finalR, c: finalC, ttl: 2 });
-        showToastBanner(trap.kind === 'frost' ? '❄️ BẪY BĂNG KÍCH HOẠT!' : '🪤 ÁM ẢNH BẪY!', 'Quân cờ bị trói chân không thể di chuyển trong 2 lượt!');
+        state.frozen.push({ r: finalR, c: finalC, ttl: 1 });
+        showToastBanner(trap.kind === 'frost' ? '❄️ BẪY BĂNG KÍCH HOẠT!' : '🪤 ÁM ẢNH BẪY!', 'Quân cờ bị trói chân 1 lượt!');
       } else {
         showToastBanner('⚠️ PHÁ BẪY!', 'Vua/Tướng miễn nhiễm hiệu ứng bẫy!');
       }
@@ -576,19 +637,31 @@
       state.hunBuffCell = null;
     }
 
-    // 5. Track last revealed enemy move for Fog of War
     state.lastRevealedEnemyCell = { r: finalR, c: finalC, side: moverSide };
 
-    // 6. Check Extra Turn vs Normal Turn Progression
+    // 5. Extra Turn vs Normal Turn Progression
     let grantExtra = false;
     if (state.extraTurns[moverSide] > 0) {
       state.extraTurns[moverSide]--;
       grantExtra = true;
     } else {
-      // Tick cooldowns & statuses
       state.turnCounter++;
       if (state.cd[moverSide] > 0) state.cd[moverSide]--;
       if (state.windBuffTurns[moverSide] > 0) state.windBuffTurns[moverSide]--;
+
+      // Tick temporary transformations (Wukong 3-turn Rook & Thunderlord 3-turn Pawn)
+      for (let i = state.transformed.length - 1; i >= 0; i--) {
+        const tr = state.transformed[i];
+        tr.ttl -= 0.5;
+        if (tr.ttl <= 0) {
+          const curP = board[tr.r]?.[tr.c];
+          if (curP && curP.side === tr.side) {
+            curP.type = tr.origType;
+            showToastBanner('✨ HẾT THỜI GIAN BIẾN HÓA!', 'Quân cờ đã hoàn nguyên về hình dạng ban đầu!');
+          }
+          state.transformed.splice(i, 1);
+        }
+      }
 
       state.frozen = state.frozen
         .map((f) => ({ ...f, ttl: f.ttl - 0.5 }))
@@ -600,7 +673,6 @@
         .map((t) => ({ ...t, ttl: t.ttl - 0.5 }))
         .filter((t) => t.ttl > 0);
 
-      // Rotate Portals & Power Tiles every 8 half-turns!
       if (state.turnCounter > 0 && state.turnCounter % 8 === 0) {
         spawnDynamicTerrain(board, rows, cols);
         showToastBanner('🌌 THIÊN ĐỊA BIẾN ĐỔI!', 'Cổng Dịch Chuyển & Ô Tăng Lực ×2 vừa đổi vị trí!');
@@ -611,7 +683,7 @@
     return { extraTurn: grantExtra, finalR, finalC };
   }
 
-  // ==================== SKILL CUT-IN OVERLAY (PERSONA STYLE!) ====================
+  // ==================== SKILL CUT-IN OVERLAY & TOAST ====================
   let cutInTimer = null;
   function playSkillCutIn(hero, skillName, isUlt = false) {
     const el = document.getElementById('hero-cutin-overlay');
@@ -637,7 +709,7 @@
     cutInTimer = setTimeout(() => {
       el.classList.add('hidden');
       el.classList.remove('active');
-    }, isUlt ? 1450 : 1050);
+    }, isUlt ? 1400 : 1000);
   }
 
   let toastTimer = null;
@@ -647,10 +719,10 @@
     el.innerHTML = `<strong>${title}</strong><span>${sub}</span>`;
     el.classList.remove('hidden');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
   }
 
-  // ==================== SKILL EXECUTION ENGINE ====================
+  // ==================== SKILL TARGETING & EXECUTION ====================
   function isValidSkillTarget(r, c, board, rows, cols) {
     const tgt = state.targeting;
     if (!tgt) return false;
@@ -670,8 +742,15 @@
     }
     if (skill.target === 'enemy_nonroyal') {
       if (!p || p.side === tgt.side || isRoyal) return false;
-      if (tgt.slot === 'ult' && (tgt.heroId === 'shadow' || tgt.heroId === 'thunderlord')) {
-        return p.type !== 'R' && p.type !== 'r' && p.type !== 'Q';
+      // Dynamic energy check for Shadow & Valkyrie Ults (80-120 NL depending on target strength!)
+      if (skill.dynamicCost) {
+        const needed = getDynamicPieceEnergyCost(p);
+        if ((state.energy[tgt.side] || 0) < needed) return false;
+      }
+      // Dragonlord Ult targets enemy on our half of the board
+      if (tgt.heroId === 'dragonlord' && tgt.slot === 'ult') {
+        const inMyHalf = tgt.side === 'chess' ? r >= Math.floor(rows / 2) : r < Math.floor(rows / 2);
+        if (!inMyHalf) return false;
       }
       return true;
     }
@@ -690,11 +769,10 @@
     return false;
   }
 
-  function finishSkillCast(side, slot, hero) {
-    if (slot === 'ult') {
-      state.rage[side] = 0;
-    } else {
-      state.cd[side] = hero.skill1.cd || 4;
+  function finishSkillCast(side, slot, hero, energySpent) {
+    state.energy[side] = Math.max(0, (state.energy[side] || 0) - energySpent);
+    if (slot === 'skill1') {
+      state.cd[side] = hero.skill1.cd || 3;
     }
     state.targeting = null;
     playSkillCutIn(hero, slot === 'ult' ? hero.ult.name : hero.skill1.name, slot === 'ult');
@@ -703,28 +781,14 @@
 
   function executeInstantSkill(side, slot, hero, board, rows, cols, capturedList) {
     const oppSide = side === 'chess' ? 'xiangqi' : 'chess';
+    const cost = slot === 'ult' ? hero.ult.cost : hero.skill1.cost;
 
     if (hero.id === 'lubu' && slot === 'ult') {
       state.extraTurns[side] += 1;
-      showToastBanner('💥 VÔ SONG LOẠN VŨ!', 'Lữ Bố kích hoạt Nhị Liên Kích — đi liên tiếp 2 nước!');
-    } else if (hero.id === 'valkyrie' && slot === 'ult') {
-      // Shield up to 3 allies + freeze 1 strongest enemy
-      const allies = [];
-      const enemies = [];
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const p = board[r][c];
-          if (!p || p.type === 'K' || p.type === 'k') continue;
-          if (p.side === side && !hasShieldAt(r, c)) allies.push({ r, c });
-          else if (p.side === oppSide && !isFrozenAt(r, c)) enemies.push({ r, c });
-        }
-      }
-      allies.slice(0, 3).forEach((a) => state.shields.push({ r: a.r, c: a.c, side }));
-      if (enemies.length) state.frozen.push({ r: enemies[0].r, c: enemies[0].c, ttl: 1.5 });
-      showToastBanner('🛡️ THÁNH KIẾM PHÁN QUYẾT!', `Bọc Khiên Thánh cho ${Math.min(3, allies.length)} đồng minh!`);
+      showToastBanner('💥 VÔ SONG LOẠN VŨ (-120 NL)!', 'Lữ Bố kích hoạt Nhị Liên Kích — đi liên tiếp 2 nước!');
     } else if (hero.id === 'ronin' && slot === 'ult') {
       state.windBuffTurns[side] = 2;
-      showToastBanner('🌪️ TRẢM PHONG NHẤT KÍCH!', 'Toàn phe mở khóa tầm đánh siêu tốc trong 2 lượt!');
+      showToastBanner('🌪️ TRẢM PHONG NHẤT KÍCH (-95 NL)!', 'Toàn phe mở khóa tầm đánh siêu tốc trong 2 lượt!');
     } else if (hero.id === 'cultivator' && slot === 'ult') {
       const enemies = [];
       let bestAlly = null;
@@ -736,9 +800,9 @@
           else if (!bestAlly || p.type === 'R' || p.type === 'r' || p.type === 'Q') bestAlly = { r, c };
         }
       }
-      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 2 }));
+      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1 }));
       if (bestAlly) state.powerTiles.push(bestAlly);
-      showToastBanner('❄️ HÔ PHONG HOÁN VŨ!', 'Đóng băng 2 quân địch & triệu hồi Ô Tăng Lực ×2!');
+      showToastBanner('❄️ HÔ PHONG HOÁN VŨ (-105 NL)!', 'Khóa chân 2 quân địch 1 lượt & tạo Ô Tăng Lực ×2!');
     } else if (hero.id === 'empress' && slot === 'ult') {
       const pawns = [];
       for (let r = 0; r < rows; r++) {
@@ -755,7 +819,7 @@
         removeStatusAt(t.r, t.c);
         state.fireTiles.push({ r: t.r, c: t.c, side, ttl: 3 });
       });
-      showToastBanner('🔥 PHƯỢNG HOÀNG LIÊU NGUYÊN!', `Thiêu rụi ${Math.min(2, pawns.length)} quân địch & để lại Vùng Lửa!`);
+      showToastBanner('🔥 PHƯỢNG HOÀNG LIÊU NGUYÊN (-95 NL)!', `Thiêu rụi ${Math.min(2, pawns.length)} quân địch & để lại Vùng Lửa!`);
     } else if (hero.id === 'frostqueen' && slot === 'ult') {
       const enemies = [];
       let allyToShield = null;
@@ -767,17 +831,16 @@
           else if (!allyToShield && !hasShieldAt(r, c)) allyToShield = { r, c };
         }
       }
-      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 2 }));
+      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1 }));
       if (allyToShield) state.shields.push({ r: allyToShield.r, c: allyToShield.c, side });
-      showToastBanner('❄️ VĨNH HẰNG BĂNG GIỚI!', 'Đóng băng 2 quân địch & tạo Khiên Băng hộ thể!');
+      showToastBanner('❄️ VĨNH HẰNG BĂNG GIỚI (-100 NL)!', 'Đóng băng 2 quân địch 1 lượt & tạo Khiên Băng hộ thể!');
     } else if (hero.id === 'archmage' && slot === 'skill1') {
       spawnDynamicTerrain(board, rows, cols);
-      showToastBanner('🌀 MỞ CỔNG THỜI KHÔNG!', 'Cặp Cổng Dịch Chuyển vừa được tái định vị!');
+      showToastBanner('🌀 MỞ CỔNG THỜI KHÔNG (-35 NL)!', 'Cặp Cổng Dịch Chuyển vừa được tái định vị!');
     } else if (hero.id === 'archmage' && slot === 'ult') {
       state.extraTurns[side] += 1;
-      showToastBanner('⏳ NGƯNG ĐỌNG THỜI KHÔNG!', 'Bạn nhận thêm 1 lượt đi liên tiếp!');
+      showToastBanner('⏳ NGƯNG ĐỌNG THỜI KHÔNG (-120 NL)!', 'Bạn nhận thêm 1 lượt đi liên tiếp!');
     } else if (hero.id === 'paladin' && slot === 'ult') {
-      // Revive strongest captured ally piece near royal
       const lostList = capturedList?.[side] || [];
       const fallbackType = side === 'chess' ? 'N' : 'c';
       const reviveType = lostList.length ? lostList[lostList.length - 1] : fallbackType;
@@ -787,13 +850,13 @@
       if (spots.length) {
         board[spots[0].r][spots[0].c] = { type: reviveType, side, revealed: true };
         if (lostList.length) lostList.pop();
-        showToastBanner('✨ THÁNH QUANG PHỤC SINH!', 'Một chiến binh đồng minh vừa hồi sinh trở lại bàn cờ!');
+        showToastBanner('✨ THÁNH QUANG PHỤC SINH (-115 NL)!', 'Một chiến binh đồng minh vừa hồi sinh trở lại bàn cờ!');
       } else {
-        showToastBanner('⚠️ KHÔNG CÒN Ô TRỐNG!', 'Bọc Khiên Thánh thay thế cho 1 quân đồng minh!');
+        showToastBanner('⚠️ KHÔNG CÒN Ô TRỐNG!', 'Không có ô trống gần Vua/Tướng để hồi sinh!');
       }
     }
 
-    finishSkillCast(side, slot, hero);
+    finishSkillCast(side, slot, hero, cost);
   }
 
   function handleSkillTargetClick(r, c, board, rows, cols, onRender) {
@@ -809,50 +872,70 @@
     const hero = getHero(tgt.heroId);
     const skill = tgt.slot === 'ult' ? hero.ult : hero.skill1;
 
-    // 2-step skills
     if ((skill.target === 'two_allies' || skill.target === 'ally_then_empty_near2') && tgt.step === 0) {
       tgt.step = 1;
       tgt.firstCell = { r, c };
-      showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' : 'Bấm vào ô trống trong bán kính 2 ô để dịch chuyển!');
+      showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' : 'Bấm vào ô trống bán kính 2 ô để dịch chuyển!');
       onRender?.();
       return true;
     }
 
-    // Apply single-step or step-2 skill effect!
+    const targetPiece = board[r]?.[c];
+    let energySpent = skill.dynamicCost ? getDynamicPieceEnergyCost(targetPiece) : skill.cost;
+
     if (hero.id === 'lubu' && tgt.slot === 'skill1') {
       state.hunBuffCell = { r, c, side: tgt.side };
-      showToastBanner('🔥 CHIẾN HỒN LỮ BỐ!', 'Quân được chọn ăn địch lượt này sẽ được đi thêm 1 bước!');
+      showToastBanner('🔥 CHIẾN HỒN LỮ BỐ (-55 NL)!', 'Quân được chọn ăn địch lượt này sẽ được đi thêm 1 nước!');
     } else if (hero.id === 'wukong' && tgt.slot === 'skill1' && tgt.firstCell) {
       const moving = board[tgt.firstCell.r][tgt.firstCell.c];
       board[r][c] = moving;
       board[tgt.firstCell.r][tgt.firstCell.c] = null;
       moveStatusMarkers(tgt.firstCell.r, tgt.firstCell.c, r, c);
-      showToastBanner('☁️ CÂN ĐẨU VÂN!', 'Dịch chuyển tức thì thành công!');
+      showToastBanner('☁️ CÂN ĐẨU VÂN (-50 NL)!', 'Dịch chuyển tức thì thành công!');
     } else if (hero.id === 'wukong' && tgt.slot === 'ult') {
-      board[r][c] = { type: tgt.side === 'chess' ? 'R' : 'r', side: tgt.side, revealed: true };
-      showToastBanner('🐒 72 PHÉP BIẾN HÓA!', 'Tốt đã hóa thân thành Xe uy mãnh!');
+      // Rebalanced Wukong Ult: 3-turn temporary Rook transformation!
+      const origType = targetPiece.type;
+      board[r][c].type = tgt.side === 'chess' ? 'R' : 'r';
+      state.transformed = state.transformed.filter((tr) => !(tr.r === r && tr.c === c));
+      state.transformed.push({ r, c, origType, side: tgt.side, ttl: 3 });
+      showToastBanner('🐒 72 PHÉP BIẾN HÓA (-90 NL)!', 'Tốt hóa thân thành Xe trong 3 lượt!');
     } else if (hero.id === 'shadow' && tgt.slot === 'skill1') {
       state.traps.push({ r, c, side: tgt.side, kind: 'shadow', ttl: 5 });
-      showToastBanner('🪤 ĐẶT ÁM ẢNH BẪY!', 'Bẫy ẩn đã được gài thành công!');
-    } else if ((hero.id === 'shadow' || hero.id === 'thunderlord' || hero.id === 'dragonlord') && tgt.slot === 'ult') {
+      showToastBanner('🪤 ĐẶT ÁM ẢNH BẪY (-45 NL)!', 'Bẫy ẩn trói chân 1 lượt đã được gài!');
+    } else if (hero.id === 'shadow' && tgt.slot === 'ult') {
       board[r][c] = null;
       removeStatusAt(r, c);
-      showToastBanner('💥 SÁT CHIÊU ĐOẠT MỆNH!', 'Mục tiêu đối phương đã bị tiêu diệt ngay lập tức!');
+      showToastBanner(`💥 ẢNH BỘ XUYÊN TÂM (-${energySpent} NL)!`, 'Ám sát mục tiêu thành công!');
     } else if (hero.id === 'valkyrie' && tgt.slot === 'skill1') {
       state.shields.push({ r, c, side: tgt.side });
-      showToastBanner('🛡️ KHIÊN THÁNH QUANG!', 'Quân đồng minh đã được bảo hộ miễn nhiễm 1 đòn ăn!');
+      showToastBanner('🛡️ KHIÊN THÁNH QUANG (-50 NL)!', 'Quân đồng minh miễn nhiễm 1 lần bị ăn!');
+    } else if (hero.id === 'valkyrie' && tgt.slot === 'ult') {
+      // Rebalanced Valkyrie Ult: Freeze ANY selected enemy (80-120 NL) for 2 turns + shield 2 allies!
+      state.frozen.push({ r, c, ttl: 2 });
+      const allies = [];
+      for (let ar = 0; ar < rows; ar++) {
+        for (let ac = 0; ac < cols; ac++) {
+          const ap = board[ar][ac];
+          if (ap && ap.side === tgt.side && ap.type !== 'K' && ap.type !== 'k' && !hasShieldAt(ar, ac)) {
+            allies.push({ r: ar, c: ac });
+          }
+        }
+      }
+      allies.slice(0, 2).forEach((a) => state.shields.push({ r: a.r, c: a.c, side: tgt.side }));
+      showToastBanner(`❄️ THÁNH KIẾM PHÁN QUYẾT (-${energySpent} NL)!`, 'Đóng băng mục tiêu 2 lượt & bọc Khiên cho 2 đồng minh!');
     } else if (hero.id === 'ronin' && tgt.slot === 'skill1' && tgt.firstCell) {
       const p1 = board[tgt.firstCell.r][tgt.firstCell.c];
       const p2 = board[r][c];
       board[tgt.firstCell.r][tgt.firstCell.c] = p2;
       board[r][c] = p1;
-      showToastBanner('🌪️ HOÁN ẢNH PHONG BỘ!', 'Hai quân cờ đã hoán đổi vị trí tức thì!');
+      showToastBanner('🌪️ HOÁN ẢNH PHONG BỘ (-45 NL)!', 'Hai quân cờ đã hoán đổi vị trí tức thì!');
     } else if (hero.id === 'cultivator' && tgt.slot === 'skill1') {
-      state.frozen.push({ r, c, ttl: 2 });
-      showToastBanner('❄️ CẤM CHẾ ẤN!', 'Quân địch đã bị đóng băng trong 2 lượt!');
+      // Rebalanced Wang Lin Skill 1: Lock enemy for 1 turn only!
+      state.frozen.push({ r, c, ttl: 1 });
+      showToastBanner('❄️ CẤM CHẾ ẤN (-55 NL)!', 'Đã khóa chân quân địch trong 1 lượt!');
     } else if (hero.id === 'empress' && tgt.slot === 'skill1') {
       state.fireTiles.push({ r, c, side: tgt.side, ttl: 3 });
-      showToastBanner('🔥 ĐỊA NGỤC HỎA ẤN!', 'Ô chiến trường đã bị phong tỏa bởi ngọn lửa trong 3 lượt!');
+      showToastBanner('🔥 ĐỊA NGỤC HỎA ẤN (-40 NL)!', 'Ô chiến trường bị phong tỏa bởi ngọn lửa 3 lượt!');
     } else if (hero.id === 'dragonlord' && tgt.slot === 'skill1') {
       const pushDir = tgt.side === 'chess' ? -1 : 1;
       const nr = r + pushDir;
@@ -864,20 +947,35 @@
       } else {
         state.frozen.push({ r, c, ttl: 1 });
       }
-      showToastBanner('🐉 LONG UY TRẤN ÁP!', 'Đẩy lùi & làm choáng quân địch!');
+      showToastBanner('🐉 LONG UY TRẤN ÁP (-50 NL)!', 'Đẩy lùi & làm choáng quân địch 1 lượt!');
+    } else if (hero.id === 'dragonlord' && tgt.slot === 'ult') {
+      board[r][c] = null;
+      removeStatusAt(r, c);
+      showToastBanner('🐉 HẮC LONG THÔN THIÊN (-115 NL)!', 'Hắc Long đã hủy diệt kẻ xâm phạm sân nhà!');
     } else if (hero.id === 'frostqueen' && tgt.slot === 'skill1') {
       state.traps.push({ r, c, side: tgt.side, kind: 'frost', ttl: 5 });
-      showToastBanner('❄️ ĐẶT BẪY BĂNG!', 'Bẫy Băng ẩn đã được kích hoạt!');
+      showToastBanner('❄️ ĐẶT BẪY BĂNG (-45 NL)!', 'Bẫy Băng ẩn (trói 1 lượt) đã kích hoạt!');
     } else if (hero.id === 'thunderlord' && tgt.slot === 'skill1') {
       state.traps.push({ r, c, side: tgt.side, kind: 'thunder', ttl: 5 });
-      showToastBanner('⚡ ĐẶT LÔI TRÌ BẪY!', 'Lôi Trì ẩn đã sẵn sàng giáng sét!');
+      showToastBanner('⚡ ĐẶT LÔI TRÌ BIẾN HÌNH (-55 NL)!', 'Quân địch bước vào sẽ bị biến thành Tốt 3 lượt!');
+    } else if (hero.id === 'thunderlord' && tgt.slot === 'ult') {
+      // Rebalanced Thunderlord Ult: 80% -> 40% distance-based kill chance!
+      const chance = getThunderHitChance(board, rows, cols, tgt.side, r, c);
+      const roll = Math.random() * 100;
+      if (roll < chance) {
+        board[r][c] = null;
+        removeStatusAt(r, c);
+        showToastBanner(`⚡ THIÊN LÔI TRÚNG ĐÍCH (${chance}%)!`, 'Sét đánh hủy diệt hoàn toàn mục tiêu!');
+      } else {
+        state.frozen.push({ r, c, ttl: 1 });
+        showToastBanner(`⚡ THIÊN LÔI SƯỢT QUA (${chance}%)!`, 'Mục tiêu né được đòn chí mạng nhưng bị Choáng 1 lượt!');
+      }
     } else if (hero.id === 'paladin' && tgt.slot === 'skill1') {
       state.shields.push({ r, c, side: tgt.side });
-      state.rage[tgt.side] = Math.min(100, state.rage[tgt.side] + 25);
-      showToastBanner('✨ HỘ THỂ QUANG MINH!', 'Bọc Khiên Thánh & hồi +25% Nộ Khí!');
+      showToastBanner('✨ HỘ THỂ QUANG MINH (-50 NL)!', 'Bọc Khiên Thánh miễn nhiễm 1 lần bị ăn!');
     }
 
-    finishSkillCast(tgt.side, tgt.slot, hero);
+    finishSkillCast(tgt.side, tgt.slot, hero, energySpent);
     onRender?.();
     return true;
   }
@@ -886,16 +984,18 @@
     if (!state.enabled) return;
     const hero = getHeroForSide(side);
     const isUlt = slot === 'ult';
-    if (isUlt && state.rage[side] < 100) {
-      showToastBanner('⏳ CHƯA ĐỦ NỘ KHÍ!', `Cần 100% Nộ Khí (hiện có ${state.rage[side]}%).`);
+    const skill = isUlt ? hero.ult : hero.skill1;
+    const curEnergy = state.energy[side] || 0;
+
+    if (!isUlt && state.cd[side] > 0) {
+      showToastBanner('⏳ ĐANG HỒI CHIÊU!', `Chiêu 1 còn ${state.cd[side]} lượt hồi chiêu.`);
       return;
     }
-    if (!isUlt && state.cd[side] > 0) {
-      showToastBanner('⏳ ĐANG HỒI CHIÊU!', `Còn ${state.cd[side]} lượt hồi chiêu.`);
+    if (curEnergy < skill.cost) {
+      showToastBanner('⚡ KHÔNG ĐỦ NĂNG LƯỢNG!', `Cần tối thiểu ${skill.cost} NL (hiện có ${curEnergy}/${MAX_ENERGY} NL).`);
       return;
     }
 
-    // Cancel if clicking same active skill
     if (state.targeting && state.targeting.side === side && state.targeting.slot === slot) {
       state.targeting = null;
       updateSkillHUD();
@@ -903,7 +1003,6 @@
       return;
     }
 
-    const skill = isUlt ? hero.ult : hero.skill1;
     if (skill.target === 'instant') {
       executeInstantSkill(side, slot, hero, board, rows, cols, capturedList);
       onRender?.();
@@ -916,23 +1015,23 @@
     onRender?.();
   }
 
-  // Smart AI Skill Casting (AI casts Ult when 100% Rage or Skill 1 occasionally!)
   function maybeAiCastSkill(aiSide, board, rows, cols, capturedList, onRender) {
     if (!state.enabled) return false;
     const hero = getHeroForSide(aiSide);
-    if (state.rage[aiSide] >= 100 && hero.ult.target === 'instant') {
+    const curEnergy = state.energy[aiSide] || 0;
+
+    if (curEnergy >= hero.ult.cost && hero.ult.target === 'instant') {
       executeInstantSkill(aiSide, 'ult', hero, board, rows, cols, capturedList);
       onRender?.();
       return true;
     }
-    if (state.cd[aiSide] === 0 && Math.random() < 0.25) {
+    if (state.cd[aiSide] === 0 && curEnergy >= hero.skill1.cost && Math.random() < 0.28) {
       const s1 = hero.skill1;
       if (s1.target === 'instant') {
         executeInstantSkill(aiSide, 'skill1', hero, board, rows, cols, capturedList);
         onRender?.();
         return true;
       }
-      // Simple AI auto-target for single-target skills
       state.targeting = { side: aiSide, slot: 'skill1', heroId: hero.id, step: 0, firstCell: null };
       const validCells = [];
       for (let r = 0; r < rows; r++) {
@@ -950,11 +1049,10 @@
     return false;
   }
 
-  // ==================== BOARD DECORATION HOOK (PORTALS, POWER ×2, FOG, TRAPS, FROZEN, SHIELD) ====================
+  // ==================== BOARD DECORATION HOOK ====================
   function decorateBoardCells(boardEl, board, rows, cols, isFlipped, viewerSide) {
     if (!state.enabled || !boardEl) return;
 
-    // Precompute fog visibility map for viewerSide
     const visible = state.enableFog
       ? Array.from({ length: rows }, () => Array(cols).fill(false))
       : null;
@@ -979,6 +1077,10 @@
       }
     }
 
+    const tgt = state.targeting;
+    const tgtHero = tgt ? getHero(tgt.heroId) : null;
+    const tgtSkill = tgtHero ? (tgt.slot === 'ult' ? tgtHero.ult : tgtHero.skill1) : null;
+
     for (let vr = 0; vr < rows; vr++) {
       for (let vc = 0; vc < cols; vc++) {
         const r = isFlipped ? rows - 1 - vr : vr;
@@ -986,37 +1088,43 @@
         const cell = boardEl.children[vr * cols + vc];
         if (!cell) continue;
 
-        if (state.portals.some((pt) => pt.r === r && pt.c === c)) {
-          cell.classList.add('tile-portal');
+        if (state.portals.some((pt) => pt.r === r && pt.c === c)) cell.classList.add('tile-portal');
+        if (state.powerTiles.some((pt) => pt.r === r && pt.c === c)) cell.classList.add('tile-power2x');
+        if (state.fireTiles.some((ft) => ft.r === r && ft.c === c && ft.ttl > 0)) cell.classList.add('tile-fire');
+        if (state.traps.some((t) => t.r === r && t.c === c && t.side === viewerSide)) cell.classList.add('tile-trap-ally');
+        if (isFrozenAt(r, c)) cell.classList.add('piece-frozen');
+        if (hasShieldAt(r, c)) cell.classList.add('piece-shielded');
+
+        // Show temporary transform badge (e.g. Wukong 3-turn Rook or Thunder 3-turn Pawn)
+        const trInfo = state.transformed.find((tr) => tr.r === r && tr.c === c);
+        if (trInfo) {
+          const tb = document.createElement('span');
+          tb.className = 'tile-meta-tag is-transform';
+          tb.textContent = `⏳${Math.ceil(trInfo.ttl)}`;
+          cell.appendChild(tb);
         }
-        if (state.powerTiles.some((pt) => pt.r === r && pt.c === c)) {
-          cell.classList.add('tile-power2x');
-        }
-        if (state.fireTiles.some((ft) => ft.r === r && ft.c === c && ft.ttl > 0)) {
-          cell.classList.add('tile-fire');
-        }
-        // Only show traps belonging to viewerSide (opponent traps are hidden!)
-        const myTrap = state.traps.find((t) => t.r === r && t.c === c && t.side === viewerSide);
-        if (myTrap) {
-          cell.classList.add('tile-trap-ally');
-        }
-        if (isFrozenAt(r, c)) {
-          cell.classList.add('piece-frozen');
-        }
-        if (hasShieldAt(r, c)) {
-          cell.classList.add('piece-shielded');
-        }
-        if (state.targeting && isValidSkillTarget(r, c, board, rows, cols)) {
+
+        if (tgt && isValidSkillTarget(r, c, board, rows, cols)) {
           cell.classList.add('skill-target-valid');
+          // Dynamic Energy Cost or Thunder Hit Chance tag right on the target tile!
+          if (tgtSkill?.dynamicCost && board[r]?.[c]) {
+            const tag = document.createElement('span');
+            tag.className = 'tile-meta-tag is-cost';
+            tag.textContent = `${getDynamicPieceEnergyCost(board[r][c])}NL`;
+            cell.appendChild(tag);
+          } else if (tgt.heroId === 'thunderlord' && tgt.slot === 'ult') {
+            const tag = document.createElement('span');
+            tag.className = 'tile-meta-tag is-chance';
+            tag.textContent = `${getThunderHitChance(board, rows, cols, tgt.side, r, c)}%`;
+            cell.appendChild(tag);
+          }
         }
-        if (visible && !visible[r][c]) {
-          cell.classList.add('tile-fog');
-        }
+        if (visible && !visible[r][c]) cell.classList.add('tile-fog');
       }
     }
   }
 
-  // ==================== IN-GAME SKILL HUD SYNC ====================
+  // ==================== IN-GAME SKILL HUD SYNC (120 ENERGY BAR) ====================
   function updateSkillHUD() {
     const bar = document.getElementById('hero-skill-hud');
     if (!bar) return;
@@ -1027,6 +1135,8 @@
     const oppSide = mySide === 'chess' ? 'xiangqi' : 'chess';
     const myHero = getHeroForSide(mySide);
     const oppHero = getHeroForSide(oppSide);
+    const myEnergy = state.energy[mySide] || 0;
+    const oppEnergy = state.energy[oppSide] || 0;
 
     const btnS1 = document.getElementById('btn-hero-skill1');
     const btnUlt = document.getElementById('btn-hero-ult');
@@ -1036,29 +1146,32 @@
 
     if (btnS1) {
       const cd = state.cd[mySide] || 0;
+      const cost1 = myHero.skill1.cost;
+      const canCast1 = cd === 0 && myEnergy >= cost1;
       const isAim = state.targeting?.slot === 'skill1';
-      btnS1.disabled = cd > 0;
+      btnS1.disabled = !canCast1;
       btnS1.classList.toggle('targeting', isAim);
-      btnS1.innerHTML = `<span class="sk-type">${myHero.skill1.type}</span><strong>${myHero.skill1.name}</strong><small>${cd > 0 ? `Hồi ${cd} lượt` : (isAim ? 'Chọn ô...' : 'Sẵn sàng')}</small>`;
+      const sub1 = cd > 0 ? `Hồi ${cd} lượt` : (myEnergy < cost1 ? `Cần ${cost1} NL` : (isAim ? 'Chọn ô...' : `⚡ ${cost1} NL • Sẵn sàng`));
+      btnS1.innerHTML = `<span class="sk-type">${myHero.skill1.type} • ${cost1} NL</span><strong>${myHero.skill1.name}</strong><small>${sub1}</small>`;
       btnS1.title = myHero.skill1.desc;
     }
     if (btnUlt) {
-      const rage = state.rage[mySide] || 0;
-      const ready = rage >= 100;
+      const minUltCost = myHero.ult.cost;
+      const costLabel = myHero.ult.costLabel || `${minUltCost} NL`;
+      const ready = myEnergy >= minUltCost;
       const isAim = state.targeting?.slot === 'ult';
       btnUlt.disabled = !ready;
       btnUlt.classList.toggle('ult-ready', ready);
       btnUlt.classList.toggle('targeting', isAim);
-      btnUlt.innerHTML = `<span class="sk-type">💥 Sát Chiêu</span><strong>${myHero.ult.name}</strong><small>${ready ? (isAim ? 'Chọn mục tiêu!' : 'KÍCH HOẠT!') : `Nộ ${rage}%`}</small>`;
+      btnUlt.innerHTML = `<span class="sk-type">💥 Sát Chiêu • ${costLabel}</span><strong>${myHero.ult.name}</strong><small>${ready ? (isAim ? 'Chọn mục tiêu!' : 'KÍCH HOẠT!') : `Cần ${costLabel}`}</small>`;
       btnUlt.title = myHero.ult.desc;
     }
-    if (rageFill) rageFill.style.width = `${state.rage[mySide] || 0}%`;
-    if (rageText) rageText.textContent = `${state.rage[mySide] || 0}%`;
+    if (rageFill) rageFill.style.width = `${Math.min(100, (myEnergy / MAX_ENERGY) * 100)}%`;
+    if (rageText) rageText.textContent = `${myEnergy}/${MAX_ENERGY}`;
     if (oppBadge) {
-      oppBadge.textContent = `Đối thủ: ${oppHero.name} (Nộ ${state.rage[oppSide] || 0}%)`;
+      oppBadge.textContent = `Đối thủ: ${oppHero.name} (${oppEnergy}/${MAX_ENERGY} NL)`;
     }
 
-    // Update bottom & top combatant avatars to show chosen Draft Heroes!
     const topAv = document.getElementById('top-player-avatar');
     const botAv = document.getElementById('bottom-player-avatar');
     if (botAv) botAv.innerHTML = `<img class="avatar-img-fit" src="${myHero.avatar}" alt="${myHero.name}" />`;
@@ -1095,7 +1208,7 @@
     if (!grid) return;
 
     if (state.draftPhase === 'ban') {
-      phaseBanner.innerHTML = `🚫 BƯỚC 1/2: <strong>CẤM TƯỚNG (BAN)</strong> — Chọn 1 tướng bạn muốn cấm khỏi trận đấu (Đối thủ cũng sẽ cấm 1 tướng)!`;
+      phaseBanner.innerHTML = `🚫 BƯỚC 1/2: <strong>CẤM TƯỚNG (BAN)</strong> — Chọn 1 tướng muốn cấm (Max 120 NL • Chiêu 1: 35–60 NL • Sát Chiêu: 80–120 NL)!`;
       phaseBanner.dataset.phase = 'ban';
     } else if (state.draftPhase === 'pick') {
       phaseBanner.innerHTML = `⚔️ BƯỚC 2/2: <strong>CHỌN CHIẾN THẦN (PICK)</strong> — Chọn 1 trong ${HERO_ROSTER.length - state.bannedIds.length} tướng còn lại để xuất trận!`;
@@ -1105,19 +1218,12 @@
       phaseBanner.dataset.phase = 'ready';
     }
 
-    // Render 12 Hero Portrait Cards
     grid.innerHTML = HERO_ROSTER.map((h) => {
       const isBanned = state.bannedIds.includes(h.id);
       const isMine = state.myHeroId === h.id;
       const isOpp = state.oppHeroId === h.id;
       const isPreview = state.previewHeroId === h.id;
-      const cls = [
-        'bp-card',
-        isBanned ? 'is-banned' : '',
-        isMine ? 'is-mine' : '',
-        isOpp ? 'is-opp' : '',
-        isPreview ? 'is-preview' : '',
-      ].filter(Boolean).join(' ');
+      const cls = ['bp-card', isBanned ? 'is-banned' : '', isMine ? 'is-mine' : '', isOpp ? 'is-opp' : '', isPreview ? 'is-preview' : ''].filter(Boolean).join(' ');
       const tag = isBanned ? '🚫 BỊ CẤM' : isMine ? '✓ BẠN CHỌN' : isOpp ? '🤖 ĐỐI THỦ' : h.roleTag;
       return `
         <button type="button" class="${cls}" data-hero-id="${h.id}" style="--h-accent:${h.accent}">
@@ -1128,10 +1234,10 @@
       `;
     }).join('');
 
-    // Render Inspector Preview
     const prev = getHero(state.previewHeroId);
     const insp = document.getElementById('bp-inspector');
     if (insp && prev) {
+      const ultCostTxt = prev.ult.costLabel || `${prev.ult.cost} NL`;
       insp.style.setProperty('--h-accent', prev.accent);
       insp.innerHTML = `
         <div class="bp-insp-top">
@@ -1146,14 +1252,14 @@
         <div class="bp-skill-box">
           <div class="bp-skill-head">
             <span class="bp-sk-badge s1">CHIÊU 1 • ${prev.skill1.type}</span>
-            <span class="bp-sk-cd">Hồi ${prev.skill1.cd} lượt</span>
+            <span class="bp-sk-cd">⚡ ${prev.skill1.cost} NL • Hồi ${prev.skill1.cd} lượt</span>
           </div>
           <strong>${prev.skill1.name}</strong>
           <p>${prev.skill1.desc}</p>
         </div>
         <div class="bp-skill-box is-ult">
           <div class="bp-skill-head">
-            <span class="bp-sk-badge ult">SÁT CHIÊU • NỘ 100%</span>
+            <span class="bp-sk-badge ult">SÁT CHIÊU • ⚡ ${ultCostTxt}</span>
           </div>
           <strong>💥 ${prev.ult.name}</strong>
           <p>${prev.ult.desc}</p>
@@ -1161,7 +1267,6 @@
       `;
     }
 
-    // Slots & Banned List
     if (banStrip) {
       banStrip.innerHTML = state.bannedIds.length
         ? `<span>Đã cấm:</span>` + state.bannedIds.map((id) => `<span class="bp-ban-pill">🚫 ${getHero(id).name}</span>`).join('')
@@ -1206,7 +1311,6 @@
 
       if (state.draftPhase === 'ban') {
         state.bannedIds.push(state.previewHeroId);
-        // AI opponent also bans 1 random remaining hero
         const rem = HERO_ROSTER.filter((h) => !state.bannedIds.includes(h.id));
         if (rem.length > 2) {
           const aiBan = rem[Math.floor(Math.random() * rem.length)];
@@ -1218,7 +1322,6 @@
         renderDraftUI();
       } else if (state.draftPhase === 'pick') {
         state.myHeroId = state.previewHeroId;
-        // AI picks 1 random available hero (not banned, not myHeroId)
         const rem = HERO_ROSTER.filter((h) => !state.bannedIds.includes(h.id) && h.id !== state.myHeroId);
         const aiPick = rem[Math.floor(Math.random() * rem.length)] || HERO_ROSTER[0];
         state.oppHeroId = aiPick.id;
@@ -1228,7 +1331,6 @@
     });
 
     document.getElementById('btn-bp-quick')?.addEventListener('click', () => {
-      // Quick random Ban/Pick for instant play!
       const pool = [...HERO_ROSTER].sort(() => Math.random() - 0.5);
       state.bannedIds = [pool[0].id, pool[1].id];
       state.myHeroId = pool[2].id;
@@ -1254,9 +1356,12 @@
 
   window.HeroArena = {
     ROSTER: HERO_ROSTER,
+    MAX_ENERGY,
     state,
     getHero,
     getHeroForSide,
+    getDynamicPieceEnergyCost,
+    getThunderHitChance,
     openBanPickModal,
     closeBanPickModal,
     resetMatchState,
