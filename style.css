@@ -6309,55 +6309,132 @@ body[data-board-skin="jade"] .p5-drawer {
     padding-top: 8px;
   }
 
-  /* Fullscreen Mode: Maximized Zero-Scroll Centered 2-Column Layout */
+  /* Fullscreen Mode: Keep Top Bar + Center Zoomed Elevated Board & Hero Docks (Zero-Scroll Showcase!) */
   body.fullscreen-mode {
     height: 100dvh;
     overflow: hidden;
   }
 
   body.fullscreen-mode .arena-screen {
-    --arena-board-w: clamp(360px, calc((100dvh - 178px) * 0.9), 60vw);
-    max-width: min(1560px, 98vw) !important;
+    --fs-board-w: clamp(360px, calc((100dvh - 216px) * 0.9), 70vw);
+    max-width: min(1600px, 98vw) !important;
+    width: 100%;
     height: 100dvh;
     min-height: 100dvh;
-    padding: 8px 20px 10px !important;
+    padding: 8px 20px 12px !important;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     overflow: hidden;
   }
 
-  body.fullscreen-mode .fs-mini-bar {
+  /* Keep the full Arena Top Bar (Title, Mode, Turn, Luật, Thoát Full, Cài đặt) visible in Fullscreen! */
+  body.fullscreen-mode .arena-top-bar {
+    display: flex !important;
     width: 100%;
-    max-width: 100%;
-    padding: 6px 12px;
-    margin-bottom: 4px;
+    max-width: min(1360px, 96vw);
+    margin-bottom: 8px !important;
     flex-shrink: 0;
   }
 
+  /* Hide legacy duplicate fs-mini-bar since Arena Top Bar already has Turn + Thoát Full + Luật + Cài đặt */
+  body.fullscreen-mode .fs-mini-bar {
+    display: none !important;
+  }
+
+  /* Hide right Command Dock in Fullscreen so Board + 2 Heroes command center stage */
+  body.fullscreen-mode .unified-command-dock {
+    display: none !important;
+  }
+
   body.fullscreen-mode .arena-balanced-layout {
-    display: grid !important;
-    grid-template-columns: var(--arena-board-w) minmax(320px, 410px) !important;
-    gap: clamp(18px, 2.4vw, 32px) !important;
+    display: flex !important;
+    justify-content: center;
+    align-items: center !important;
     flex: 1;
     min-height: 0;
     width: 100%;
+  }
+
+  body.fullscreen-mode .arena-board-col {
+    width: auto;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     justify-content: center;
-    align-items: stretch !important;
+    align-items: center;
+    gap: 8px;
+    animation: fsStageZoomIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes fsStageZoomIn {
+    from { opacity: 0.7; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
   }
 
   body.fullscreen-mode .board-frame {
-    max-width: 100% !important;
-    padding: 8px 10px;
+    width: var(--fs-board-w);
+    max-width: var(--fs-board-w) !important;
+    padding: 10px 12px;
+    box-shadow:
+      0 28px 72px rgba(0, 0, 0, 0.84),
+      0 0 58px var(--board-outer-glow, rgba(56, 189, 248, 0.38)),
+      0 0 0 1.5px rgba(255, 255, 255, 0.16),
+      inset 0 2px 4px rgba(255, 255, 255, 0.25);
   }
 
   body.fullscreen-mode .arena-board-col .board-frame:has(.board.chess-8x8) {
-    max-width: min(100%, calc(100dvh - 178px)) !important;
+    width: min(70vw, calc(100dvh - 216px)) !important;
+    max-width: min(70vw, calc(100dvh - 216px)) !important;
   }
 
-  body.fullscreen-mode .unified-command-dock {
-    display: flex !important;
-    height: 100%;
-    max-height: 100%;
-    min-height: 0;
+  /* Zoomed, Wide, Elevated Hero Player Docks Flanking the Centered Board! */
+  body.fullscreen-mode .player-dock {
+    width: min(calc(var(--fs-board-w) + 140px), 92vw);
+    max-width: 92vw;
+    padding: 8px 18px;
+    gap: 14px;
+    border-radius: 15px;
+    background: linear-gradient(145deg, rgba(24, 34, 58, 0.92), rgba(10, 15, 28, 0.96));
+    border: 1.5px solid rgba(125, 211, 252, 0.34);
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.65),
+      0 0 26px rgba(56, 189, 248, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  body.fullscreen-mode .player-dock.active-turn {
+    border-color: #f5b942;
+    box-shadow:
+      0 16px 40px rgba(0, 0, 0, 0.7),
+      0 0 32px rgba(245, 185, 66, 0.36),
+      inset 0 0 0 1px rgba(253, 230, 138, 0.35);
+  }
+
+  body.fullscreen-mode .player-dock .combatant-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    box-shadow: 0 0 18px rgba(245, 185, 66, 0.42);
+  }
+
+  body.fullscreen-mode .dock-name-line strong {
+    font-size: 1.04rem;
+    letter-spacing: 0.3px;
+  }
+
+  body.fullscreen-mode .dock-side-tag {
+    font-size: 0.8rem;
+  }
+
+  body.fullscreen-mode .dock-power-pill {
+    padding: 5px 12px;
+    min-width: 60px;
+  }
+
+  body.fullscreen-mode .dock-power-pill strong {
+    font-size: 1.02rem;
   }
 
   /* 4-Player Chess 14x14 also fits cleanly inside 100dvh */

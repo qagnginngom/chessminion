@@ -1,5 +1,5 @@
 {
-  "version": "5.5.1",
-  "notes": "Tinh chỉnh v5.5.1: Bố cục bàn đấu Zero-Scroll tự căn khít 100% chiều cao màn hình ở cả chế độ thường lẫn Toàn màn hình (Full), bàn cờ và bảng điều khiển cân đối hài hòa, không còn bị cắt hay phải cuộn dọc!",
+  "version": "5.5.2",
+  "notes": "Nâng cấp v5.5.2: Giữ nguyên thanh tiêu đề trên cùng (Luật, Thoát Full, Cài đặt) khi vào chế độ Full, đồng thời ẩn cột phụ để phóng to nổi bật bàn cờ & 2 thanh nhân vật chính giữa màn hình (Zero-Scroll)!",
   "downloadUrl": "https://qagnginngom.github.io/chessminion/"
 }
