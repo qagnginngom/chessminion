@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '5.2.0';
+const APP_VERSION = '5.3.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2936,12 +2936,34 @@ if (btnSendReport) {
     aivai: { title: '⚡ Máy Đấu Máy', pill: '⚡ AI vs AI' },
   };
 
+  const HERO_AVATARS = {
+    lubu:       { name: 'Lữ Bố',      src: 'assets/avatars/lubu.jpg' },
+    wukong:     { name: 'Ngộ Không',  src: 'assets/avatars/wukong.jpg' },
+    shadow:     { name: 'Ảnh Sư',     src: 'assets/avatars/shadow.jpg' },
+    valkyrie:   { name: 'Kiếm Vương', src: 'assets/avatars/valkyrie.jpg' },
+    ronin:      { name: 'Lãng Khách', src: 'assets/avatars/ronin.jpg' },
+    cultivator: { name: 'Tiên Tôn',   src: 'assets/avatars/cultivator.jpg' },
+    empress:    { name: 'Hỏa Đế',     src: 'assets/avatars/empress.jpg' },
+    dragonlord: { name: 'Hắc Long',   src: 'assets/avatars/dragonlord.jpg' },
+  };
+
+  const LEGACY_EMOJI_TO_HERO = {
+    '🐉': 'lubu',
+    '🦅': 'wukong',
+    '⚔️': 'ronin',
+    '👑': 'valkyrie',
+    '🦊': 'shadow',
+    '⚡': 'cultivator',
+    '🔥': 'empress',
+    '🌙': 'dragonlord',
+  };
+
   // Load or initialize Personalized Profile
   function loadProfile() {
     const fallback = {
       name: 'Kỳ Thủ Đông Tây',
-      avatar: '🐉',
-      avatarImg: '',     // DataURL (160x160 compressed square JPEG/WebP)
+      avatar: 'lubu',
+      avatarImg: '',     // Custom uploaded DataURL (160x160 compressed JPEG)
       prefSide: 'chess', // 'chess' | 'xiangqi'
       skin: 'wood',      // 'wood' | 'jade' | 'obsidian' | 'royal'
       cursorFx: 'gold',  // 'gold' | 'thunder' | 'fire' | 'off'
@@ -2952,7 +2974,12 @@ if (btnSendReport) {
       const raw = localStorage.getItem(PROFILE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
-      return { ...fallback, ...parsed };
+      const merged = { ...fallback, ...parsed };
+      if (LEGACY_EMOJI_TO_HERO[merged.avatar]) {
+        merged.avatar = LEGACY_EMOJI_TO_HERO[merged.avatar];
+      }
+      if (!HERO_AVATARS[merged.avatar]) merged.avatar = 'lubu';
+      return merged;
     } catch (e) {
       return fallback;
     }
@@ -3085,13 +3112,16 @@ if (btnSendReport) {
     if (realDesc) lobbyAiDesc.textContent = realDesc.textContent;
   }
 
-  // Helper: render custom uploaded image or fallback emoji cleanly into any avatar container
-  function renderAvatarEl(el, emoji, imgDataUrl = '') {
+  // Helper: render custom uploaded image, Hero Champion Portrait, or fallback emoji cleanly
+  function renderAvatarEl(el, avatarKey, imgDataUrl = '') {
     if (!el) return;
     if (imgDataUrl) {
       el.innerHTML = `<img class="avatar-img-fit" src="${imgDataUrl}" alt="Avatar" />`;
+    } else if (HERO_AVATARS[avatarKey]) {
+      const hero = HERO_AVATARS[avatarKey];
+      el.innerHTML = `<img class="avatar-img-fit" src="${hero.src}" alt="${hero.name}" />`;
     } else {
-      el.textContent = emoji || '🐉';
+      el.textContent = avatarKey || '⚔️';
     }
   }
 
@@ -3145,7 +3175,8 @@ if (btnSendReport) {
     if (lobbyP1Name && !lobbyP1Name.value) lobbyP1Name.value = profile.name;
     if (lobbyP2Name) lobbyP2Name.value = profile.guestName || 'Kỳ Thủ Khách';
     if (setup4pPlayerPreview) {
-      setup4pPlayerPreview.textContent = `${profile.avatar} ${profile.name}`;
+      const heroLabel = HERO_AVATARS[profile.avatar]?.name || 'Kỳ Thủ';
+      setup4pPlayerPreview.textContent = `⚔️ ${profile.name} (${heroLabel})`;
     }
 
     // Highlight skin & fx buttons in Lobby & Modal
