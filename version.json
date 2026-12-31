@@ -1,6 +1,6 @@
 {
-  "version": "12.4.0",
+  "version": "12.4.1",
   "releasedAt": "2026-12-31",
-  "notes": "v12.4.0: Nâng cấp hệ thống Ghép Trận Online nhanh và ổn định hơn, tối ưu cân bằng trình độ theo GATO, cải thiện hiển thị tên & avatar đối thủ trong phòng đấu.",
+  "notes": "v12.4.1: Tối ưu thêm độ mượt khi ghép trận Online và đồng bộ hiển thị hồ sơ kỳ thủ trong phòng đấu.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

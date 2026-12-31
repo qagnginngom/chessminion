@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.4.0';
+const APP_VERSION = '12.4.1';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2396,6 +2396,7 @@ function scheduleBotTimeout(fn, ms) {
 }
 
 const FAKE_OPP_NAMES = [
+  // Nhóm 1: Việt tự nhiên (đời thường, tên thật, không dấu, năm sinh) - 90 tên
   'minhquan_98', 'Hoàng Nam', 'thanhlong2k', 'LinhChi_KD', 'duykhanh04',
   'TuanAnhPro', 'baolong_xq', 'Quang Huy', 'ngocminh99', 'phuongnam79',
   'ducanh_gm', 'Thảo Vy', 'hieudang_vn', 'trungkiencf', 'khanhlinh03',
@@ -2403,6 +2404,53 @@ const FAKE_OPP_NAMES = [
   'gia_bao_05', 'Minh Thư', 'khanhduy99', 'vanloc_pro', 'Huy Hoàng',
   'thienan_02', 'trongan_96', 'Quốc Bảo', 'phuonglinh', 'dat_nguyen8',
   'KienCuong', 'tuan_kiet97', 'phongvu_vn', 'kimngan_04', 'tienthanh92',
+  'Đức Mạnh', 'haiyen_2k2', 'hoangtung95', 'Bảo Trâm', 'nguyenvan_a',
+  'trinh_huy', 'Minh Khôi', 'quynhanh_01', 'tantai_94', 'Ngọc Hân',
+  'vanhung_89', 'thanhdat_06', 'Thu Hà', 'hoangson_91', 'duy_tan2k',
+  'Cẩm Tú', 'namphuong93', 'xuanbac_86', 'Gia Huy', 'thuytrang99',
+  'quocviet_00', 'Hải Đăng', 'minhtri_97', 'bichngoc_03', 'Tuấn Tú',
+  'hoanglong87', 'anh_tu_2k4', 'Phương Anh', 'congminh90', 'huyentrang',
+  'Việt Anh', 'dang_khoa02', 'My Duyên', 'trungduc_96', 'thanh_tam98',
+  'Chí Dũng', 'ngoc_lan05', 'hoanganh_93', 'Mạnh Quân', 'thuhien_2k1',
+  'phuoc_loc88', 'Thanh Sơn', 'khanh_ngoc', 'dinh_trong9', 'Tuấn Kiệt',
+  'bui_hieu95', 'Lan Phương', 'quang_vinh', 'le_minh_04', 'Ngọc Ánh',
+  'truong_an92', 'Hoài Nam', 'duong_khang', 'Thùy Linh', 'pham_duc_99',
+
+  // Nhóm 2: Hơi Anh tý / Việt-Anh pha gamer - 80 tên
+  'DarkKnightVN', 'Shadow_Minh', 'KietChess99', 'Linh_Queen', 'DragonBoy2k',
+  'Ace_Hoang', 'SkyWalkerVN', 'KingOfRiver', 'Nova_Khanh', 'Zenith98',
+  'Phantom_Dat', 'Frosty_Vy', 'Blaze_Tuan', 'Viper_VN', 'LuckyStar04',
+  'SilverFox97', 'Cyber_Nam', 'Storm_Huy', 'NightOwl2k1', 'Ghost_Long',
+  'IronRook', 'GoldenPawn', 'CheckMateVN', 'SilentKing', 'RedCannon99',
+  'BlueBishop', 'SwiftHorse', 'Alpha_Quan', 'Omega_Duc', 'Zero_Khang',
+  'Neo_Trung', 'Vortex_An', 'Eclipse_Vy', 'Titan_Bao', 'Spark_Linh',
+  'Jester_2k3', 'Rogue_Tuan', 'Mirage_VN', 'Pulse_Hieu', 'Sonic_Dat',
+  'Mystic_Han', 'Crimson_Vu', 'Cobalt_Tri', 'Onyx_Phuc', 'Amber_Thu',
+  'Nexus_Loc', 'Aegis_Son', 'Valor_Kiet', 'Fury_Manh', 'Drift_Khoa',
+  'SoloLevel99', 'ProGamer_VN', 'ChillGuy2k', 'NoobMaster7', 'TryHard_98',
+  'GG_WellPlay', 'EZ_Win_VN', 'FastHand02', 'BrainDiff', 'ClutchKing',
+  'Top1Server', 'RankCaoThu', 'MetaBreaker', 'SpeedRun96', 'OneTap_VN',
+  'Sniper_Phao', 'Tanker_Xe', 'Carry_Hau', 'Support_Si', 'Jungle_Ma',
+  'MidOrFeed', 'AFK_5Phut', 'Ping999ms', 'LagQuaTroi', 'WifiYeuLam',
+  'CoffeeTime', 'Midnight_VN', 'RainyDay99', 'SunnyBoy03', 'MoonLight2k',
+
+  // Nhóm 3: Việt hịn (Kỳ đạo, kiếm hiệp, vỉa hè, hài hước chất Việt) - 80 tên
+  'Độc Cô Cầu Bại', 'Lệnh Hồ Xung', 'Kỳ Thánh Bờ Hồ', 'Sát Thủ Pháo Đầu', 'Bình Phong Mã',
+  'Pháo Đầu Mã Đội', 'Thiên Hạ Đệ Nhị', 'Lão Ngoan Đồng', 'Hòa Là Thắng', 'Đi Hậu Không Sợ',
+  'Chấp 1 Xe', 'Cụ Rùa Hồ Gươm', 'Trà Đá Vỉa Hè', 'Ngồi Quán Cóc', 'Thánh Chiếu Bí',
+  'Đừng Ăn Hậu Em', 'Gà Mờ Tập Đánh', 'Đánh Cho Vui', 'Thua Là Xóa Game', 'Cờ Bạc Không Chơi',
+  'Sở Hà Hán Giới', 'Tượng Phi Biên', 'Mã Quỳ Cửu Cung', 'Song Xe Đoạt Mệnh', 'Pháo Lồng Sát Cục',
+  'Tốt Qua Sông', 'Vua Lên Giữa Bàn', 'Tướng Xuất Cung', 'Hậu Tung Hoành', 'Xe Thông Lộ',
+  'Bác Sáu Cờ Tướng', 'Chú Tư Bến Tre', 'Anh Ba Sài Gòn', 'Ông Nội Hà Nội', 'Cậu Út Miền Tây',
+  'Mèo Béo Đi Cờ', 'Cáo Già Gian Xảo', 'Hổ Giấy Dọa Ai', 'Rồng Lộn Bàn Cờ', 'Phượng Hoàng Lửa',
+  'Kiếm Khách Cô Đơn', 'Tiêu Dao Tử', 'Vô Danh Tiểu Tốt', 'Bạch Y Thư Sinh', 'Hắc Y Đao Khách',
+  'Đông Tà Hoàng Dược', 'Tây Độc Âu Dương', 'Nam Đế Đoàn Trí', 'Bắc Cái Hồng Thất', 'Trung Thần Thông',
+  'Gia Cát Dự', 'Tào Tháo Đa Nghi', 'Lữ Bố Vô Song', 'Quan Công Đỏ Mặt', 'Triệu Tử Long',
+  'Thần Cờ Xóm Trọ', 'Cao Thủ Quán Net', 'Vua Cờ Công Viên', 'Trùm Xóm Lá', 'Bá Chủ Phố Cổ',
+  'Đi Nhầm Bấm Lại', 'Xin Đừng Chiếu', 'Còn Cái Nịt', 'Tới Công Chuyện', 'Ảo Ma Canada',
+  'Hết Nước Chấm', 'Căng Đét Khét Lẹt', 'Quá Nhanh Quá Nguy', 'Bình Tĩnh Tự Tin', 'Không Cay Cú',
+  'Ván Này Chắc Thắng', 'Thua Kèo Này Bày Kèo Khác', 'Nghỉ Tay Uống Trà', 'Đánh Xong Đi Ngủ', 'Vợ Gọi Về Ăn Cơm',
+  'Đang Đánh Bị Mắng', 'Lén Sếp Đánh Cờ', 'Cà Phê Sáng', 'Đêm Khuya Khó Ngủ', 'Kỳ Phùng Địch Thủ',
 ];
 const FAKE_OPP_AVATARS = [
   'hero_lubu', 'hero_zhuge', 'hero_guan', 'hero_zhao', 'hero_caocao',
