@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.1.0';
+const APP_VERSION = '12.2.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -468,8 +468,11 @@ function isCellStormLocked(r, c, plies = history.length) {
 let vfxItems = [];
 let vfxRaf = null;
 
+let manualBoardFlip = false;
+
 function isBoardFlipped() {
-  return (gameMode === 'online' && mySide === SIDE_XIANGQI) || (gameMode === 'ai' && aiSide === SIDE_CHESS);
+  const autoFlip = (gameMode === 'online' && mySide === SIDE_XIANGQI) || (gameMode === 'ai' && aiSide === SIDE_CHESS);
+  return manualBoardFlip ? !autoFlip : autoFlip;
 }
 
 function cellCenterPx(r, c, w, h) {
@@ -2144,18 +2147,22 @@ function render() {
     statusBannerEl.className = 'card status-banner arena-float-status hidden';
   }
 
-  // Material bar
+  // Material bar (always aligned to visual Top vs Bottom dock!)
   const { cScore, xScore } = calcMaterial();
   const total = cScore + xScore || 1;
-  scoreChessEl.textContent = cScore.toFixed(1);
-  scoreXiangqiEl.textContent = xScore.toFixed(1);
-  barXiangqiEl.style.width = `${(xScore / total) * 100}%`;
-  barChessEl.style.width = `${(cScore / total) * 100}%`;
+  const topScore = isFlipped ? cScore : xScore;
+  const botScore = isFlipped ? xScore : cScore;
+  scoreXiangqiEl.textContent = topScore.toFixed(1);
+  scoreChessEl.textContent = botScore.toFixed(1);
+  barXiangqiEl.style.width = `${(topScore / total) * 100}%`;
+  barChessEl.style.width = `${(botScore / total) * 100}%`;
 
-  // Captured lists (trong Cờ Bịp giấu mặt quân đã mất cho đến khi hết ván)
+  // Captured lists (Left rail = captured by TOP side, Right rail = captured by BOTTOM side!)
   const hideCap = isBluffActive() && !gameOver;
-  capturedXiangqiEl.innerHTML = captured.xiangqi.map((t) => `<span>${hideCap ? '❓' : PIECE_META[t].symbol}</span>`).join('') || '<span style="color:#657086;font-size:0.78rem">Chưa có</span>';
-  capturedChessEl.innerHTML = captured.chess.map((t) => `<span>${hideCap ? '❓' : PIECE_META[t].symbol}</span>`).join('') || '<span style="color:#657086;font-size:0.78rem">Chưa có</span>';
+  const topCapList = isFlipped ? captured.xiangqi : captured.chess;
+  const botCapList = isFlipped ? captured.chess : captured.xiangqi;
+  capturedChessEl.innerHTML = topCapList.map((t) => `<span>${hideCap ? '❓' : PIECE_META[t].symbol}</span>`).join('') || '<span class="empty-cap">Chưa có</span>';
+  capturedXiangqiEl.innerHTML = botCapList.map((t) => `<span>${hideCap ? '❓' : PIECE_META[t].symbol}</span>`).join('') || '<span class="empty-cap">Chưa có</span>';
 
   // Move history
   moveHistoryEl.innerHTML = '';
@@ -4127,102 +4134,98 @@ if (btnSendReport) {
     btnResumeArena?.classList.toggle('hidden', !hasActiveSession);
   }
 
-  // Update Personalized Combatants Card & Board Strips inside Arena
+  // Update Personalized Combatants Card & Board Strips inside Arena (MOBA-style: You ALWAYS at Bottom unless manually flipped!)
   function updateArenaCombatants() {
     if (!topPlayerName || !bottomPlayerName) return;
 
-    const topRoleText = typeof sideDisplayName === 'function' ? sideDisplayName('xiangqi') : 'Phe Trên';
-    const bottomRoleText = typeof sideDisplayName === 'function' ? sideDisplayName('chess') : 'Phe Dưới';
+    const flipped = typeof isBoardFlipped === 'function' ? isBoardFlipped() : false;
+    const topSideKey = flipped ? 'chess' : 'xiangqi';
+    const botSideKey = flipped ? 'xiangqi' : 'chess';
+
+    const topRoleText = typeof sideDisplayName === 'function' ? sideDisplayName(topSideKey) : 'Phe Trên';
+    const bottomRoleText = typeof sideDisplayName === 'function' ? sideDisplayName(botSideKey) : 'Phe Dưới';
     topPlayerRole.textContent = topRoleText;
     bottomPlayerRole.textContent = bottomRoleText;
+    topPlayerRole.className = `dock-side-tag ${topSideKey === 'xiangqi' ? 'xiangqi-text' : 'chess-text'}`;
+    bottomPlayerRole.className = `dock-side-tag ${botSideKey === 'xiangqi' ? 'xiangqi-text' : 'chess-text'}`;
 
     const curMode = typeof gameMode !== 'undefined' ? gameMode : wizMode;
     const realAiSel = document.getElementById('sel-ai-level');
     const aiName = realAiSel?.options[realAiSel.selectedIndex]?.text || 'AI Tu Tiên';
 
-    if (curMode === 'ai') {
-      const userPlaysBottom = (document.getElementById('sel-ai-side')?.value || 'chess') === 'chess';
-      if (userPlaysBottom) {
+    const setYouBottomOppTop = (oppAvatar, oppLabel) => {
+      const youAtBottom = !manualBoardFlip;
+      if (youAtBottom) {
         renderAvatarEl(bottomPlayerAvatar, profile.avatar, profile.avatarImg);
-        bottomPlayerName.textContent = profile.name;
+        bottomPlayerName.textContent = curMode === 'online' ? `${profile.name} (Bạn)` : profile.name;
         bottomPlayerAvatar.classList.add('me');
 
-        renderAvatarEl(topPlayerAvatar, '🤖', '');
-        topPlayerName.textContent = aiName;
+        renderAvatarEl(topPlayerAvatar, oppAvatar, '');
+        topPlayerName.textContent = oppLabel;
         topPlayerAvatar.classList.remove('me');
 
         stripBottomTag.textContent = `${profile.avatar} ${profile.name}`;
         stripBottomTag.classList.add('me-tag');
-        stripTopTag.textContent = `🤖 ${aiName}`;
+        stripTopTag.textContent = `${oppAvatar} ${oppLabel}`;
         stripTopTag.classList.remove('me-tag');
       } else {
         renderAvatarEl(topPlayerAvatar, profile.avatar, profile.avatarImg);
-        topPlayerName.textContent = profile.name;
+        topPlayerName.textContent = curMode === 'online' ? `${profile.name} (Bạn)` : profile.name;
         topPlayerAvatar.classList.add('me');
 
-        renderAvatarEl(bottomPlayerAvatar, '🤖', '');
-        bottomPlayerName.textContent = aiName;
+        renderAvatarEl(bottomPlayerAvatar, oppAvatar, '');
+        bottomPlayerName.textContent = oppLabel;
         bottomPlayerAvatar.classList.remove('me');
 
         stripTopTag.textContent = `${profile.avatar} ${profile.name}`;
         stripTopTag.classList.add('me-tag');
-        stripBottomTag.textContent = `🤖 ${aiName}`;
+        stripBottomTag.textContent = `${oppAvatar} ${oppLabel}`;
         stripBottomTag.classList.remove('me-tag');
       }
+    };
+
+    if (curMode === 'ai') {
+      setYouBottomOppTop('🤖', aiName);
       if (window.HeroArena?.state.enabled) {
         window.HeroArena.updateSkillHUD();
       }
     } else if (curMode === 'pvp') {
       const p1 = (lobbyP1Name?.value || '').trim() || profile.name;
       const p2 = (lobbyP2Name?.value || '').trim() || profile.guestName || 'Kỳ Thủ Khách';
-
-      renderAvatarEl(bottomPlayerAvatar, profile.avatar, profile.avatarImg);
-      bottomPlayerName.textContent = p1;
-      bottomPlayerAvatar.classList.add('me');
-
-      renderAvatarEl(topPlayerAvatar, '👤', '');
-      topPlayerName.textContent = p2;
-      topPlayerAvatar.classList.remove('me');
-
-      stripBottomTag.textContent = `${profile.avatar} ${p1}`;
-      stripTopTag.textContent = `👤 ${p2}`;
+      const p1Bottom = !flipped;
+      renderAvatarEl(p1Bottom ? bottomPlayerAvatar : topPlayerAvatar, profile.avatar, profile.avatarImg);
+      (p1Bottom ? bottomPlayerName : topPlayerName).textContent = p1;
+      (p1Bottom ? bottomPlayerAvatar : topPlayerAvatar).classList.add('me');
+      renderAvatarEl(p1Bottom ? topPlayerAvatar : bottomPlayerAvatar, '👤', '');
+      (p1Bottom ? topPlayerName : bottomPlayerName).textContent = p2;
+      (p1Bottom ? topPlayerAvatar : bottomPlayerAvatar).classList.remove('me');
     } else if (curMode === 'aivai') {
       const redSel = document.getElementById('sel-ai-red');
       const whiteSel = document.getElementById('sel-ai-white');
       const rName = redSel?.options[redSel.selectedIndex]?.text || 'AI Trên';
       const wName = whiteSel?.options[whiteSel.selectedIndex]?.text || 'AI Dưới';
-
       renderAvatarEl(topPlayerAvatar, '🤖', '');
-      topPlayerName.textContent = rName;
+      topPlayerName.textContent = flipped ? wName : rName;
       renderAvatarEl(bottomPlayerAvatar, '🤖', '');
-      bottomPlayerName.textContent = wName;
-
-      stripTopTag.textContent = `🤖 ${rName}`;
-      stripBottomTag.textContent = `🤖 ${wName}`;
+      bottomPlayerName.textContent = flipped ? rName : wName;
     } else if (curMode === 'online') {
-      const myOnlineSide = typeof mySide !== 'undefined' ? mySide : null;
-      if (myOnlineSide === 'xiangqi') {
-        renderAvatarEl(topPlayerAvatar, profile.avatar, profile.avatarImg);
-        topPlayerName.textContent = `${profile.name} (Bạn)`;
-        renderAvatarEl(bottomPlayerAvatar, '🌐', '');
-        bottomPlayerName.textContent = 'Đối Thủ Online';
-        stripTopTag.textContent = `${profile.avatar} ${profile.name}`;
-        stripBottomTag.textContent = '🌐 Đối Thủ';
-      } else {
-        renderAvatarEl(bottomPlayerAvatar, profile.avatar, profile.avatarImg);
-        bottomPlayerName.textContent = `${profile.name} (Bạn)`;
-        renderAvatarEl(topPlayerAvatar, '🌐', '');
-        topPlayerName.textContent = 'Đối Thủ Online';
-        stripBottomTag.textContent = `${profile.avatar} ${profile.name}`;
-        stripTopTag.textContent = '🌐 Đối Thủ';
+      setYouBottomOppTop('🌐', 'Đối Thủ Online');
+      if (window.HeroArena?.state.enabled) {
+        window.HeroArena.updateSkillHUD();
       }
     }
 
-    // Active turn highlight
+    // Active turn highlight aligned to visual Top & Bottom side!
     const curTurn = typeof turn !== 'undefined' ? turn : 'chess';
-    combatantTop.classList.toggle('active-turn', curTurn === 'xiangqi');
-    combatantBottom.classList.toggle('active-turn', curTurn === 'chess');
+    combatantTop.classList.toggle('active-turn', curTurn === topSideKey);
+    combatantBottom.classList.toggle('active-turn', curTurn === botSideKey);
   }
+
+  document.getElementById('btn-flip-board')?.addEventListener('click', () => {
+    manualBoardFlip = !manualBoardFlip;
+    render();
+    updateArenaCombatants();
+  });
 
   // Launch Game into Arena using real engine/game.js controls!
   function launchIntoArena() {

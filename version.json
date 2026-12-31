@@ -1,6 +1,6 @@
 {
-  "version": "12.1.0",
+  "version": "12.2.0",
   "releasedAt": "2026-12-31",
-  "notes": "v12.1.0: Thêm nút Đăng Xuất nhanh ngay ngoài Sảnh khi đã đăng nhập, và tối ưu chế độ Điện Thoại Xoay Ngang (bố cục 3 cột: Nhân vật bên trái, Bàn cờ phóng to tối đa ở giữa, 3 Chiêu Chiến Thần bên phải).",
+  "notes": "v12.2.0: Góc nhìn kiểu MOBA — mặc định quân & thẻ của bạn luôn ở phía dưới, đối thủ luôn ở phía trên dù cầm quân Đỏ hay Trắng, kèm nút 🔄 Xoay bàn cờ nhanh trên thanh trên.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
