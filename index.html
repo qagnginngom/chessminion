@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v10.0.1)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v11.0.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -284,6 +284,101 @@
     </div>
   </div>
 
+  <!-- Online Quit / Surrender Confirmation Modal (Player A) -->
+  <div id="online-leave-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content confirm-leave-card">
+      <div class="cl-icon">🏳️</div>
+      <h2>XÁC NHẬN RỜI PHÒNG / ĐẦU HÀNG</h2>
+      <p>Trận đấu Online đang diễn ra! Nếu bạn rời phòng về Sảnh Chính ngay lúc này, hệ thống sẽ <strong>tự động tính bạn THUA</strong> và trừ điểm GATO.</p>
+      <div class="cl-actions">
+        <button type="button" id="btn-confirm-leave-online" class="btn btn-danger">🏳️ Chắc chắn Rời &amp; Nhận Thua</button>
+        <button type="button" id="btn-cancel-leave-online" class="btn btn-secondary">✕ Tiếp tục đánh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Opponent Left / Auto-Victory Modal (Player B) -->
+  <div id="online-opp-left-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content confirm-leave-card is-win">
+      <div class="cl-icon">🏆</div>
+      <h2>ĐỐI THỦ ĐÃ RỜI PHÒNG!</h2>
+      <p id="opp-left-desc">Đối thủ đã thoát phòng / đầu hàng giữa trận. Bạn được xử <strong>CHIẾN THẮNG</strong> và cộng điểm GATO! Hãy quay về Sảnh Chính để tìm trận mới.</p>
+      <div class="cl-actions">
+        <button type="button" id="btn-opp-left-lobby" class="btn btn-primary">🏠 Về Sảnh Tìm Trận Mới</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account System Modal: Login / Register / Guest / Cross-Device Sync -->
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content auth-card">
+      <div class="modal-header">
+        <h2>🔐 Tài Khoản Kỳ Thủ</h2>
+        <button type="button" id="btn-close-auth" class="btn-close" aria-label="Đóng">✕</button>
+      </div>
+      <div id="auth-current-banner" class="auth-current-banner">
+        Đang chơi: <strong id="auth-current-label">👤 Tài Khoản Khách (Chỉ Đấu Máy)</strong>
+      </div>
+
+      <div class="auth-tabs" id="auth-tabs">
+        <button type="button" class="auth-tab active" data-atab="login">🔐 Đăng Nhập</button>
+        <button type="button" class="auth-tab" data-atab="register">✨ Đăng Ký</button>
+        <button type="button" class="auth-tab" data-atab="sync">🔄 Chuyển Thiết Bị</button>
+      </div>
+
+      <div id="auth-feedback" class="auth-feedback hidden"></div>
+
+      <!-- Tab 1: Login -->
+      <div class="auth-pane active" id="apane-login">
+        <div class="auth-field">
+          <label for="auth-login-user">Tên tài khoản</label>
+          <input id="auth-login-user" type="text" class="room-input no-upper full-w" placeholder="Nhập tên đăng nhập..." autocomplete="username" />
+        </div>
+        <div class="auth-field">
+          <label for="auth-login-pass">Mật khẩu</label>
+          <input id="auth-login-pass" type="password" class="room-input no-upper full-w" placeholder="Nhập mật khẩu..." autocomplete="current-password" />
+        </div>
+        <button type="button" id="btn-auth-login" class="btn btn-primary full-w">🔐 Đăng Nhập &amp; Mở Khóa Online</button>
+      </div>
+
+      <!-- Tab 2: Register -->
+      <div class="auth-pane" id="apane-register">
+        <div class="auth-field">
+          <label for="auth-reg-user">Tên tài khoản mới (3–20 ký tự, không dấu cách)</label>
+          <input id="auth-reg-user" type="text" class="room-input no-upper full-w" placeholder="VD: kythu_pro99" maxlength="20" />
+        </div>
+        <div class="auth-field">
+          <label for="auth-reg-pass">Mật khẩu (tối thiểu 4 ký tự)</label>
+          <input id="auth-reg-pass" type="password" class="room-input no-upper full-w" placeholder="Tạo mật khẩu..." maxlength="32" />
+        </div>
+        <div class="auth-field">
+          <label for="auth-reg-pass2">Nhập lại mật khẩu</label>
+          <input id="auth-reg-pass2" type="password" class="room-input no-upper full-w" placeholder="Xác nhận mật khẩu..." maxlength="32" />
+        </div>
+        <button type="button" id="btn-auth-register" class="btn btn-primary full-w">✨ Tạo Tài Khoản &amp; Đăng Nhập Ngay</button>
+      </div>
+
+      <!-- Tab 3: Cross-Device Sync -->
+      <div class="auth-pane" id="apane-sync">
+        <p class="auth-sync-note">Xuất <strong>Mã Đồng Bộ Tài Khoản</strong> (gồm tên đăng nhập, mật khẩu mã hóa, điểm GATO &amp; hồ sơ tướng) để chuyển sang máy tính hoặc điện thoại khác.</p>
+        <div class="auth-sync-box">
+          <button type="button" id="btn-auth-export" class="btn btn-primary btn-sm full-w">📤 Xuất &amp; Copy Mã Đồng Bộ Của Tôi</button>
+          <textarea id="auth-export-out" class="auth-textarea hidden" rows="2" readonly></textarea>
+        </div>
+        <div class="auth-field" style="margin-top:8px;">
+          <label for="auth-import-code">Dán Mã Đồng Bộ từ thiết bị cũ:</label>
+          <textarea id="auth-import-code" class="auth-textarea" rows="2" placeholder="Dán chuỗi DTDQ-ACC-... vào đây"></textarea>
+        </div>
+        <button type="button" id="btn-auth-import" class="btn btn-secondary full-w">📥 Nhập Tài Khoản Sang Thiết Bị Này</button>
+      </div>
+
+      <div class="auth-footer">
+        <button type="button" id="btn-auth-guest" class="btn btn-glass btn-sm">👤 Chơi Tài Khoản Khách (Chỉ Đấu Máy)</button>
+        <button type="button" id="btn-auth-logout" class="btn btn-secondary btn-sm hidden">🚪 Đăng Xuất</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Online Rematch Invite Toast (Appears even if opponent returned to Main Lobby!) -->
   <div id="lobby-rematch-toast" class="lobby-rematch-toast hidden" role="alertdialog" aria-live="assertive">
     <div class="lrt-body">
@@ -332,6 +427,11 @@
               <span class="hidden"><b id="p-stat-score">0 - 0</b></span>
             </div>
             <div id="profile-skin-label" class="p5-profile-sub">Bàn cờ: 🪵 Gỗ Cổ Điển • Phe tủ: ♔ Cờ Vua</div>
+            <div class="lobby-auth-row">
+              <button type="button" id="btn-open-auth" class="lobby-auth-chip is-guest" title="Đăng nhập, Đăng ký hoặc Chuyển thiết bị">
+                👤 Khách (Chỉ Đấu Máy) • 🔐 Đăng nhập
+              </button>
+            </div>
           </div>
           <button type="button" id="btn-open-customize" class="p5-edit-icon" title="Mở bảng Hồ sơ đầy đủ">✎</button>
         </div>
@@ -347,7 +447,7 @@
           <button type="button" class="p5-nav-item" data-panel="online" data-accent="sky">
             <span class="p5-arrow">▸</span>
             <span class="p5-title">SOLO ONLINE</span>
-            <span class="p5-desc">Ghép Trận 20s • ⚡ Chiến Thần • Phòng 6 ký tự</span>
+            <span class="p5-desc">Ghép Trận 1p • Phòng Công Khai • Cần Đăng Nhập</span>
           </button>
 
           <button type="button" class="p5-nav-item" data-panel="pvp" data-accent="gold">
@@ -394,7 +494,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v10.0.1</span> • 16 Chiến Thần • Ghép Trận 1p • Phòng Công Khai.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v11.0.0</span> • Tài Khoản &amp; Chuyển Thiết Bị • Online Chống Thoát.</p>
         </div>
       </div>
 

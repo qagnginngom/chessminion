@@ -2314,5 +2314,9 @@
     getGatoRank,
     recordMatchOutcome,
     renderGatoProfileUI,
+    reloadFromStorage() {
+      gatoData = loadGatoData();
+      renderGatoProfileUI();
+    },
   };
 })();

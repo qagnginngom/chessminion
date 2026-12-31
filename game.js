@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '10.0.1';
+const APP_VERSION = '11.0.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2646,6 +2646,8 @@ function setupConnection(connection) {
       window.__onRematchAccepted?.();
     } else if (data.type === 'rematch_decline') {
       window.__onRematchDeclined?.();
+    } else if (data.type === 'player_forfeit') {
+      window.__onOpponentLeftOnline?.(data.fromName || 'Đối thủ');
     } else if (data.type === 'hover_select') {
       if (data.r !== null && data.c !== null) {
         oppHoverCell = { r: data.r, c: data.c };
@@ -2664,6 +2666,7 @@ function setupConnection(connection) {
   });
 
   conn.on('close', () => {
+    const wasLiveMatch = gameMode === 'online' && sidesAgreed && !gameOver;
     onlineConnected = false;
     sidesAgreed = false;
     myOnlineReady = false;
@@ -2673,6 +2676,9 @@ function setupConnection(connection) {
     updateMapCardsUI();
     updateDeathmatchHUD();
     setOnlineStatus('Đối thủ đã thoát phòng.', 'error');
+    if (wasLiveMatch) {
+      window.__onOpponentLeftOnline?.('Đối thủ');
+    }
     render();
   });
 
@@ -4325,11 +4331,15 @@ if (btnSendReport) {
   }
 
   // ==================== EVENT BINDINGS ====================
-  // Left P5 Slanted Menu: hover tick + click opens/toggles right diagonal drawer
+  // Left P5 Slanted Menu: hover tick + click opens/toggles right diagonal drawer (Gates SOLO ONLINE for Guest!)
   p5MenuEl?.querySelectorAll('.p5-nav-item').forEach((item) => {
     item.addEventListener('pointerenter', () => playMenuTickSfx());
     item.addEventListener('click', () => {
       const key = item.dataset.panel;
+      if (key === 'online' && window.AccountSystem && !window.AccountSystem.isLoggedIn()) {
+        window.AccountSystem.openAuthModal('🔒 Tài khoản Khách chỉ được Đấu với Máy! Hãy Đăng Nhập hoặc Đăng Ký tài khoản để đấu Online với người chơi khác.', true);
+        return;
+      }
       if (activeLobbyPanel === key) closeLobbyPanel();
       else openLobbyPanel(key);
     });
@@ -4618,9 +4628,30 @@ if (btnSendReport) {
     applyProfileUI();
   });
 
-  btnBackLobby.addEventListener('click', () => {
+  function isLiveOnlineMatchNow() {
+    return typeof gameMode !== 'undefined' && gameMode === 'online' && onlineConnected && sidesAgreed && !gameOver;
+  }
+
+  function updateBackLobbyButtonLabel() {
+    if (!btnBackLobby) return;
+    const strongEl = btnBackLobby.querySelector('strong');
+    const smallEl = btnBackLobby.querySelector('small');
+    const iconEl = btnBackLobby.querySelector('.psfl-icon');
+    if (isLiveOnlineMatchNow()) {
+      if (iconEl) iconEl.textContent = '🏳️';
+      if (strongEl) strongEl.textContent = 'RỜI PHÒNG / ĐẦU HÀNG';
+      if (smallEl) smallEl.textContent = 'Rời trận giữa chừng sẽ tự động nhận thua';
+    } else {
+      if (iconEl) iconEl.textContent = '🏠';
+      if (strongEl) strongEl.textContent = 'QUAY VỀ SẢNH CHÍNH';
+      if (smallEl) smallEl.textContent = 'Đổi thể loại, bản đồ hoặc chế độ';
+    }
+  }
+
+  function returnToMainLobbyClean() {
     settingsModal?.classList.add('hidden');
-    // Pause AI vs AI if running so it doesn't keep playing invisibly in background
+    document.getElementById('online-leave-modal')?.classList.add('hidden');
+    document.getElementById('online-opp-left-modal')?.classList.add('hidden');
     if (typeof aivaiRunning !== 'undefined' && aivaiRunning) {
       document.getElementById('btn-aivai-toggle')?.click();
     }
@@ -4628,11 +4659,344 @@ if (btnSendReport) {
     body.classList.add('in-lobby');
     applyProfileUI();
     renderWizard();
+  }
+
+  btnBackLobby.addEventListener('click', () => {
+    if (isLiveOnlineMatchNow()) {
+      settingsModal?.classList.add('hidden');
+      document.getElementById('online-leave-modal')?.classList.remove('hidden');
+      return;
+    }
+    returnToMainLobbyClean();
   });
 
-  document.getElementById('btn-settings-quick-lobby')?.addEventListener('click', () => {
-    btnBackLobby?.click();
+  document.getElementById('btn-arena-more')?.addEventListener('click', updateBackLobbyButtonLabel);
+
+  document.getElementById('btn-cancel-leave-online')?.addEventListener('click', () => {
+    document.getElementById('online-leave-modal')?.classList.add('hidden');
   });
+
+  document.getElementById('btn-confirm-leave-online')?.addEventListener('click', () => {
+    if (isLiveOnlineMatchNow()) {
+      gameOver = true;
+      const winnerSide = mySide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS;
+      if (conn && conn.open) {
+        conn.send({ type: 'player_forfeit', fromName: profile?.name || 'Đối thủ' });
+      }
+      recordScore(winnerSide);
+      window.AccountSystem?.syncCurrentAccountSnapshot();
+      setTimeout(() => disconnectOnline(), 180);
+    }
+    returnToMainLobbyClean();
+  });
+
+  window.__onOpponentLeftOnline = (oppName) => {
+    if (gameOver && !document.getElementById('online-opp-left-modal')?.classList.contains('hidden')) return;
+    gameOver = true;
+    if (mySide) {
+      recordScore(mySide);
+      window.AccountSystem?.syncCurrentAccountSnapshot();
+    }
+    settingsModal?.classList.add('hidden');
+    document.getElementById('online-leave-modal')?.classList.add('hidden');
+    document.getElementById('match-result-overlay')?.classList.add('hidden');
+    const descEl = document.getElementById('opp-left-desc');
+    if (descEl) {
+      descEl.innerHTML = `<strong>${oppName}</strong> đã thoát phòng / đầu hàng giữa trận. Bạn được xử <strong>CHIẾN THẮNG</strong> và cộng điểm GATO! Hãy quay về Sảnh Chính để tìm trận mới.`;
+    }
+    document.getElementById('online-opp-left-modal')?.classList.remove('hidden');
+    playSfx('win');
+  };
+
+  document.getElementById('btn-opp-left-lobby')?.addEventListener('click', () => {
+    disconnectOnline();
+    returnToMainLobbyClean();
+  });
+
+  // ==================== V11.0.0: ACCOUNT SYSTEM (REGISTER / LOGIN / GUEST / CROSS-DEVICE SYNC) ====================
+  const ACCOUNTS_DB_KEY = 'dtdq_accounts_db_v1';
+  const SESSION_KEY = 'dtdq_current_session_v1';
+  const GUEST_BACKUP_KEY = 'dtdq_guest_backup_v1';
+
+  function loadAccountsDB() {
+    try {
+      const obj = JSON.parse(localStorage.getItem(ACCOUNTS_DB_KEY) || '{}');
+      return obj && typeof obj === 'object' ? obj : {};
+    } catch (e) { return {}; }
+  }
+  function saveAccountsDB(db) {
+    try { localStorage.setItem(ACCOUNTS_DB_KEY, JSON.stringify(db)); } catch (e) { /* ignore */ }
+  }
+  function loadSession() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (s && s.mode === 'account' && s.username) return s;
+    } catch (e) { /* ignore */ }
+    return { mode: 'guest', username: '' };
+  }
+  function saveSession(s) {
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
+  }
+
+  async function hashPassword(str) {
+    try {
+      if (window.crypto?.subtle) {
+        const buf = new TextEncoder().encode(`dtdq-v11-salt:${str}`);
+        const digest = await window.crypto.subtle.digest('SHA-256', buf);
+        return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (e) { /* fallback below */ }
+    let h = 2166136261;
+    const s = `dtdq-v11-salt:${str}`;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return `fnv_${(h >>> 0).toString(16)}`;
+  }
+
+  let authSession = loadSession();
+
+  function captureCurrentSnapshot() {
+    return {
+      profile: { ...profile },
+      gatoRaw: localStorage.getItem('dtdq_gato_profile_v1') || '',
+      scoreboardRaw: localStorage.getItem('dtdq_scoreboard') || '',
+    };
+  }
+
+  function applySnapshotToBrowser(snap) {
+    if (!snap) return;
+    if (snap.profile) {
+      profile = { ...profile, ...snap.profile };
+      saveProfile();
+    }
+    if (snap.gatoRaw) localStorage.setItem('dtdq_gato_profile_v1', snap.gatoRaw);
+    else localStorage.removeItem('dtdq_gato_profile_v1');
+    if (snap.scoreboardRaw) localStorage.setItem('dtdq_scoreboard', snap.scoreboardRaw);
+    else localStorage.removeItem('dtdq_scoreboard');
+    try {
+      scoreboard = JSON.parse(localStorage.getItem('dtdq_scoreboard') || '{"xiangqi":0,"chess":0,"draw":0}');
+    } catch (e) {
+      scoreboard = { xiangqi: 0, chess: 0, draw: 0 };
+    }
+    renderScoreboard();
+    window.GatoProfile?.reloadFromStorage();
+    applyProfileUI();
+  }
+
+  function syncCurrentAccountSnapshot() {
+    const snap = captureCurrentSnapshot();
+    if (authSession.mode === 'account' && authSession.username) {
+      const db = loadAccountsDB();
+      const key = authSession.username.toLowerCase();
+      if (db[key]) {
+        db[key].snapshot = snap;
+        saveAccountsDB(db);
+      }
+    } else {
+      try { localStorage.setItem(GUEST_BACKUP_KEY, JSON.stringify(snap)); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function updateAuthUI() {
+    const chip = document.getElementById('btn-open-auth');
+    const curLbl = document.getElementById('auth-current-label');
+    const btnLogout = document.getElementById('btn-auth-logout');
+    const loggedIn = authSession.mode === 'account' && Boolean(authSession.username);
+    if (chip) {
+      chip.classList.toggle('is-logged-in', loggedIn);
+      chip.classList.toggle('is-guest', !loggedIn);
+      chip.textContent = loggedIn
+        ? `✅ @${authSession.username} • Online Mở`
+        : '👤 Khách (Chỉ Đấu Máy) • 🔐 Đăng nhập';
+    }
+    if (curLbl) {
+      curLbl.textContent = loggedIn
+        ? `✅ Tài khoản @${authSession.username} (Đã mở khóa Solo Online)`
+        : '👤 Tài Khoản Khách (Lưu theo trình duyệt • Chỉ Đấu Máy)';
+    }
+    if (btnLogout) btnLogout.classList.toggle('hidden', !loggedIn);
+  }
+
+  function setAuthFeedback(msg, isError = false) {
+    const el = document.getElementById('auth-feedback');
+    if (!el) return;
+    if (!msg) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.textContent = msg;
+    el.className = `auth-feedback ${isError ? 'is-error' : 'is-ok'}`;
+  }
+
+  function switchAuthTab(tab) {
+    document.querySelectorAll('#auth-tabs .auth-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.atab === tab);
+    });
+    ['login', 'register', 'sync'].forEach((k) => {
+      document.getElementById(`apane-${k}`)?.classList.toggle('active', k === tab);
+    });
+    setAuthFeedback('');
+  }
+
+  const authModalEl = document.getElementById('auth-modal');
+
+  function openAuthModal(noticeMsg = '', isError = false) {
+    updateAuthUI();
+    authModalEl?.classList.remove('hidden');
+    if (noticeMsg) setAuthFeedback(noticeMsg, isError);
+    else setAuthFeedback('');
+  }
+
+  document.getElementById('btn-open-auth')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openAuthModal();
+  });
+  document.getElementById('btn-close-auth')?.addEventListener('click', () => authModalEl?.classList.add('hidden'));
+  authModalEl?.addEventListener('click', (e) => {
+    if (e.target === authModalEl) authModalEl.classList.add('hidden');
+  });
+  document.getElementById('auth-tabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-atab]');
+    if (btn) switchAuthTab(btn.dataset.atab);
+  });
+
+  document.getElementById('btn-auth-register')?.addEventListener('click', async () => {
+    const u = (document.getElementById('auth-reg-user')?.value || '').trim();
+    const p = document.getElementById('auth-reg-pass')?.value || '';
+    const p2 = document.getElementById('auth-reg-pass2')?.value || '';
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(u)) {
+      setAuthFeedback('❌ Tên tài khoản phải dài 3–20 ký tự (chỉ chữ cái, số, dấu gạch dưới).', true);
+      return;
+    }
+    if (p.length < 4) {
+      setAuthFeedback('❌ Mật khẩu phải có ít nhất 4 ký tự.', true);
+      return;
+    }
+    if (p !== p2) {
+      setAuthFeedback('❌ Mật khẩu nhập lại không khớp!', true);
+      return;
+    }
+    const db = loadAccountsDB();
+    const key = u.toLowerCase();
+    if (db[key]) {
+      setAuthFeedback('❌ Tên tài khoản này đã tồn tại trên thiết bị! Hãy chọn tên khác hoặc Đăng Nhập.', true);
+      return;
+    }
+    syncCurrentAccountSnapshot();
+    const passHash = await hashPassword(p);
+    profile.name = u;
+    saveProfile();
+    db[key] = {
+      username: u,
+      passHash,
+      snapshot: captureCurrentSnapshot(),
+      createdAt: Date.now(),
+    };
+    saveAccountsDB(db);
+    authSession = { mode: 'account', username: u };
+    saveSession(authSession);
+    applyProfileUI();
+    updateAuthUI();
+    setAuthFeedback(`✅ Tạo tài khoản @${u} thành công! Đã mở khóa Solo Online.`, false);
+    setTimeout(() => authModalEl?.classList.add('hidden'), 850);
+  });
+
+  document.getElementById('btn-auth-login')?.addEventListener('click', async () => {
+    const u = (document.getElementById('auth-login-user')?.value || '').trim();
+    const p = document.getElementById('auth-login-pass')?.value || '';
+    if (!u || !p) {
+      setAuthFeedback('❌ Vui lòng nhập đầy đủ tài khoản và mật khẩu.', true);
+      return;
+    }
+    const db = loadAccountsDB();
+    const key = u.toLowerCase();
+    const rec = db[key];
+    const passHash = await hashPassword(p);
+    if (!rec || rec.passHash !== passHash) {
+      setAuthFeedback('❌ Sai tài khoản hoặc mật khẩu! Không thể đăng nhập đấu với người.', true);
+      return;
+    }
+    syncCurrentAccountSnapshot();
+    authSession = { mode: 'account', username: rec.username };
+    saveSession(authSession);
+    applySnapshotToBrowser(rec.snapshot);
+    updateAuthUI();
+    setAuthFeedback(`✅ Chào mừng @${rec.username}! Đã mở khóa Solo Online.`, false);
+    setTimeout(() => authModalEl?.classList.add('hidden'), 750);
+  });
+
+  function switchToGuestAccount() {
+    syncCurrentAccountSnapshot();
+    authSession = { mode: 'guest', username: '' };
+    saveSession(authSession);
+    try {
+      const gb = JSON.parse(localStorage.getItem(GUEST_BACKUP_KEY) || 'null');
+      if (gb) applySnapshotToBrowser(gb);
+    } catch (e) { /* ignore */ }
+    if (activeLobbyPanel === 'online') closeLobbyPanel();
+    updateAuthUI();
+    setAuthFeedback('👤 Đã chuyển sang Tài Khoản Khách (lưu theo trình duyệt • chỉ Đấu Máy).', false);
+  }
+
+  document.getElementById('btn-auth-guest')?.addEventListener('click', () => {
+    switchToGuestAccount();
+    setTimeout(() => authModalEl?.classList.add('hidden'), 650);
+  });
+  document.getElementById('btn-auth-logout')?.addEventListener('click', switchToGuestAccount);
+
+  document.getElementById('btn-auth-export')?.addEventListener('click', () => {
+    if (authSession.mode !== 'account' || !authSession.username) {
+      setAuthFeedback('❌ Bạn cần đăng nhập tài khoản trước khi xuất Mã Đồng Bộ.', true);
+      return;
+    }
+    syncCurrentAccountSnapshot();
+    const db = loadAccountsDB();
+    const rec = db[authSession.username.toLowerCase()];
+    if (!rec) return;
+    const json = JSON.stringify(rec);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    const code = `DTDQ-ACC-${b64}`;
+    const out = document.getElementById('auth-export-out');
+    if (out) {
+      out.value = code;
+      out.classList.remove('hidden');
+    }
+    navigator.clipboard?.writeText(code);
+    setAuthFeedback('✅ Đã xuất & copy Mã Đồng Bộ! Mang mã này dán ở thiết bị mới rồi đăng nhập bằng mật khẩu của bạn.', false);
+  });
+
+  document.getElementById('btn-auth-import')?.addEventListener('click', () => {
+    const raw = (document.getElementById('auth-import-code')?.value || '').trim();
+    if (!raw.startsWith('DTDQ-ACC-')) {
+      setAuthFeedback('❌ Mã đồng bộ không hợp lệ (phải bắt đầu bằng DTDQ-ACC-).', true);
+      return;
+    }
+    try {
+      const json = decodeURIComponent(escape(atob(raw.slice(9))));
+      const rec = JSON.parse(json);
+      if (!rec || !rec.username || !rec.passHash) throw new Error('invalid');
+      const db = loadAccountsDB();
+      db[rec.username.toLowerCase()] = rec;
+      saveAccountsDB(db);
+      switchAuthTab('login');
+      const loginUserEl = document.getElementById('auth-login-user');
+      if (loginUserEl) loginUserEl.value = rec.username;
+      setAuthFeedback(`✅ Đã nhập tài khoản @${rec.username} sang thiết bị này! Nhập mật khẩu để đăng nhập.`, false);
+    } catch (e) {
+      setAuthFeedback('❌ Không giải mã được Mã Đồng Bộ. Hãy kiểm tra lại chuỗi đã copy.', true);
+    }
+  });
+
+  window.AccountSystem = {
+    isLoggedIn: () => authSession.mode === 'account' && Boolean(authSession.username),
+    getUsername: () => authSession.username || '',
+    openAuthModal,
+    syncCurrentAccountSnapshot,
+    updateAuthUI,
+  };
+  updateAuthUI();
 
   // In-Game Pawn & Draw Settings Drawer Tabs
   const p5StTabs = document.getElementById('p5-st-tabs');

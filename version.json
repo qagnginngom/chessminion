@@ -1,6 +1,6 @@
 {
-  "version": "10.0.1",
+  "version": "11.0.0",
   "releasedAt": "2026-12-31",
-  "notes": "v10.0.1: Bỏ giới hạn khoảng cách GATO khi ghép trận (gộp chung hàng chờ chống kẹt slot ghost, 2 trình duyệt khác nhau ghép trận tức thì trong 1-3s) & quét Phòng Công Khai liên trình duyệt qua PeerJS.",
+  "notes": "v11.0.0: Xác nhận Rời Phòng / Đầu Hàng khi đấu Online (tự động nhận thua, đối thủ nhận thông báo thắng & về sảnh), cùng hệ thống Tài Khoản (Đăng Ký / Đăng Nhập / Chuyển Thiết Bị / Tài Khoản Khách chỉ Đấu Máy).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
