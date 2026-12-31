@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v11.0.0)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v11.0.1)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -323,7 +323,6 @@
       <div class="auth-tabs" id="auth-tabs">
         <button type="button" class="auth-tab active" data-atab="login">🔐 Đăng Nhập</button>
         <button type="button" class="auth-tab" data-atab="register">✨ Đăng Ký</button>
-        <button type="button" class="auth-tab" data-atab="sync">🔄 Chuyển Thiết Bị</button>
       </div>
 
       <div id="auth-feedback" class="auth-feedback hidden"></div>
@@ -356,20 +355,6 @@
           <input id="auth-reg-pass2" type="password" class="room-input no-upper full-w" placeholder="Xác nhận mật khẩu..." maxlength="32" />
         </div>
         <button type="button" id="btn-auth-register" class="btn btn-primary full-w">✨ Tạo Tài Khoản &amp; Đăng Nhập Ngay</button>
-      </div>
-
-      <!-- Tab 3: Cross-Device Sync -->
-      <div class="auth-pane" id="apane-sync">
-        <p class="auth-sync-note">Xuất <strong>Mã Đồng Bộ Tài Khoản</strong> (gồm tên đăng nhập, mật khẩu mã hóa, điểm GATO &amp; hồ sơ tướng) để chuyển sang máy tính hoặc điện thoại khác.</p>
-        <div class="auth-sync-box">
-          <button type="button" id="btn-auth-export" class="btn btn-primary btn-sm full-w">📤 Xuất &amp; Copy Mã Đồng Bộ Của Tôi</button>
-          <textarea id="auth-export-out" class="auth-textarea hidden" rows="2" readonly></textarea>
-        </div>
-        <div class="auth-field" style="margin-top:8px;">
-          <label for="auth-import-code">Dán Mã Đồng Bộ từ thiết bị cũ:</label>
-          <textarea id="auth-import-code" class="auth-textarea" rows="2" placeholder="Dán chuỗi DTDQ-ACC-... vào đây"></textarea>
-        </div>
-        <button type="button" id="btn-auth-import" class="btn btn-secondary full-w">📥 Nhập Tài Khoản Sang Thiết Bị Này</button>
       </div>
 
       <div class="auth-footer">
@@ -494,7 +479,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v11.0.0</span> • Tài Khoản &amp; Chuyển Thiết Bị • Online Chống Thoát.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v11.0.1</span> • Tài Khoản Kỳ Thủ • Online Chống Thoát.</p>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '11.0.0';
+const APP_VERSION = '11.0.1';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -4834,7 +4834,7 @@ if (btnSendReport) {
     document.querySelectorAll('#auth-tabs .auth-tab').forEach((b) => {
       b.classList.toggle('active', b.dataset.atab === tab);
     });
-    ['login', 'register', 'sync'].forEach((k) => {
+    ['login', 'register'].forEach((k) => {
       document.getElementById(`apane-${k}`)?.classList.toggle('active', k === tab);
     });
     setAuthFeedback('');
@@ -4945,49 +4945,6 @@ if (btnSendReport) {
     setTimeout(() => authModalEl?.classList.add('hidden'), 650);
   });
   document.getElementById('btn-auth-logout')?.addEventListener('click', switchToGuestAccount);
-
-  document.getElementById('btn-auth-export')?.addEventListener('click', () => {
-    if (authSession.mode !== 'account' || !authSession.username) {
-      setAuthFeedback('❌ Bạn cần đăng nhập tài khoản trước khi xuất Mã Đồng Bộ.', true);
-      return;
-    }
-    syncCurrentAccountSnapshot();
-    const db = loadAccountsDB();
-    const rec = db[authSession.username.toLowerCase()];
-    if (!rec) return;
-    const json = JSON.stringify(rec);
-    const b64 = btoa(unescape(encodeURIComponent(json)));
-    const code = `DTDQ-ACC-${b64}`;
-    const out = document.getElementById('auth-export-out');
-    if (out) {
-      out.value = code;
-      out.classList.remove('hidden');
-    }
-    navigator.clipboard?.writeText(code);
-    setAuthFeedback('✅ Đã xuất & copy Mã Đồng Bộ! Mang mã này dán ở thiết bị mới rồi đăng nhập bằng mật khẩu của bạn.', false);
-  });
-
-  document.getElementById('btn-auth-import')?.addEventListener('click', () => {
-    const raw = (document.getElementById('auth-import-code')?.value || '').trim();
-    if (!raw.startsWith('DTDQ-ACC-')) {
-      setAuthFeedback('❌ Mã đồng bộ không hợp lệ (phải bắt đầu bằng DTDQ-ACC-).', true);
-      return;
-    }
-    try {
-      const json = decodeURIComponent(escape(atob(raw.slice(9))));
-      const rec = JSON.parse(json);
-      if (!rec || !rec.username || !rec.passHash) throw new Error('invalid');
-      const db = loadAccountsDB();
-      db[rec.username.toLowerCase()] = rec;
-      saveAccountsDB(db);
-      switchAuthTab('login');
-      const loginUserEl = document.getElementById('auth-login-user');
-      if (loginUserEl) loginUserEl.value = rec.username;
-      setAuthFeedback(`✅ Đã nhập tài khoản @${rec.username} sang thiết bị này! Nhập mật khẩu để đăng nhập.`, false);
-    } catch (e) {
-      setAuthFeedback('❌ Không giải mã được Mã Đồng Bộ. Hãy kiểm tra lại chuỗi đã copy.', true);
-    }
-  });
 
   window.AccountSystem = {
     isLoggedIn: () => authSession.mode === 'account' && Boolean(authSession.username),

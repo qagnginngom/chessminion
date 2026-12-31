@@ -8480,8 +8480,8 @@ body.mode-online .dock-inline-actions {
 .auth-current-banner strong { color: #fde047; }
 .auth-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
 }
 .auth-tab {
   padding: 7px 8px;

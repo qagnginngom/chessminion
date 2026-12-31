@@ -1,6 +1,6 @@
 {
-  "version": "11.0.0",
+  "version": "11.0.1",
   "releasedAt": "2026-12-31",
-  "notes": "v11.0.0: Xác nhận Rời Phòng / Đầu Hàng khi đấu Online (tự động nhận thua, đối thủ nhận thông báo thắng & về sảnh), cùng hệ thống Tài Khoản (Đăng Ký / Đăng Nhập / Chuyển Thiết Bị / Tài Khoản Khách chỉ Đấu Máy).",
+  "notes": "v11.0.1: Gọn bảng Tài Khoản còn 2 tab Đăng Nhập / Đăng Ký + Tài Khoản Khách (bỏ tab Chuyển Thiết Bị thủ công).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
