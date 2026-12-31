@@ -1,5 +1,5 @@
 {
-  "version": "7.1.1",
-  "notes": "Sửa lỗi v7.1.1: Bỏ thanh chữ báo Chiếu Tướng làm xô lệch bàn cờ — thay bằng khoanh đỏ rực & làm đỏ chính con Vua/Tướng đang bị chiếu!",
+  "version": "7.1.2",
+  "notes": "Sửa lỗi v7.1.2: Hoàn tác (Undo) giờ khôi phục toàn bộ trạng thái Chiến Thần — trả lại đủ Năng Lượng, Hồi Chiêu, Khiên, Bẫy, Đóng Băng, Biến Hình & Cổng Dịch Chuyển, kể cả khi vừa tung Chiêu!",
   "downloadUrl": "https://qagnginngom.github.io/chessminion/"
 }

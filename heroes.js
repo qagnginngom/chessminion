@@ -779,9 +779,50 @@
     updateSkillHUD();
   }
 
+  function createSnapshot() {
+    return {
+      cd: { ...state.cd },
+      energy: { ...state.energy },
+      extraTurns: { ...state.extraTurns },
+      windBuffTurns: { ...state.windBuffTurns },
+      hunBuffCell: state.hunBuffCell ? { ...state.hunBuffCell } : null,
+      portals: state.portals.map((p) => ({ ...p })),
+      powerTiles: state.powerTiles.map((p) => ({ ...p })),
+      traps: state.traps.map((t) => ({ ...t })),
+      fireTiles: state.fireTiles.map((f) => ({ ...f })),
+      frozen: state.frozen.map((f) => ({ ...f })),
+      shields: state.shields.map((s) => ({ ...s })),
+      transformed: state.transformed.map((tr) => ({ ...tr })),
+      turnCounter: state.turnCounter,
+      lastRevealedEnemyCell: state.lastRevealedEnemyCell ? { ...state.lastRevealedEnemyCell } : null,
+    };
+  }
+
+  function restoreSnapshot(snap) {
+    if (!snap) return;
+    state.cd = { ...snap.cd };
+    state.energy = { ...snap.energy };
+    state.extraTurns = { ...snap.extraTurns };
+    state.windBuffTurns = { ...snap.windBuffTurns };
+    state.hunBuffCell = snap.hunBuffCell ? { ...snap.hunBuffCell } : null;
+    state.portals = (snap.portals || []).map((p) => ({ ...p }));
+    state.powerTiles = (snap.powerTiles || []).map((p) => ({ ...p }));
+    state.traps = (snap.traps || []).map((t) => ({ ...t }));
+    state.fireTiles = (snap.fireTiles || []).map((f) => ({ ...f }));
+    state.frozen = (snap.frozen || []).map((f) => ({ ...f }));
+    state.shields = (snap.shields || []).map((s) => ({ ...s }));
+    state.transformed = (snap.transformed || []).map((tr) => ({ ...tr }));
+    state.turnCounter = snap.turnCounter || 0;
+    state.lastRevealedEnemyCell = snap.lastRevealedEnemyCell ? { ...snap.lastRevealedEnemyCell } : null;
+    state.targeting = null;
+    updateSkillHUD();
+  }
+
   function executeInstantSkill(side, slot, hero, board, rows, cols, capturedList) {
     const oppSide = side === 'chess' ? 'xiangqi' : 'chess';
     const cost = slot === 'ult' ? hero.ult.cost : hero.skill1.cost;
+    const skName = slot === 'ult' ? hero.ult.name : hero.skill1.name;
+    window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skName} (-${cost} NL)`, side);
 
     if (hero.id === 'lubu' && slot === 'ult') {
       state.extraTurns[side] += 1;
@@ -882,6 +923,7 @@
 
     const targetPiece = board[r]?.[c];
     let energySpent = skill.dynamicCost ? getDynamicPieceEnergyCost(targetPiece) : skill.cost;
+    window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skill.name} (-${energySpent} NL)`, tgt.side);
 
     if (hero.id === 'lubu' && tgt.slot === 'skill1') {
       state.hunBuffCell = { r, c, side: tgt.side };
@@ -1373,6 +1415,8 @@
     maybeAiCastSkill,
     decorateBoardCells,
     updateSkillHUD,
+    createSnapshot,
+    restoreSnapshot,
     isFrozenAt,
     showToastBanner,
   };

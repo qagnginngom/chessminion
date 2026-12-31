@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '7.1.1';
+const APP_VERSION = '7.1.2';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -1171,6 +1171,7 @@ function executeMove(fromR, fromC, toR, toC, promoChoice = null, fromRemote = fa
       xiangqi: [...captured.xiangqi],
     },
     lastMove,
+    heroSnap: window.HeroArena?.state.enabled ? window.HeroArena.createSnapshot() : null,
     notation: `${moveSym} ${formatCoord(fromR, fromC)} → ${formatCoord(toR, toC)}${target ? ' ×' + targetSym : ''}`,
     side: moverCtrl,
   });
@@ -2146,18 +2147,51 @@ function render() {
 }
 
 // Event listeners
+window.__recordHeroSkillHistory = (notation, castSide) => {
+  if (!window.HeroArena?.state.enabled) return;
+  history.push({
+    board: cloneBoard(board),
+    turn,
+    captured: {
+      chess: [...captured.chess],
+      xiangqi: [...captured.xiangqi],
+    },
+    lastMove,
+    heroSnap: window.HeroArena.createSnapshot(),
+    notation,
+    side: castSide,
+    isSkill: true,
+  });
+};
+
 btnUndo.addEventListener('click', () => {
   if (gameMode === 'online' || gameMode === 'aivai' || history.length === 0 || pendingPromo) return;
-  // In AI mode, undo 2 ply if it's player's turn so player gets their move back
-  const steps = gameMode === 'ai' && turn !== aiSide && history.length >= 2 ? 2 : 1;
+  // Pop cleanly: if AI moved/cast last while it's player's turn, unwind back through AI's actions + 1 player action;
+  // if player just cast a skill (still player's turn), unwind just that 1 skill!
   let snap;
-  for (let i = 0; i < steps; i++) {
+  if (gameMode === 'ai' && turn !== aiSide) {
+    const topItem = history[history.length - 1];
+    if (topItem && topItem.side !== aiSide) {
+      snap = history.pop();
+    } else {
+      while (history.length > 0 && history[history.length - 1].side === aiSide) {
+        snap = history.pop();
+      }
+      if (history.length > 0) {
+        snap = history.pop();
+      }
+    }
+  } else {
     snap = history.pop();
   }
+  if (!snap) return;
   board = snap.board;
   turn = snap.turn;
   captured = snap.captured;
   lastMove = snap.lastMove;
+  if (window.HeroArena && snap.heroSnap) {
+    window.HeroArena.restoreSnapshot(snap.heroSnap);
+  }
   selected = null;
   validMoves = [];
   gameOver = false;
