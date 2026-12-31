@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v5.5.2)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v6.0.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -340,7 +340,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v5.5.2</span> • Giữ nguyên 100% luật &amp; chế độ gốc.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v6.0.0</span> • Giữ nguyên 100% luật &amp; chế độ gốc.</p>
         </div>
       </div>
 
@@ -640,21 +640,23 @@
 
   <!-- ==================== MÀN HÌNH 2: BÀN ĐẤU (CLEAN IN-GAME ARENA) ==================== -->
   <div class="app-container arena-screen">
-    <!-- Clean, Minimal Single-Row In-Game Top Bar (Only Rules, Fullscreen & Settings!) -->
+    <!-- Clean, Minimal Single-Row In-Game Top Bar (History Toggle, Rules, Fullscreen & Settings!) -->
     <header class="top-bar arena-top-bar">
       <div class="arena-left-nav">
         <div class="arena-match-context">
           <strong id="arena-match-title">⚔️ Cờ Lai Đông Tây</strong>
           <span id="arena-match-sub" class="arena-sub-pill">🤖 Đấu Máy</span>
         </div>
-        <div class="arena-live-turn-pill" id="turn-card">
+      </div>
+
+      <!-- Hidden original switches & turn-card kept in DOM so game.js & chess4p.js work 100% natively! -->
+      <div class="legacy-switches-hidden" aria-hidden="true">
+        <div id="turn-card">
           <span class="turn-indicator" id="turn-indicator"></span>
           <span id="turn-text">Phe Cờ Vua (Trắng)</span>
         </div>
-      </div>
-
-      <!-- Hidden original variant/mode switches kept in DOM so game.js & chess4p.js work 100% natively! -->
-      <div class="legacy-switches-hidden" aria-hidden="true">
+        <div class="material-bar-xiangqi" id="bar-xiangqi" style="width: 50%"></div>
+        <div class="material-bar-chess" id="bar-chess" style="width: 50%"></div>
         <div class="variant-switch">
           <button id="btn-var-hybrid" class="btn btn-chip active">⚔️ Cờ Lai</button>
           <button id="btn-var-chess" class="btn btn-chip">♔ Cờ Vua</button>
@@ -669,11 +671,12 @@
         </div>
       </div>
 
-      <!-- Ultra-Clean In-Game Controls: ONLY Luật, Full & Cài đặt (Everything else is categorized inside Cài đặt!) -->
+      <!-- Ultra-Clean In-Game Controls: Diễn biến (toggle), Luật, Full & Cài đặt -->
       <div class="controls arena-controls">
+        <button type="button" id="btn-toggle-history" class="btn btn-glass btn-sm" title="Bật / Tắt bảng Diễn biến trận đấu">📜 Diễn biến</button>
         <button id="btn-rules" class="btn btn-glass btn-sm" title="Xem sổ tay luật chơi chi tiết">📖 Luật</button>
         <button id="btn-fullscreen" class="btn btn-glass btn-sm" title="Toàn màn hình bàn cờ">⛶ Full</button>
-        <button type="button" id="btn-arena-more" class="btn btn-glass btn-sm btn-arena-settings" title="Mở Cài đặt (Không gian, Nhạc EDM, Sảnh Chính, Gemini AI)">⚙️ Cài đặt</button>
+        <button type="button" id="btn-arena-more" class="btn btn-glass btn-sm btn-arena-settings" title="Mở Cài đặt (Không gian, Nhạc EDM, Cảnh giới AI, Sảnh Chính)">⚙️ Cài đặt</button>
       </div>
     </header>
 
@@ -750,9 +753,9 @@
       </div>
     </section>
 
-    <!-- Balanced 2-Zone Arena Layout: [Board + Integrated Player Bars] | [1 Unified Command Dock] -->
-    <main class="main-layout arena-balanced-layout">
-      <!-- ZONE 1: THE CENTERPIECE BOARD WITH INTEGRATED TOP/BOTTOM PLAYER STRIPS -->
+    <!-- Pure Centerpiece Arena Layout: Wide Centered Board + River Score HUD + On-Demand Floating History -->
+    <main class="main-layout arena-balanced-layout arena-centerpiece-layout">
+      <!-- CENTERPIECE BOARD WITH INTEGRATED TOP/BOTTOM HERO DOCKS -->
       <section class="board-section arena-board-col">
         <div id="fs-mini-bar" class="fs-mini-bar hidden">
           <span id="fs-turn-text" class="fs-turn-text">Lượt hiện tại</span>
@@ -761,6 +764,9 @@
             <button id="btn-fs-exit" class="btn btn-primary btn-sm">✕ Thoát Full</button>
           </div>
         </div>
+
+        <!-- Status Alert Banner (only visible when Check / Checkmate / Draw) -->
+        <div class="status-banner arena-float-status hidden" id="status-banner"></div>
 
         <!-- Integrated Top Player Dock (Opponent / Top Side) -->
         <div class="player-dock top-dock" id="combatant-top">
@@ -788,6 +794,17 @@
           <div class="board-label-top hidden">PHE CỜ TƯỚNG (ĐỎ)</div>
           <div class="board-wrap">
             <div id="board" class="board" aria-label="Bàn cờ 9x10"></div>
+            <!-- River Banner with Integrated Live Scoreboard (✦ SỞ HÀ — HÁN GIỚI ✦ + Tỉ số!) -->
+            <div id="river-hud" class="river-hud">
+              <span class="river-score-left xiangqi-text">Trên <strong id="wins-xiangqi">0</strong></span>
+              <span class="river-center-title">✦ SỞ HÀ — HÁN GIỚI ✦</span>
+              <span class="river-score-right">
+                <span class="river-draw">Hòa <strong id="wins-draw">0</strong></span>
+                <span class="river-sep">•</span>
+                <span class="chess-text">Dưới <strong id="wins-chess">0</strong></span>
+                <button type="button" id="btn-reset-score" class="river-reset-btn" title="Reset tỉ số về 0">↻</button>
+              </span>
+            </div>
             <!-- Subtle Translucent Yin-Yang Bagua Watermark embedded right over the board surface -->
             <svg class="board-bagua-watermark" viewBox="0 0 600 600" fill="none" aria-hidden="true">
               <circle cx="300" cy="300" r="274" stroke="#f5b942" stroke-width="3" opacity="0.7" />
@@ -820,7 +837,7 @@
           <span id="strip-bottom-tag" class="hidden"></span>
         </div>
 
-        <!-- Integrated Bottom Player Dock (You / Bottom Side) -->
+        <!-- Integrated Bottom Player Dock (You / Bottom Side + Quick Undo & Reset Actions) -->
         <div class="player-dock bottom-dock" id="combatant-bottom">
           <div class="dock-identity">
             <div class="combatant-avatar me" id="bottom-player-avatar">🐉</div>
@@ -835,75 +852,27 @@
               </div>
             </div>
           </div>
-          <div class="dock-power-pill chess-pill">
-            <span>Lực</span>
-            <strong id="score-chess">36.0</strong>
+          <div class="dock-right-cluster">
+            <div class="dock-inline-actions">
+              <button id="btn-undo" class="btn btn-glass btn-sm" title="Đi lại 1 nước">↩ Hoàn tác</button>
+              <button id="btn-reset" class="btn btn-primary btn-sm" title="Chơi lại ván mới">↻ Ván mới</button>
+            </div>
+            <div class="dock-power-pill chess-pill">
+              <span>Lực</span>
+              <strong id="score-chess">36.0</strong>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- ZONE 2: ONE UNIFIED COMMAND DOCK (Score + Balance + AI Controls + Tabbed Log/Chat/Tips + Primary Actions) -->
-      <aside class="unified-command-dock card">
-        <!-- Status Alert Banner (only visible when Check / Checkmate / Draw) -->
-        <div class="status-banner hidden" id="status-banner"></div>
-
-        <!-- Compact Scoreboard + Material Power Gauge -->
-        <div class="dock-score-strip">
-          <div class="dock-score-row">
-            <span class="dock-score-side xiangqi-text">Trên <strong id="wins-xiangqi">0</strong></span>
-            <span class="dock-score-draw">Hòa <strong id="wins-draw">0</strong></span>
-            <span class="dock-score-side chess-text">Dưới <strong id="wins-chess">0</strong></span>
-            <button id="btn-reset-score" class="btn-icon-mini" title="Reset tỉ số về 0">↻</button>
+      <!-- ON-DEMAND FLOATING HISTORY & ONLINE CHAT POPOVER (Hidden by default; toggled via 📜 Diễn biến on Top Bar!) -->
+      <aside id="floating-history-panel" class="floating-history-panel hidden" aria-label="Bảng Diễn Biến Trận Đấu">
+        <div class="fh-header">
+          <div class="dock-tabs fh-tabs" id="dock-tabs">
+            <button type="button" class="dock-tab active" data-tab="log">📜 Diễn Biến</button>
+            <button type="button" class="dock-tab" data-tab="chat">💬 Phòng Chat</button>
           </div>
-          <div class="material-bar-wrap compact-bar" title="Tương quan lực lượng">
-            <div class="material-bar-xiangqi" id="bar-xiangqi" style="width: 50%"></div>
-            <div class="material-bar-chess" id="bar-chess" style="width: 50%"></div>
-          </div>
-        </div>
-
-        <!-- Contextual AI Controls tucked neatly inside the Unified Dock (no separate top bar!) -->
-        <section id="ai-bar" class="dock-ai-box hidden">
-          <div id="ai-single-row" class="dock-ai-grid">
-            <div class="dock-ai-field">
-              <label for="sel-ai-level">🤖 Cảnh giới AI</label>
-              <select id="sel-ai-level" class="ai-select full-w"></select>
-            </div>
-            <div class="dock-ai-field">
-              <label for="sel-ai-side">Phe của bạn</label>
-              <select id="sel-ai-side" class="ai-select full-w">
-                <option value="chess">♔ Cờ Vua (Trắng)</option>
-                <option value="xiangqi">帥 Cờ Tướng (Đỏ)</option>
-              </select>
-            </div>
-            <div id="ai-level-desc" class="dock-ai-desc"></div>
-          </div>
-
-          <div id="ai-vs-ai-row" class="dock-ai-grid hidden">
-            <div class="dock-ai-field">
-              <label for="sel-ai-red" class="xiangqi-text">帥 AI Trên</label>
-              <select id="sel-ai-red" class="ai-select full-w"></select>
-            </div>
-            <div class="dock-ai-field">
-              <label for="sel-ai-white" class="chess-text">♔ AI Dưới</label>
-              <select id="sel-ai-white" class="ai-select full-w"></select>
-            </div>
-            <div class="dock-aivai-controls">
-              <select id="sel-ai-speed" class="ai-select">
-                <option value="120">Nhanh</option>
-                <option value="450" selected>Vừa</option>
-                <option value="1000">Chậm</option>
-              </select>
-              <button id="btn-aivai-toggle" class="btn btn-primary btn-sm">▶ Bắt đầu</button>
-              <label class="ai-toggle" style="font-size:0.74rem;"><input type="checkbox" id="chk-aivai-auto" checked /> Tự tiếp</label>
-            </div>
-          </div>
-        </section>
-
-        <!-- Clean 3-Tab Switcher inside Unified Dock -->
-        <div class="dock-tabs" id="dock-tabs">
-          <button type="button" class="dock-tab active" data-tab="log">📜 Diễn Biến</button>
-          <button type="button" class="dock-tab" data-tab="chat">💬 Phòng Chat</button>
-          <button type="button" class="dock-tab" data-tab="tips">💡 Luật Nhanh</button>
+          <button type="button" id="btn-close-history" class="fh-close-btn" title="Ẩn bảng Diễn biến">✕</button>
         </div>
 
         <!-- Tab 1: Move History + Live AI Evaluation -->
@@ -933,25 +902,6 @@
               <button id="btn-send-chat" type="button" class="btn btn-primary btn-sm">Gửi</button>
             </div>
           </div>
-        </div>
-
-        <!-- Tab 3: Quick Balance Rules -->
-        <div class="dock-tab-pane" id="pane-tips">
-          <ul class="tips-list dock-tips-list">
-            <li><strong>Cờ Lai 9×10 (Đỏ đi trước):</strong> 13 quân Trắng vs 16 quân Đỏ (tổng lực cân bằng 36.0 – 36.0).</li>
-            <li><strong>Hậu (♕):</strong> Đi chéo tối đa <strong>2 ô</strong>, ngang/dọc <strong>1 ô</strong>.</li>
-            <li><strong>Tịnh (♗) &amp; Tượng Đỏ (相):</strong> Đều đi chéo ≤ <strong>2 ô</strong>, không cản mắt &amp; qua sông tự do.</li>
-            <li><strong>Cận Vệ (⛨):</strong> Đi 1 ô mọi hướng tự do toàn bàn cờ.</li>
-            <li><strong>Tốt phong cấp (Cờ Lai):</strong> Tốt Trắng (không nhảy 2 ô) phong <b>Xe/Mã/Tịnh</b>; Tốt Đỏ phong <b>Pháo/Mã</b>.</li>
-            <li><strong>Pháo (炮):</strong> Dùng quân cả 2 phe làm ngòi để ăn.</li>
-            <li><strong>Lộ mặt &amp; Hòa:</strong> Vua/Tướng không nhìn thẳng mặt nhau trên cùng cột. Lặp thế 3 lần hoặc 60 nước/bên không ăn quân → Hòa.</li>
-          </ul>
-        </div>
-
-        <!-- Dock Bottom Primary Match Actions (Always right at your thumb/cursor!) -->
-        <div class="dock-footer-actions">
-          <button id="btn-undo" class="btn btn-glass" title="Đi lại 1 nước">↩ Hoàn tác</button>
-          <button id="btn-reset" class="btn btn-primary">↻ Ván mới</button>
         </div>
       </aside>
     </main>
@@ -1260,8 +1210,47 @@
             </div>
           </div>
 
-          <!-- TAB 3: HỆ THỐNG, SẢNH CHÍNH & GEMINI AI -->
+          <!-- TAB 3: HỆ THỐNG, CẢNH GIỚI AI & SẢNH CHÍNH -->
           <div class="p5-st-pane" id="stab-system">
+            <!-- AI Difficulty, Player Side & AI vs AI Controls (Moved cleanly into Settings!) -->
+            <section id="ai-bar" class="p5-setting-row hidden">
+              <span class="p5-setting-lbl">🤖 CẢNH GIỚI AI &amp; PHE CỦA BẠN</span>
+              <div id="ai-single-row" class="dock-ai-grid">
+                <div class="dock-ai-field">
+                  <label for="sel-ai-level">Cảnh giới AI</label>
+                  <select id="sel-ai-level" class="ai-select full-w"></select>
+                </div>
+                <div class="dock-ai-field">
+                  <label for="sel-ai-side">Phe của bạn</label>
+                  <select id="sel-ai-side" class="ai-select full-w">
+                    <option value="chess">♔ Cờ Vua (Trắng)</option>
+                    <option value="xiangqi">帥 Cờ Tướng (Đỏ)</option>
+                  </select>
+                </div>
+                <div id="ai-level-desc" class="dock-ai-desc"></div>
+              </div>
+
+              <div id="ai-vs-ai-row" class="dock-ai-grid hidden">
+                <div class="dock-ai-field">
+                  <label for="sel-ai-red" class="xiangqi-text">帥 AI Trên</label>
+                  <select id="sel-ai-red" class="ai-select full-w"></select>
+                </div>
+                <div class="dock-ai-field">
+                  <label for="sel-ai-white" class="chess-text">♔ AI Dưới</label>
+                  <select id="sel-ai-white" class="ai-select full-w"></select>
+                </div>
+                <div class="dock-aivai-controls">
+                  <select id="sel-ai-speed" class="ai-select">
+                    <option value="120">Nhanh</option>
+                    <option value="450" selected>Vừa</option>
+                    <option value="1000">Chậm</option>
+                  </select>
+                  <button id="btn-aivai-toggle" class="btn btn-primary btn-sm">▶ Bắt đầu</button>
+                  <label class="ai-toggle" style="font-size:0.74rem;"><input type="checkbox" id="chk-aivai-auto" checked /> Tự tiếp</label>
+                </div>
+              </div>
+            </section>
+
             <div class="p5-setting-row">
               <span class="p5-setting-lbl">ĐIỀU HƯỚNG SẢNH CHÍNH</span>
               <button type="button" id="btn-back-lobby" class="p5-lobby-return-btn" title="Quay về Sảnh Chính để đổi thể loại hoặc chế độ cờ">

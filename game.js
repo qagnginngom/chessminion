@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '5.5.2';
+const APP_VERSION = '6.0.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -1825,15 +1825,57 @@ async function runAIMove(reqId) {
   executeMove(chosen.fromR, chosen.fromC, chosen.toR, chosen.toC, promoType);
 }
 
+let turnWarnTimer = null;
+function showTurnWarningOnRoyal(sideToWarn, message = '⏳ Lượt của đối thủ!') {
+  const wrap = boardEl?.parentElement;
+  if (!wrap) return;
+  wrap.querySelectorAll('.turn-warn-bubble').forEach((el) => el.remove());
+
+  const royal = findRoyal(board, sideToWarn);
+  if (!royal) return;
+
+  const isFlipped = isBoardFlipped();
+  const vr = isFlipped ? ROWS - 1 - royal.r : royal.r;
+  const vc = isFlipped ? COLS - 1 - royal.c : royal.c;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'turn-warn-bubble';
+  bubble.textContent = message;
+  bubble.style.left = `${((vc + 0.5) / COLS) * 100}%`;
+  bubble.style.top = `${(vr / ROWS) * 100}%`;
+  bubble.style.bottom = 'auto';
+  bubble.style.marginTop = '-32px';
+  wrap.appendChild(bubble);
+
+  if (turnWarnTimer) clearTimeout(turnWarnTimer);
+  turnWarnTimer = setTimeout(() => {
+    bubble.remove();
+    turnWarnTimer = null;
+  }, 1450);
+}
+
 function onCellClick(r, c) {
   if (gameOver || pendingPromo) return;
   if (gameMode === 'aivai') return;
-  if (gameMode === 'ai' && (turn === aiSide || aiThinking)) return;
-  if (gameMode === 'online') {
-    if (!onlineConnected || !sidesAgreed || turn !== mySide) return;
-  }
 
   const clicked = board[r][c];
+  if (gameMode === 'ai' && (turn === aiSide || aiThinking)) {
+    const humanSide = aiSide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS;
+    if (clicked && controllerOf(clicked, r) === humanSide) {
+      showTurnWarningOnRoyal(humanSide, '⏳ Lượt của đối thủ!');
+    }
+    return;
+  }
+  if (gameMode === 'online') {
+    if (!onlineConnected || !sidesAgreed) return;
+    if (turn !== mySide) {
+      if (clicked && controllerOf(clicked, r) === mySide) {
+        showTurnWarningOnRoyal(mySide, '⏳ Lượt của đối thủ!');
+      }
+      return;
+    }
+  }
+
   const isTargetValid = validMoves.some((m) => m.r === r && m.c === c);
 
   if (selected && isTargetValid) {
@@ -1857,12 +1899,18 @@ function onCellClick(r, c) {
     }
     render();
   } else {
+    const wrongTurnSide = (!selected && clicked && controllerOf(clicked, r) !== turn)
+      ? controllerOf(clicked, r)
+      : null;
     selected = null;
     validMoves = [];
     if (isDeathmatchActive() && conn && conn.open) {
       conn.send({ type: 'hover_select', r: null, c: null });
     }
     render();
+    if (wrongTurnSide) {
+      showTurnWarningOnRoyal(wrongTurnSide, '⏳ Lượt của đối thủ!');
+    }
   }
 }
 
@@ -3937,14 +3985,36 @@ if (btnSendReport) {
     saveProfile();
   });
 
-  // Unified Command Dock Tabs (📜 Diễn Biến | 💬 Phòng Chat | 💡 Luật Nhanh)
+  // Unified Floating History & Chat Toggle (On-Demand Popover from Top Bar!)
+  const floatingHistoryPanel = document.getElementById('floating-history-panel');
+  const btnToggleHistory = document.getElementById('btn-toggle-history');
+  const btnCloseHistory = document.getElementById('btn-close-history');
+
+  function setHistoryPanelOpen(open) {
+    if (!floatingHistoryPanel) return;
+    floatingHistoryPanel.classList.toggle('hidden', !open);
+    btnToggleHistory?.classList.toggle('active', open);
+  }
+
+  btnToggleHistory?.addEventListener('click', () => {
+    const isHidden = floatingHistoryPanel?.classList.contains('hidden');
+    setHistoryPanelOpen(Boolean(isHidden));
+  });
+  btnCloseHistory?.addEventListener('click', () => setHistoryPanelOpen(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && floatingHistoryPanel && !floatingHistoryPanel.classList.contains('hidden')) {
+      setHistoryPanelOpen(false);
+    }
+  });
+  btnBackLobby?.addEventListener('click', () => setHistoryPanelOpen(false));
+
   const dockTabsEl = document.getElementById('dock-tabs');
   function switchDockTab(tabKey) {
     if (!dockTabsEl) return;
     dockTabsEl.querySelectorAll('.dock-tab').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === tabKey);
     });
-    ['log', 'chat', 'tips'].forEach((k) => {
+    ['log', 'chat'].forEach((k) => {
       document.getElementById(`pane-${k}`)?.classList.toggle('active', k === tabKey);
     });
   }

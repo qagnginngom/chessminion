@@ -1,5 +1,5 @@
 {
-  "version": "5.5.2",
-  "notes": "Nâng cấp v5.5.2: Giữ nguyên thanh tiêu đề trên cùng (Luật, Thoát Full, Cài đặt) khi vào chế độ Full, đồng thời ẩn cột phụ để phóng to nổi bật bàn cờ & 2 thanh nhân vật chính giữa màn hình (Zero-Scroll)!",
+  "version": "6.0.0",
+  "notes": "Đại nâng cấp v6.0.0 — Pure Centerpiece Arena: Bỏ hẳn bảng phụ cố định để bàn cờ rộng & chính giữa màn hình, tích hợp Tỉ số thẳng vào dải sông Sở Hà – Hán Giới, đưa Diễn biến thành nút nổi trên thanh trên, chuyển chọn Cảnh giới AI & Phe vào Cài đặt, bỏ thanh báo lượt cũ và thêm bong bóng nổi '⏳ Lượt của đối thủ!' ngay trên con Vua/Tướng khi bấm nhầm lượt!",
   "downloadUrl": "https://qagnginngom.github.io/chessminion/"
 }
