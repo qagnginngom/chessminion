@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '7.1.0';
+const APP_VERSION = '7.1.1';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2103,22 +2103,18 @@ function render() {
     }
   }
 
-  // Status banner
+  // Status banner (Only show floating overlay on Game Over; Check is shown directly by glowing red King/General so board NEVER shifts!)
   if (gameOver) {
     if (gameResult === 'draw') {
       statusBannerEl.textContent = '🤝 HÒA CỜ! (Lặp lại 3 lần hoặc quá 60 nước không ăn quân)';
-      statusBannerEl.className = 'card status-banner win';
+      statusBannerEl.className = 'card status-banner arena-float-status win';
     } else {
       const winner = turn === SIDE_CHESS ? 'Phe Cờ Tướng (Đỏ)' : 'Phe Cờ Vua (Trắng)';
       statusBannerEl.textContent = `🏆 CHIẾU BÍ! ${winner} chiến thắng!`;
-      statusBannerEl.className = 'card status-banner win';
+      statusBannerEl.className = 'card status-banner arena-float-status win';
     }
-  } else if (inCheckSide) {
-    const checkedName = inCheckSide === SIDE_CHESS ? 'Vua Trắng' : 'Tướng Đỏ';
-    statusBannerEl.textContent = `⚠️ ${checkedName} đang bị CHIẾU!`;
-    statusBannerEl.className = 'card status-banner';
   } else {
-    statusBannerEl.className = 'card status-banner hidden';
+    statusBannerEl.className = 'card status-banner arena-float-status hidden';
   }
 
   // Material bar

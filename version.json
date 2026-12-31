@@ -1,5 +1,5 @@
 {
-  "version": "7.1.0",
-  "notes": "Cân bằng v7.1.0 — Hệ thống 120 Năng Lượng: Cả Chiêu 1 (35–60 NL) & Sát Chiêu (80–120 NL) đều dùng năng lượng; Ngộ Không biến Xe 3 lượt; Ảnh Sư & Kiếm Vương tính 80–120 NL theo sức mạnh quân mục tiêu; Vương Lâm khóa 1 lượt; Lôi Thần bẫy biến thành Tốt 3 lượt & Sát Chiêu tỉ lệ 80%–40% theo khoảng cách!",
+  "version": "7.1.1",
+  "notes": "Sửa lỗi v7.1.1: Bỏ thanh chữ báo Chiếu Tướng làm xô lệch bàn cờ — thay bằng khoanh đỏ rực & làm đỏ chính con Vua/Tướng đang bị chiếu!",
   "downloadUrl": "https://qagnginngom.github.io/chessminion/"
 }

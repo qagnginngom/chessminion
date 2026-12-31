@@ -1143,12 +1143,32 @@ body.fullscreen-mode .board-frame {
 }
 
 .cell.in-check {
-  animation: pulseCheck 1s infinite alternate;
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.78) 0%, rgba(185, 28, 28, 0.52) 65%, rgba(127, 29, 29, 0.3) 100%) !important;
+  animation: pulseCheck 0.7s ease-in-out infinite alternate;
+}
+
+.cell.in-check::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  border: 3px solid #ff2e2e;
+  box-shadow: 0 0 16px #ff2e2e, inset 0 0 10px rgba(255, 46, 46, 0.8);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.cell.in-check .piece {
+  background: radial-gradient(circle at 32% 26%, #ffe4e6 0%, #f87171 55%, #b91c1c 100%) !important;
+  border-color: #ff1e1e !important;
+  color: #ffffff !important;
+  text-shadow: 0 0 8px #7f1d1d !important;
+  box-shadow: 0 0 0 3px #ff2e2e, 0 0 22px rgba(239, 68, 68, 0.95) !important;
 }
 
 @keyframes pulseCheck {
-  from { box-shadow: inset 0 0 0 3px #e03131; }
-  to { box-shadow: inset 0 0 14px 4px #ff4d4d; }
+  from { box-shadow: inset 0 0 0 3px #ef4444, inset 0 0 12px rgba(239, 68, 68, 0.75); }
+  to   { box-shadow: inset 0 0 0 4px #ff2e2e, inset 0 0 22px rgba(255, 46, 46, 0.95); }
 }
 
 /* Move hints */
