@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '7.1.2';
+const APP_VERSION = '8.0.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -1175,6 +1175,14 @@ function executeMove(fromR, fromC, toR, toC, promoChoice = null, fromRemote = fa
     notation: `${moveSym} ${formatCoord(fromR, fromC)} → ${formatCoord(toR, toC)}${target ? ' ×' + targetSym : ''}`,
     side: moverCtrl,
   });
+
+  // Hero Arena: Piece HP Combat (if attack is non-lethal, target loses HP & darkens; attacker stays put!)
+  if (window.HeroArena && target && !isBluffSelfRescue && window.HeroArena.resolveAttackWithHp(board, fromR, fromC, toR, toC)) {
+    spawnCaptureVFX(fromR, fromC, toR, toC, moving.side, false);
+    playSfx('capture');
+    finishTurn(false);
+    return;
+  }
 
   if (isBluffSelfRescue) {
     // Giải cứu Vua/Tướng chưa lộ diện về vùng 3x3 (ưu tiên từ dưới lên, từ trung tâm sang 2 bên)
@@ -3091,6 +3099,10 @@ if (btnSendReport) {
     thunderlord: { name: 'Lôi Thần',   src: 'assets/avatars/thunderlord.jpg' },
     archmage:    { name: 'Thời Không', src: 'assets/avatars/archmage.jpg' },
     paladin:     { name: 'Thánh Kỵ Sĩ',src: 'assets/avatars/paladin.jpg' },
+    vampire:     { name: 'Huyết Ma',   src: 'assets/avatars/vampire.jpg' },
+    healer:      { name: 'Dược Sư',    src: 'assets/avatars/healer.jpg' },
+    berserker:   { name: 'Cuồng Chiến',src: 'assets/avatars/berserker.jpg' },
+    venom:       { name: 'Độc Sư',     src: 'assets/avatars/venom.jpg' },
   };
 
   const LEGACY_EMOJI_TO_HERO = {

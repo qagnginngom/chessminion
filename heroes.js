@@ -342,15 +342,166 @@
         desc: 'Tốn 115 NL. Hồi sinh quân đồng minh mạnh nhất đã bị ăn, đặt vào ô trống gần Vua/Tướng của bạn!',
       },
     },
+    {
+      id: 'vampire',
+      name: 'Huyết Ma Bá Tước',
+      title: 'Chúa Tể Hút Máu',
+      role: 'Hút Máu',
+      roleTag: '🩸 Công',
+      accent: '#e11d48',
+      avatar: 'assets/avatars/vampire.jpg',
+      quote: 'Mỗi giọt sinh lực của ngươi sẽ thắp sáng lại đội quân của ta!',
+      skill1: {
+        name: 'Huyết Nha Hút Hồn',
+        type: '🩸 Hút Máu',
+        cost: 45,
+        cd: 3,
+        target: 'enemy_nonroyal',
+        desc: 'Tốn 45 NL. Gây 60 sát thương cho 1 quân địch (trừ Vua/Tướng) và hồi ngay +60 HP cho quân mình bị thương nặng nhất!',
+      },
+      ult: {
+        name: 'Huyết Nguyệt Trận',
+        type: '💥 Sát Chiêu',
+        cost: 105,
+        target: 'instant',
+        desc: 'Tốn 105 NL. Rút 55 HP từ tối đa 3 quân địch gần sông nhất và hồi sáng lại máu cho toàn quân mình đang bị thương!',
+      },
+    },
+    {
+      id: 'healer',
+      name: 'Thánh Nữ Dược Sư',
+      title: 'Tiên Dược Cứu Thế',
+      role: 'Hồi Máu',
+      roleTag: '💚 Thủ',
+      accent: '#10b981',
+      avatar: 'assets/avatars/healer.jpg',
+      quote: 'Dưới ánh Cam Lộ, bóng tối thương tích sẽ lập tức tan biến!',
+      skill1: {
+        name: 'Cam Lộ Hồi Xuân',
+        type: '💚 Hồi Máu',
+        cost: 40,
+        cd: 3,
+        target: 'ally',
+        desc: 'Tốn 40 NL. Hồi đầy 100% HP (sáng rực trở lại) và giải độc cho 1 quân đồng minh được chọn!',
+      },
+      ult: {
+        name: 'Thánh Tuyền Phổ Độ',
+        type: '💥 Sát Chiêu',
+        cost: 95,
+        target: 'instant',
+        desc: 'Tốn 95 NL. Hồi đầy 100% HP & giải độc cho TOÀN BỘ quân đồng minh trên bàn cờ + tăng +50 Max HP cho 2 quân chủ lực!',
+      },
+    },
+    {
+      id: 'berserker',
+      name: 'Cuồng Chiến Bạo Vương',
+      title: 'Bạo Chúa Cuồng Nộ',
+      role: 'Cuồng Nộ',
+      roleTag: '💢 Công',
+      accent: '#f97316',
+      avatar: 'assets/avatars/berserker.jpg',
+      quote: 'Càng mất máu càng điên cuồng — kẻ yếu máu tất phải gục ngã!',
+      skill1: {
+        name: 'Huyết Chiến Cuồng Nộ',
+        type: '💢 Công',
+        cost: 50,
+        cd: 3,
+        target: 'ally',
+        desc: 'Tốn 50 NL. Tự hiến 40% HP của 1 quân mình để nhận X2 Sát Thương (Chí Mạng 1-hit) ở đòn tấn công tiếp theo!',
+      },
+      ult: {
+        name: 'Địa Chấn Hủy Diệt',
+        type: '💥 Sát Chiêu',
+        cost: 110,
+        target: 'instant',
+        desc: 'Tốn 110 NL. Gây 100 sát thương chuẩn lên TẤT CẢ quân địch đang bị mất máu (đang tối) trên bàn cờ (trừ Vua/Tướng)!',
+      },
+    },
+    {
+      id: 'venom',
+      name: 'Độc Cô Độc Sư',
+      title: 'Bậc Thầy Cổ Độc',
+      role: 'Độc Dược',
+      roleTag: '☠️ Bẫy',
+      accent: '#84cc16',
+      avatar: 'assets/avatars/venom.jpg',
+      quote: 'Nhìn chúng tối dần từng lượt trong nọc độc thật tuyệt diệu...',
+      skill1: {
+        name: 'Cổ Độc Trúng Đích',
+        type: '☠️ Độc',
+        cost: 45,
+        cd: 3,
+        target: 'enemy_nonroyal',
+        desc: 'Tốn 45 NL. Hạ độc 1 quân địch (trừ Vua/Tướng): mất 35 HP mỗi lượt trong 3 lượt liên tiếp!',
+      },
+      ult: {
+        name: 'Vạn Độc Phệ Tâm',
+        type: '💥 Sát Chiêu',
+        cost: 100,
+        target: 'instant',
+        desc: 'Tốn 100 NL. Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên tối đa 3 quân địch có lượng máu cao nhất (trừ Vua/Tướng)!',
+      },
+    },
   ];
 
   const HERO_MAP = Object.fromEntries(HERO_ROSTER.map((h) => [h.id, h]));
+
+  const PIECE_COMBAT_STATS = {
+    P: { hp: 100, atk: 50 }, p: { hp: 100, atk: 50 },
+    G: { hp: 100, atk: 50 }, a: { hp: 100, atk: 50 },
+    B: { hp: 150, atk: 100 }, e: { hp: 150, atk: 100 },
+    N: { hp: 150, atk: 100 }, h: { hp: 150, atk: 100 },
+    c: { hp: 150, atk: 120 },
+    R: { hp: 200, atk: 150 }, r: { hp: 200, atk: 150 },
+    Q: { hp: 200, atk: 150 },
+    K: { hp: 100, atk: 100 }, k: { hp: 100, atk: 100 },
+  };
+
+  function getPieceStats(type) {
+    return PIECE_COMBAT_STATS[type] || { hp: 100, atk: 50 };
+  }
+
+  function ensurePieceHp(piece) {
+    if (!piece) return;
+    if (typeof piece.maxHp !== 'number' || typeof piece.hp !== 'number') {
+      const st = getPieceStats(piece.type);
+      piece.maxHp = st.hp;
+      piece.hp = st.hp;
+    }
+  }
+
+  function initBoardHp(board, rows, cols) {
+    if (!board) return;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (board[r]?.[c]) {
+          const st = getPieceStats(board[r][c].type);
+          board[r][c].maxHp = st.hp;
+          board[r][c].hp = st.hp;
+        }
+      }
+    }
+  }
+
+  function applyDirectDamage(board, r, c, dmg) {
+    const p = board[r]?.[c];
+    if (!p || p.type === 'K' || p.type === 'k') return false;
+    ensurePieceHp(p);
+    p.hp = Math.max(0, p.hp - dmg);
+    if (p.hp <= 0) {
+      board[r][c] = null;
+      removeStatusAt(r, c);
+      return true; // killed
+    }
+    return false;
+  }
 
   // ==================== RUNTIME STATE ====================
   const state = {
     enabled: false,
     enablePortals: true,
     enablePowerTiles: true,
+    enablePieceHp: true,
     enableFog: false,
 
     draftPhase: 'ban',
@@ -374,7 +525,9 @@
     fireTiles: [],   // [{ r, c, side, ttl }]
     frozen: [],      // [{ r, c, ttl }]
     shields: [],     // [{ r, c, side }]
-    transformed: [], // [{ r, c, origType, side, ttl }] -> Wukong 3-turn Rook & Thunderlord 3-turn Pawn!
+    transformed: [], // [{ r, c, origType, side, ttl }]
+    poisoned: [],    // [{ r, c, side, dmg, ttl }]
+    critBuff: [],    // [{ r, c, side }] -> Berserker X2 damage buff!
     turnCounter: 0,
     lastRevealedEnemyCell: null,
   };
@@ -438,6 +591,8 @@
     state.frozen = [];
     state.shields = [];
     state.transformed = [];
+    state.poisoned = [];
+    state.critBuff = [];
     state.turnCounter = 0;
     state.lastRevealedEnemyCell = null;
 
@@ -448,6 +603,7 @@
     }
 
     if (state.enabled && board) {
+      initBoardHp(board, rows, cols);
       spawnDynamicTerrain(board, rows, cols);
     } else {
       state.portals = [];
@@ -492,6 +648,12 @@
     state.transformed.forEach((tr) => {
       if (tr.r === fromR && tr.c === fromC) { tr.r = toR; tr.c = toC; }
     });
+    state.poisoned.forEach((po) => {
+      if (po.r === fromR && po.c === fromC) { po.r = toR; po.c = toC; }
+    });
+    state.critBuff.forEach((cb) => {
+      if (cb.r === fromR && cb.c === fromC) { cb.r = toR; cb.c = toC; }
+    });
     if (state.hunBuffCell && state.hunBuffCell.r === fromR && state.hunBuffCell.c === fromC) {
       state.hunBuffCell.r = toR;
       state.hunBuffCell.c = toC;
@@ -502,6 +664,8 @@
     state.shields = state.shields.filter((s) => !(s.r === r && s.c === c));
     state.frozen = state.frozen.filter((f) => !(f.r === r && f.c === c));
     state.transformed = state.transformed.filter((tr) => !(tr.r === r && tr.c === c));
+    state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
+    state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
   }
 
   // ==================== EXTRA MOVES FROM POWER TILE (×2) & WIND BUFF ====================
@@ -569,11 +733,63 @@
     return true;
   }
 
+  // Resolve HP Combat when attacking an enemy piece: returns true if target SURVIVED (non-lethal strike)
+  function resolveAttackWithHp(board, fromR, fromC, toR, toC) {
+    if (!state.enabled || !state.enablePieceHp) return false;
+    const attacker = board[fromR]?.[fromC];
+    const target = board[toR]?.[toC];
+    if (!attacker || !target) return false;
+    if (target.type === 'K' || target.type === 'k') return false; // Royal still dies on direct capture!
+
+    ensurePieceHp(attacker);
+    ensurePieceHp(target);
+
+    let dmg = getPieceStats(attacker.type).atk;
+    if (isPowerBoosted(fromR, fromC, attacker.side)) {
+      dmg = Math.round(dmg * 1.5);
+    }
+    const critIdx = state.critBuff.findIndex((cb) => cb.r === fromR && cb.c === fromC);
+    if (critIdx !== -1) {
+      dmg *= 2;
+      state.critBuff.splice(critIdx, 1);
+    }
+
+    if (dmg >= target.hp) {
+      target.hp = 0;
+      return false; // Lethal kill -> proceed with normal capture!
+    }
+
+    // Non-lethal strike: reduce target HP (piece darkens proportionally!), attacker stays put!
+    target.hp = Math.max(1, target.hp - dmg);
+    const lostPct = Math.round(((target.maxHp - target.hp) / target.maxHp) * 100);
+    state.energy[attacker.side] = Math.min(MAX_ENERGY, (state.energy[attacker.side] || 0) + 16);
+    state.energy[target.side] = Math.min(MAX_ENERGY, (state.energy[target.side] || 0) + 12);
+    if (state.cd[attacker.side] > 0) state.cd[attacker.side]--;
+    showToastBanner(`⚔️ ĐÁNH TRỌNG THƯƠNG (-${dmg} HP)!`, `Mục tiêu còn ${target.hp}/${target.maxHp} HP (tối đi ${lostPct}%)!`);
+    updateSkillHUD();
+    return true;
+  }
+
   function onAfterMove(board, rows, cols, moverSide, fromR, fromC, toR, toC, capturedPiece) {
     if (!state.enabled) return { extraTurn: false, finalR: toR, finalC: toC };
 
     moveStatusMarkers(fromR, fromC, toR, toC);
     if (capturedPiece) {
+      // Tick Poison Damage (-35 HP per turn)
+      for (let i = state.poisoned.length - 1; i >= 0; i--) {
+        const po = state.poisoned[i];
+        po.ttl -= 0.5;
+        if (Math.abs(po.ttl - Math.round(po.ttl)) < 0.01) {
+          const killed = applyDirectDamage(board, po.r, po.c, po.dmg || 35);
+          if (killed) {
+            showToastBanner('☠️ ĐỘC PHÁT TỬ VONG!', 'Một quân cờ vừa gục ngã vì Cổ Độc!');
+            state.poisoned.splice(i, 1);
+            continue;
+          }
+        }
+        if (po.ttl <= 0) state.poisoned.splice(i, 1);
+      }
+
       state.frozen = state.frozen.filter((f) => !(f.r === toR && f.c === toC));
       state.transformed = state.transformed.filter((tr) => !(tr.r === toR && tr.c === toC));
     }
@@ -661,6 +877,21 @@
           }
           state.transformed.splice(i, 1);
         }
+      }
+
+      // Tick Poison Damage (-35 HP per turn)
+      for (let i = state.poisoned.length - 1; i >= 0; i--) {
+        const po = state.poisoned[i];
+        po.ttl -= 0.5;
+        if (Math.abs(po.ttl - Math.round(po.ttl)) < 0.01) {
+          const killed = applyDirectDamage(board, po.r, po.c, po.dmg || 35);
+          if (killed) {
+            showToastBanner('☠️ ĐỘC PHÁT TỬ VONG!', 'Một quân cờ vừa gục ngã vì Cổ Độc!');
+            state.poisoned.splice(i, 1);
+            continue;
+          }
+        }
+        if (po.ttl <= 0) state.poisoned.splice(i, 1);
       }
 
       state.frozen = state.frozen
@@ -793,6 +1024,8 @@
       frozen: state.frozen.map((f) => ({ ...f })),
       shields: state.shields.map((s) => ({ ...s })),
       transformed: state.transformed.map((tr) => ({ ...tr })),
+      poisoned: state.poisoned.map((po) => ({ ...po })),
+      critBuff: state.critBuff.map((cb) => ({ ...cb })),
       turnCounter: state.turnCounter,
       lastRevealedEnemyCell: state.lastRevealedEnemyCell ? { ...state.lastRevealedEnemyCell } : null,
     };
@@ -812,6 +1045,8 @@
     state.frozen = (snap.frozen || []).map((f) => ({ ...f }));
     state.shields = (snap.shields || []).map((s) => ({ ...s }));
     state.transformed = (snap.transformed || []).map((tr) => ({ ...tr }));
+    state.poisoned = (snap.poisoned || []).map((po) => ({ ...po }));
+    state.critBuff = (snap.critBuff || []).map((cb) => ({ ...cb }));
     state.turnCounter = snap.turnCounter || 0;
     state.lastRevealedEnemyCell = snap.lastRevealedEnemyCell ? { ...snap.lastRevealedEnemyCell } : null;
     state.targeting = null;
@@ -889,12 +1124,83 @@
       const homeRowMax = side === 'chess' ? rows - 1 : 2;
       const spots = randomEmptyCells(board, rows, cols, 1, homeRowMin, homeRowMax);
       if (spots.length) {
-        board[spots[0].r][spots[0].c] = { type: reviveType, side, revealed: true };
+        const st = getPieceStats(reviveType);
+        board[spots[0].r][spots[0].c] = { type: reviveType, side, revealed: true, hp: st.hp, maxHp: st.hp };
         if (lostList.length) lostList.pop();
         showToastBanner('✨ THÁNH QUANG PHỤC SINH (-115 NL)!', 'Một chiến binh đồng minh vừa hồi sinh trở lại bàn cờ!');
       } else {
         showToastBanner('⚠️ KHÔNG CÒN Ô TRỐNG!', 'Không có ô trống gần Vua/Tướng để hồi sinh!');
       }
+    } else if (hero.id === 'vampire' && slot === 'ult') {
+      const enemies = [];
+      const allies = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = board[r][c];
+          if (!p || p.type === 'K' || p.type === 'k') continue;
+          ensurePieceHp(p);
+          if (p.side === oppSide) enemies.push({ r, c, distMid: Math.abs(r - rows / 2) });
+          else if (p.hp < p.maxHp) allies.push(p);
+        }
+      }
+      enemies.sort((a, b) => a.distMid - b.distMid);
+      let drained = 0;
+      enemies.slice(0, 3).forEach((e) => {
+        applyDirectDamage(board, e.r, e.c, 55);
+        drained += 55;
+      });
+      if (allies.length && drained > 0) {
+        const healEach = Math.ceil(drained / allies.length);
+        allies.forEach((a) => { a.hp = Math.min(a.maxHp, a.hp + healEach); });
+      }
+      showToastBanner('🩸 HUYẾT NGUYỆT TRẬN (-105 NL)!', `Hút máu ${Math.min(3, enemies.length)} quân địch & hồi sáng lại đồng minh!`);
+    } else if (hero.id === 'healer' && slot === 'ult') {
+      let healed = 0;
+      const majors = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = board[r][c];
+          if (!p || p.side !== side) continue;
+          ensurePieceHp(p);
+          if (p.hp < p.maxHp) healed++;
+          p.hp = p.maxHp;
+          state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
+          if (['R', 'r', 'Q', 'c', 'N', 'h'].includes(p.type)) majors.push(p);
+        }
+      }
+      majors.slice(0, 2).forEach((m) => { m.maxHp += 50; m.hp += 50; });
+      showToastBanner('💚 THÁNH TUYỀN PHỔ ĐỘ (-95 NL)!', `Hồi sáng 100% HP toàn quân (${healed} quân hồi phục) & tăng +50 Max HP!`);
+    } else if (hero.id === 'berserker' && slot === 'ult') {
+      let hits = 0;
+      let kills = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = board[r][c];
+          if (!p || p.side !== oppSide || p.type === 'K' || p.type === 'k') continue;
+          ensurePieceHp(p);
+          if (p.hp < p.maxHp) {
+            hits++;
+            if (applyDirectDamage(board, r, c, 100)) kills++;
+          }
+        }
+      }
+      showToastBanner('💢 ĐỊA CHẤN HỦY DIỆT (-110 NL)!', hits ? `Gây 100 sát thương lên ${hits} quân địch mất máu (${kills} hạ gục)!` : 'Chưa có quân địch nào mất máu trên bàn cờ!');
+    } else if (hero.id === 'venom' && slot === 'ult') {
+      const enemies = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = board[r][c];
+          if (!p || p.side !== oppSide || p.type === 'K' || p.type === 'k') continue;
+          ensurePieceHp(p);
+          enemies.push({ r, c, hp: p.hp });
+        }
+      }
+      enemies.sort((a, b) => b.hp - a.hp);
+      enemies.slice(0, 3).forEach((e) => {
+        state.poisoned = state.poisoned.filter((po) => !(po.r === e.r && po.c === e.c));
+        state.poisoned.push({ r: e.r, c: e.c, side: oppSide, dmg: 35, ttl: 3 });
+      });
+      showToastBanner('☠️ VẠN ĐỘC PHỆ TÂM (-100 NL)!', `Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên ${Math.min(3, enemies.length)} quân địch!`);
     }
 
     finishSkillCast(side, slot, hero, cost);
@@ -1015,6 +1321,38 @@
     } else if (hero.id === 'paladin' && tgt.slot === 'skill1') {
       state.shields.push({ r, c, side: tgt.side });
       showToastBanner('✨ HỘ THỂ QUANG MINH (-50 NL)!', 'Bọc Khiên Thánh miễn nhiễm 1 lần bị ăn!');
+    } else if (hero.id === 'vampire' && tgt.slot === 'skill1') {
+      const killed = applyDirectDamage(board, r, c, 60);
+      let weakest = null;
+      for (let ar = 0; ar < rows; ar++) {
+        for (let ac = 0; ac < cols; ac++) {
+          const ap = board[ar][ac];
+          if (ap && ap.side === tgt.side && ap.type !== 'K' && ap.type !== 'k') {
+            ensurePieceHp(ap);
+            if (ap.hp < ap.maxHp && (!weakest || ap.hp / ap.maxHp < weakest.hp / weakest.maxHp)) {
+              weakest = ap;
+            }
+          }
+        }
+      }
+      if (weakest) weakest.hp = Math.min(weakest.maxHp, weakest.hp + 60);
+      showToastBanner('🩸 HUYẾT NHA HÚT HỒN (-45 NL)!', killed ? 'Hút cạn sinh lực hạ gục địch & hồi +60 HP đồng minh!' : 'Gây 60 sát thương & hồi +60 HP cho đồng minh bị thương!');
+    } else if (hero.id === 'healer' && tgt.slot === 'skill1') {
+      ensurePieceHp(targetPiece);
+      targetPiece.hp = targetPiece.maxHp;
+      state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
+      showToastBanner('💚 CAM LỘ HỒI XUÂN (-40 NL)!', 'Hồi đầy 100% HP sáng rực & giải sạch độc!');
+    } else if (hero.id === 'berserker' && tgt.slot === 'skill1') {
+      ensurePieceHp(targetPiece);
+      const sac = Math.max(20, Math.round(targetPiece.maxHp * 0.4));
+      targetPiece.hp = Math.max(10, targetPiece.hp - sac);
+      state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
+      state.critBuff.push({ r, c, side: tgt.side });
+      showToastBanner('💢 HUYẾT CHIẾN CUỒNG NỘ (-50 NL)!', 'Hiến 40% HP nhận X2 Sát Thương (Chí Mạng) cho đòn đánh tới!');
+    } else if (hero.id === 'venom' && tgt.slot === 'skill1') {
+      state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
+      state.poisoned.push({ r, c, side: targetPiece.side, dmg: 35, ttl: 3 });
+      showToastBanner('☠️ CỔ ĐỘC TRÚNG ĐÍCH (-45 NL)!', 'Quân địch trúng độc — mất 35 HP mỗi lượt trong 3 lượt!');
     }
 
     finishSkillCast(tgt.side, tgt.slot, hero, energySpent);
@@ -1136,6 +1474,25 @@
         if (state.traps.some((t) => t.r === r && t.c === c && t.side === viewerSide)) cell.classList.add('tile-trap-ally');
         if (isFrozenAt(r, c)) cell.classList.add('piece-frozen');
         if (hasShieldAt(r, c)) cell.classList.add('piece-shielded');
+        if (state.poisoned.some((po) => po.r === r && po.c === c)) cell.classList.add('piece-poisoned');
+        if (state.critBuff.some((cb) => cb.r === r && cb.c === c)) cell.classList.add('piece-crit-buff');
+
+        // Visual Dark/Light Piece HP Shading (NO ugly health bars — lost HP darkens top portion of the piece!)
+        const pieceObj = board[r]?.[c];
+        if (state.enablePieceHp && pieceObj) {
+          ensurePieceHp(pieceObj);
+          const pieceEl = cell.querySelector('.piece');
+          if (pieceEl) {
+            const lostRatio = Math.max(0, Math.min(0.92, (pieceObj.maxHp - pieceObj.hp) / (pieceObj.maxHp || 1)));
+            pieceEl.title = `${pieceEl.title || ''} • ❤️ ${pieceObj.hp}/${pieceObj.maxHp} HP`;
+            if (lostRatio > 0.01) {
+              const shade = document.createElement('span');
+              shade.className = 'piece-hp-shade';
+              shade.style.height = `${Math.round(lostRatio * 100)}%`;
+              pieceEl.appendChild(shade);
+            }
+          }
+        }
 
         // Show temporary transform badge (e.g. Wukong 3-turn Rook or Thunder 3-turn Pawn)
         const trInfo = state.transformed.find((tr) => tr.r === r && tr.c === c);
@@ -1385,6 +1742,7 @@
     document.getElementById('btn-bp-launch')?.addEventListener('click', () => {
       state.enablePortals = Boolean(document.getElementById('chk-bp-portals')?.checked ?? true);
       state.enablePowerTiles = Boolean(document.getElementById('chk-bp-power')?.checked ?? true);
+      state.enablePieceHp = Boolean(document.getElementById('chk-bp-hp')?.checked ?? true);
       state.enableFog = Boolean(document.getElementById('chk-bp-fog')?.checked ?? false);
       state.enabled = true;
       closeBanPickModal();
@@ -1409,6 +1767,7 @@
     resetMatchState,
     augmentLegalMoves,
     tryBlockCaptureWithShield,
+    resolveAttackWithHp,
     onAfterMove,
     handleSkillTargetClick,
     triggerSkill,

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v7.1.2)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v8.0.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -288,7 +288,7 @@
           <button type="button" class="p5-nav-item p5-nav-hero-arena" id="btn-open-hero-arena" data-accent="violet">
             <span class="p5-arrow">⚡</span>
             <span class="p5-title">CHIẾN THẦN</span>
-            <span class="p5-desc">12 Tướng × 2 Chiêu • Ban/Pick • Cổng &amp; Sương Mù</span>
+            <span class="p5-desc">16 Tướng × 2 Chiêu • Máu Sáng/Tối • Ban/Pick</span>
           </button>
 
           <button type="button" class="p5-nav-item" data-panel="ai" data-accent="cyan">
@@ -346,7 +346,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v7.1.2</span> • 12 Chiến Thần (Max 120 NL) + 100% luật gốc.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v8.0.0</span> • 16 Chiến Thần (Máu Sáng/Tối &amp; 120 NL).</p>
         </div>
       </div>
 
@@ -1064,6 +1064,22 @@
               <img src="assets/avatars/paladin.jpg" alt="Thánh Kỵ Sĩ" />
               <span>Thánh Kỵ Sĩ</span>
             </button>
+            <button type="button" class="avatar-choice hero-choice" data-avatar="vampire" title="Huyết Ma Bá Tước">
+              <img src="assets/avatars/vampire.jpg" alt="Huyết Ma" />
+              <span>Huyết Ma</span>
+            </button>
+            <button type="button" class="avatar-choice hero-choice" data-avatar="healer" title="Thánh Nữ Dược Sư">
+              <img src="assets/avatars/healer.jpg" alt="Dược Sư" />
+              <span>Dược Sư</span>
+            </button>
+            <button type="button" class="avatar-choice hero-choice" data-avatar="berserker" title="Cuồng Chiến Bạo Vương">
+              <img src="assets/avatars/berserker.jpg" alt="Cuồng Chiến" />
+              <span>Cuồng Chiến</span>
+            </button>
+            <button type="button" class="avatar-choice hero-choice" data-avatar="venom" title="Độc Cô Độc Sư">
+              <img src="assets/avatars/venom.jpg" alt="Độc Sư" />
+              <span>Độc Sư</span>
+            </button>
           </div>
         </div>
 
@@ -1565,7 +1581,7 @@
     <div class="bp-shell">
       <div class="bp-header">
         <div>
-          <span class="bp-eyebrow">⚡ ĐẤU TRƯỜNG CHIẾN THẦN • 12 TƯỚNG × 2 CHIÊU</span>
+          <span class="bp-eyebrow">⚡ ĐẤU TRƯỜNG CHIẾN THẦN • 16 TƯỚNG × 2 CHIÊU • MÁU SÁNG/TỐI</span>
           <h2>CẤM &amp; CHỌN TƯỚNG (BAN / PICK)</h2>
         </div>
         <div class="bp-header-actions">
@@ -1590,10 +1606,11 @@
           <div id="bp-inspector" class="bp-inspector"></div>
 
           <div class="bp-terrain-box">
-            <span class="p5-setting-lbl">🌀 ĐỊA HÌNH BIẾN DỊ &amp; SỰ KIỆN BÀN CỜ</span>
+            <span class="p5-setting-lbl">🌀 META MÁU QUÂN CỜ &amp; ĐỊA HÌNH BIẾN DỊ</span>
             <div class="bp-terrain-toggles">
+              <label class="ai-toggle"><input type="checkbox" id="chk-bp-hp" checked /> ❤️ Máu Quân Cờ Sáng/Tối (mất máu tối dần trên mặt quân)</label>
               <label class="ai-toggle"><input type="checkbox" id="chk-bp-portals" checked /> 🌀 Cổng Dịch Chuyển (A ↔ B)</label>
-              <label class="ai-toggle"><input type="checkbox" id="chk-bp-power" checked /> ⚡ Ô Tăng Lực (×2 tầm đánh)</label>
+              <label class="ai-toggle"><input type="checkbox" id="chk-bp-power" checked /> ⚡ Ô Tăng Lực (×2 tầm đánh &amp; +50% sát thương)</label>
               <label class="ai-toggle"><input type="checkbox" id="chk-bp-fog" /> 🌫️ Sương Mù Chiến Tranh</label>
             </div>
           </div>
