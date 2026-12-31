@@ -1,6 +1,6 @@
 {
-  "version": "12.0.0",
+  "version": "12.1.0",
   "releasedAt": "2026-12-31",
-  "notes": "v12.0.0: Tài Khoản Đám Mây Supabase (Đăng Ký / Đăng Nhập đồng bộ xuyên mọi thiết bị), bảo mật PostgreSQL RLS khóa chặt quyền đọc/ghi và chống sửa điểm GATO qua F12 bằng hàm Server RPC.",
+  "notes": "v12.1.0: Thêm nút Đăng Xuất nhanh ngay ngoài Sảnh khi đã đăng nhập, và tối ưu chế độ Điện Thoại Xoay Ngang (bố cục 3 cột: Nhân vật bên trái, Bàn cờ phóng to tối đa ở giữa, 3 Chiêu Chiến Thần bên phải).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

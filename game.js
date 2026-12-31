@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.0.0';
+const APP_VERSION = '12.1.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -4861,6 +4861,7 @@ if (btnSendReport) {
 
   function updateAuthUI() {
     const chip = document.getElementById('btn-open-auth');
+    const quickLogout = document.getElementById('btn-lobby-quick-logout');
     const curLbl = document.getElementById('auth-current-label');
     const btnLogout = document.getElementById('btn-auth-logout');
     const loggedIn = authSession.mode === 'account' && Boolean(authSession.username && authSession.access_token);
@@ -4871,6 +4872,7 @@ if (btnSendReport) {
         ? `☁️ @${authSession.username} • Online Mở`
         : '👤 Khách (Chỉ Đấu Máy) • 🔐 Đăng nhập';
     }
+    if (quickLogout) quickLogout.classList.toggle('hidden', !loggedIn);
     if (curLbl) {
       curLbl.textContent = loggedIn
         ? `☁️ Tài khoản @${authSession.username} (Đồng bộ đám mây bảo mật RLS)`
@@ -5055,6 +5057,10 @@ if (btnSendReport) {
     setTimeout(() => authModalEl?.classList.add('hidden'), 650);
   });
   document.getElementById('btn-auth-logout')?.addEventListener('click', switchToGuestAccount);
+  document.getElementById('btn-lobby-quick-logout')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    switchToGuestAccount();
+  });
 
   // Auto-sync cloud profile on page load if a cloud session is already saved!
   if (authSession.mode === 'account' && authSession.access_token) {
