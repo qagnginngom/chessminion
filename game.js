@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '9.0.0';
+const APP_VERSION = '9.0.1';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2769,21 +2769,8 @@ function startMatchmaking20s() {
       peer = tryHost;
       tryHost.on('connection', (incoming) => {
         if (!mmActive || (conn && conn.open)) { incoming.close(); return; }
-        // Anti-rematch check when guest says hello
-        incoming.once('data', (firstMsg) => {
-          if (firstMsg?.type === 'gato_hello' && firstMsg.peerId && window.GatoProfile?.wasJustMatched(firstMsg.peerId) && mmSeconds > 4) {
-            incoming.send({ type: 'mm_skip_rematch' });
-            setTimeout(() => incoming.close(), 120);
-            return;
-          }
-          mmPeer = null;
-          setupConnection(incoming);
-          if (firstMsg?.type === 'gato_hello') {
-            remoteOppGato = Number(firstMsg.gato) || 1000;
-            remoteOppPeerId = firstMsg.peerId || null;
-            updateNegotiationUI();
-          }
-        });
+        mmPeer = null;
+        setupConnection(incoming);
       });
     });
 
@@ -2799,12 +2786,6 @@ function startMatchmaking20s() {
           isHost = false;
           peer = guestPeer;
           const outConn = guestPeer.connect(slotId, { reliable: true });
-          outConn.on('data', (d) => {
-            if (d?.type === 'mm_skip_rematch') {
-              outConn.close();
-              if (mmActive) mmProbeTimer = setTimeout(probeNextSlot, 400);
-            }
-          });
           outConn.on('open', () => {
             mmPeer = null;
             setupConnection(outConn);
@@ -4232,22 +4213,6 @@ if (btnSendReport) {
     }
     return true;
   }
-
-  document.getElementById('btn-open-hero-arena')?.addEventListener('click', () => {
-    if (!window.HeroArena) return;
-    wizVariant = 'hybrid';
-    wizMode = 'ai';
-    wizAiMap = 'hero';
-    window.HeroArena.openBanPickModal(() => {
-      wizSide = profile.prefSide || 'chess';
-      launchIntoArena();
-      if (arenaMatchSub) arenaMatchSub.textContent = '⚡ Chiến Thần';
-      if (window.HeroArena) {
-        window.HeroArena.resetMatchState(board, ROWS, COLS, wizSide);
-        render();
-      }
-    });
-  });
 
   document.getElementById('btn-hero-skill1')?.addEventListener('click', () => {
     if (!window.HeroArena || !window.HeroArena.state.enabled || gameOver) return;

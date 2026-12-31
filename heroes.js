@@ -2144,7 +2144,6 @@
       wins: 0,
       losses: 0,
       draws: 0,
-      recentOpponents: [], // Peer IDs to avoid back-to-back rematches in auto-matchmaking!
       heroStats: {},       // { [heroId]: { played, wins, losses, draws } }
     };
     try {
@@ -2154,7 +2153,6 @@
       return {
         ...fallback,
         ...parsed,
-        recentOpponents: Array.isArray(parsed.recentOpponents) ? parsed.recentOpponents : [],
         heroStats: parsed.heroStats && typeof parsed.heroStats === 'object' ? parsed.heroStats : {},
       };
     } catch (e) {
@@ -2194,10 +2192,6 @@
       else if (result === 'loss') hs.losses++;
       else hs.draws++;
       gatoData.heroStats[heroId] = hs;
-    }
-
-    if (oppPeerId) {
-      gatoData.recentOpponents = [oppPeerId, ...gatoData.recentOpponents.filter((id) => id !== oppPeerId)].slice(0, 5);
     }
 
     saveGatoData();
@@ -2251,8 +2245,5 @@
     getGatoRank,
     recordMatchOutcome,
     renderGatoProfileUI,
-    wasJustMatched(peerId) {
-      return Boolean(peerId && gatoData.recentOpponents[0] === peerId);
-    },
   };
 })();

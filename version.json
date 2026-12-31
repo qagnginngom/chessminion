@@ -1,5 +1,6 @@
 {
-  "version": "9.0.0",
-  "notes": "Siêu cập nhật v9.0.0: Chiêu 2 Sao Chép Kỹ Năng địch (60 NL, giữ 2/4 lượt, hồi 7 nước) cho cả 16 Tướng; tích hợp 4 Bản Đồ (Cổ Điển, Chiến Thần, Tử Chiến, Cờ Bịp) cho cả Đấu Máy AI & Solo Online; luồng Online Sẵn Sàng → Ban/Pick đồng bộ → Chọn màu cờ (trùng thì Random); Ghép trận 20s theo điểm trình độ GATO chống trùng đối thủ; và Hồ Sơ Nhân Vật thống kê GATO & tỉ lệ thắng 16 Tướng!",
-  "downloadUrl": "https://qagnginngom.github.io/chessminion/"
+  "version": "9.0.1",
+  "releasedAt": "2026-12-31",
+  "notes": "v9.0.1: Gộp Chiến Thần hoàn toàn vào Đấu với AI & Solo Online (bỏ mục riêng ở sảnh), bỏ cơ chế chống ghép trùng khi ghép trận 20s theo GATO.",
+  "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
