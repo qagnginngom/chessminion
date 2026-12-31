@@ -824,6 +824,7 @@
   // --- View Switching ---
   function enter4P() {
     active4p = true;
+    document.body.classList.add('in-4p');
     ['btn-var-hybrid', 'btn-var-chess', 'btn-var-xiangqi'].forEach((id) => {
       document.getElementById(id)?.classList.remove('active');
     });
@@ -836,6 +837,7 @@
     negBarEl?.classList.add('hidden');
     dmBarEl?.classList.add('hidden');
     aiBarEl?.classList.add('hidden');
+    document.getElementById('hero-skill-hud')?.classList.add('hidden');
     fourpView.classList.remove('hidden');
     if (board.length === 0) board = createBoard();
     render();
@@ -844,6 +846,7 @@
   function leave4P() {
     if (!active4p) return;
     active4p = false;
+    document.body.classList.remove('in-4p');
     destroyNet();
     btnVar4p.classList.remove('active');
     fourpView.classList.add('hidden');

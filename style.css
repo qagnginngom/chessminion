@@ -8558,6 +8558,147 @@ body.mode-online .dock-inline-actions {
   border-top: 1px solid rgba(148, 163, 184, 0.18);
 }
 
+/* ==================== V11.0.2: FIX 4-PLAYER CHESS LAYOUT (HIDE 2P ARENA + 2-COLUMN ZERO-SCROLL FIT) ==================== */
+body.in-4p .main-layout,
+.main-layout.hidden {
+  display: none !important;
+}
+body.in-4p #btn-toggle-history {
+  display: none !important;
+}
+body.in-4p .fourp-view {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 390px);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 8px;
+  width: min(1240px, 97vw);
+  height: calc(100dvh - 58px);
+  max-height: calc(100dvh - 58px);
+  margin: 0 auto;
+  overflow: hidden;
+  align-items: stretch;
+}
+body.in-4p .fourp-layout {
+  display: contents !important;
+}
+body.in-4p .fourp-board-wrap {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  justify-self: center;
+  width: min(calc(100dvh - 96px), calc(100vw - 440px), 620px) !important;
+  max-width: min(calc(100dvh - 96px), calc(100vw - 440px), 620px) !important;
+  margin: 0 !important;
+  padding: 6px !important;
+}
+body.in-4p .fourp-turn-banner {
+  margin-bottom: 5px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+}
+body.in-4p .fourp-lobby {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 8px 10px;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+body.in-4p .fourp-lobby-row {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+body.in-4p .fourp-lobby .online-divider {
+  display: none;
+}
+body.in-4p .fourp-lobby .btn {
+  padding: 4px 9px;
+  font-size: 0.73rem;
+}
+body.in-4p .fourp-lobby .room-input {
+  padding: 4px 8px;
+  font-size: 0.74rem;
+  min-width: 110px;
+}
+body.in-4p .fourp-lobby .online-status {
+  font-size: 0.7rem;
+  width: 100%;
+  margin: 0;
+}
+body.in-4p .fourp-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+body.in-4p .fourp-seat {
+  padding: 4px 6px;
+  font-size: 0.68rem;
+  min-width: 0;
+}
+body.in-4p .fourp-seat select {
+  width: 100%;
+  font-size: 0.68rem;
+  padding: 2px 4px;
+}
+body.in-4p .fourp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+body.in-4p .fourp-side {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+body.in-4p .fourp-side .card {
+  padding: 8px 10px;
+  min-width: 0;
+}
+body.in-4p .fourp-side .card-title {
+  font-size: 0.78rem;
+  margin-bottom: 5px;
+}
+body.in-4p .fourp-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+body.in-4p .fp-score-row {
+  padding: 4px 7px;
+  font-size: 0.7rem;
+}
+body.in-4p .fourp-side .move-history {
+  max-height: 110px;
+  font-size: 0.72rem;
+}
+body.in-4p .fourp-side .tips-list {
+  font-size: 0.7rem;
+  line-height: 1.35;
+  padding-left: 15px;
+  margin: 0;
+}
+@media (max-width: 960px) {
+  body.in-4p .fourp-view {
+    display: flex !important;
+    flex-direction: column;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  body.in-4p .fourp-board-wrap {
+    width: min(94vw, 480px) !important;
+    max-width: min(94vw, 480px) !important;
+  }
+}
+
+
 
 
 

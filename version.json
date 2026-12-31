@@ -1,6 +1,6 @@
 {
-  "version": "11.0.1",
+  "version": "11.0.2",
   "releasedAt": "2026-12-31",
-  "notes": "v11.0.1: Gọn bảng Tài Khoản còn 2 tab Đăng Nhập / Đăng Ký + Tài Khoản Khách (bỏ tab Chuyển Thiết Bị thủ công).",
+  "notes": "v11.0.2: Sửa triệt để lỗi giao diện Cờ Vua 4 Người (ẩn hoàn toàn bàn 2P khi vào 4P, cân đối vừa khít 100% không cần cuộn trang ở 1366x720).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
