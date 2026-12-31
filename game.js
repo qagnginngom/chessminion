@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '10.0.0';
+const APP_VERSION = '10.0.1';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2570,7 +2570,10 @@ window.__syncOnlineHeroState = () => {
 
 function setupConnection(connection) {
   conn = connection;
-  conn.on('open', () => {
+  let openHandled = false;
+  const handleConnOpen = () => {
+    if (openHandled) return;
+    openHandled = true;
     stopMatchmaking(false);
     unregisterPublicRoom();
     document.getElementById('lobby-created-room-box')?.classList.add('hidden');
@@ -2585,7 +2588,9 @@ function setupConnection(connection) {
     resetNegotiation();
     updateVariantLabels();
     updateMapCardsUI();
-  });
+  };
+  conn.on('open', handleConnOpen);
+  if (conn.open) handleConnOpen();
 
   conn.on('data', (data) => {
     if (!data || typeof data !== 'object') return;
@@ -2713,13 +2718,15 @@ document.getElementById('btn-map-hero')?.addEventListener('click', () => selectO
 btnMapDeathmatch.addEventListener('click', () => selectOnlineMap('deathmatch'));
 if (btnMapBluff) btnMapBluff.addEventListener('click', () => selectOnlineMap('bluff'));
 
-// ==================== V10.0.0: PUBLIC ROOMS DIRECTORY & 60s LOBBY MATCHMAKING ====================
+// ==================== V10.0.1: CROSS-BROWSER PUBLIC ROOMS + GHOST-PROOF UNIFIED 60s MATCHMAKING ====================
 const PUBLIC_ROOMS_KEY = 'dtdq_public_rooms_v10';
 const pubRoomChan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('dtdq_public_rooms_v10') : null;
 let myHostedPublicCode = null;
+let myPubBeaconPeer = null;
+let remotePublicRooms = [];
 let lobbyRoomPrivacy = 'public'; // 'public' | 'private'
 
-function readPublicRooms() {
+function readLocalPublicRooms() {
   try {
     const arr = JSON.parse(localStorage.getItem(PUBLIC_ROOMS_KEY) || '[]');
     if (!Array.isArray(arr)) return [];
@@ -2730,28 +2737,84 @@ function readPublicRooms() {
   }
 }
 
-function writePublicRooms(list) {
+function writeLocalPublicRooms(list) {
   try {
     localStorage.setItem(PUBLIC_ROOMS_KEY, JSON.stringify(list));
     pubRoomChan?.postMessage({ type: 'rooms_updated' });
   } catch (e) { /* ignore */ }
 }
 
+function startPublicRoomBeacon(meta, slotIdx = 0) {
+  if (typeof Peer === 'undefined' || slotIdx >= 5) return;
+  if (myPubBeaconPeer) {
+    try { myPubBeaconPeer.destroy(); } catch (e) { /* ignore */ }
+    myPubBeaconPeer = null;
+  }
+  const bPeer = new Peer(`dtdq-pubslot-v10-${slotIdx}`);
+  myPubBeaconPeer = bPeer;
+  bPeer.on('open', () => {
+    bPeer.on('connection', (c) => {
+      c.on('open', () => {
+        c.send({ type: 'pub_meta', meta });
+        setTimeout(() => { try { c.close(); } catch (e) { /* ignore */ } }, 400);
+      });
+    });
+  });
+  bPeer.on('error', (err) => {
+    if (err && err.type === 'unavailable-id' && myHostedPublicCode === meta.code) {
+      startPublicRoomBeacon(meta, slotIdx + 1);
+    }
+  });
+}
+
 function registerPublicRoom(meta) {
   if (!meta || !meta.code) return;
   myHostedPublicCode = meta.code;
-  const list = readPublicRooms().filter((r) => r.code !== meta.code);
+  const list = readLocalPublicRooms().filter((r) => r.code !== meta.code);
   list.unshift({ ...meta, ts: Date.now() });
-  writePublicRooms(list.slice(0, 12));
+  writeLocalPublicRooms(list.slice(0, 12));
+  startPublicRoomBeacon(meta, 0);
   renderPublicRoomsList();
 }
 
 function unregisterPublicRoom(code = myHostedPublicCode) {
+  if (myPubBeaconPeer) {
+    try { myPubBeaconPeer.destroy(); } catch (e) { /* ignore */ }
+    myPubBeaconPeer = null;
+  }
   if (!code) return;
-  const list = readPublicRooms().filter((r) => r.code !== code);
-  writePublicRooms(list);
+  const list = readLocalPublicRooms().filter((r) => r.code !== code);
+  writeLocalPublicRooms(list);
   if (code === myHostedPublicCode) myHostedPublicCode = null;
   renderPublicRoomsList();
+}
+
+let pubScanBusy = false;
+function scanRemotePublicRooms() {
+  if (typeof Peer === 'undefined' || pubScanBusy) return;
+  pubScanBusy = true;
+  const found = [];
+  const scanner = new Peer();
+  const finish = () => {
+    pubScanBusy = false;
+    try { scanner.destroy(); } catch (e) { /* ignore */ }
+    remotePublicRooms = found;
+    renderPublicRoomsList();
+  };
+  const masterTimeout = setTimeout(finish, 2200);
+  scanner.on('open', () => {
+    for (let i = 0; i < 4; i++) {
+      const c = scanner.connect(`dtdq-pubslot-v10-${i}`, { reliable: true });
+      c.on('data', (d) => {
+        if (d?.type === 'pub_meta' && d.meta?.code) {
+          if (!found.some((x) => x.code === d.meta.code)) found.push(d.meta);
+          renderPublicRoomsList();
+        }
+      });
+    }
+  });
+  scanner.on('error', () => { /* ignore missing slots */ });
+  setTimeout(() => { clearTimeout(masterTimeout); finish(); }, 2300);
 }
 
 const PUB_VAR_NAMES = { hybrid: '⚔️ Cờ Lai', chess: '♔ Cờ Vua', xiangqi: '帥 Cờ Tướng' };
@@ -2760,12 +2823,15 @@ const PUB_MAP_NAMES = { classic: '🗺️ Cổ Điển', hero: '⚡ Chiến Th�
 function renderPublicRoomsList() {
   const listEl = document.getElementById('lobby-public-rooms-list');
   if (!listEl) return;
-  const rooms = readPublicRooms();
-  if (!rooms.length) {
+  const merged = [...readLocalPublicRooms()];
+  remotePublicRooms.forEach((r) => {
+    if (r?.code && !merged.some((x) => x.code === r.code)) merged.push(r);
+  });
+  if (!merged.length) {
     listEl.innerHTML = `<div class="lpr-empty">Chưa có phòng công khai nào. Hãy bấm <strong>＋ Tạo phòng</strong> để mở bàn!</div>`;
     return;
   }
-  listEl.innerHTML = rooms.map((r) => {
+  listEl.innerHTML = merged.map((r) => {
     const isMine = r.code === myHostedPublicCode;
     return `
       <div class="lpr-row">
@@ -2803,9 +2869,8 @@ function startMatchmaking60s(variantKey = gameVariant, mapKey = onlineMap) {
     setOnlineStatus('Không tải được PeerJS (cần mạng Internet).', 'error');
     return;
   }
-  if (!['classic', 'hero'].includes(mapKey)) {
-    return;
-  }
+  if (!['classic', 'hero'].includes(mapKey)) return;
+
   unregisterPublicRoom();
   document.getElementById('lobby-created-room-box')?.classList.add('hidden');
   disconnectOnline();
@@ -2821,7 +2886,6 @@ function startMatchmaking60s(variantKey = gameVariant, mapKey = onlineMap) {
   let mmElapsed = 1;
 
   const myGato = window.GatoProfile?.data?.gato || 1000;
-  const myTier = Math.round(myGato / 100);
   const overlay = document.getElementById('lobby-mm-overlay');
   const pill = document.getElementById('lmm-mode-pill');
   const titleEl = document.getElementById('lmm-title');
@@ -2833,28 +2897,23 @@ function startMatchmaking60s(variantKey = gameVariant, mapKey = onlineMap) {
   if (pill) pill.textContent = `${PUB_VAR_NAMES[variantKey] || '⚔️ Cờ Lai'} • ${PUB_MAP_NAMES[mapKey] || '🗺️ Cổ Điển'}`;
   if (titleEl) titleEl.textContent = '⚡ ĐANG GHÉP TRẬN ONLINE...';
   if (timerEl) timerEl.textContent = '00:01';
-  if (statusEl) statusEl.textContent = `Đang tìm đối thủ gần trình GATO ${myGato} (±100)...`;
+  if (statusEl) statusEl.textContent = `Đang tìm đối thủ online gần trình nhất (GATO bạn: ${myGato})...`;
   if (btnRetry) btnRetry.classList.add('hidden');
 
-  const prefix = `dtdq-mm-v10-${variantKey}-${mapKey}`;
-  const getSlotsForElapsed = (sec) => {
-    if (sec <= 20) return [`${prefix}-t${myTier}-s0`, `${prefix}-t${myTier}-s1`];
-    if (sec <= 40) return [`${prefix}-t${myTier + 1}-s0`, `${prefix}-t${myTier - 1}-s0`, `${prefix}-t${myTier + 2}-s0`, `${prefix}-t${myTier - 2}-s0`];
-    return [`${prefix}-global-s0`, `${prefix}-global-s1`];
-  };
+  // Unified queue slots per (variant, map) — NO GATO distance cap so 2 browsers match immediately!
+  const slots = [0, 1, 2, 3, 4, 5].map((i) => `dtdq-q10-${variantKey}-${mapKey}-s${i}`);
+  let slotIdx = 0;
 
-  let probeIdx = 0;
-  const probeNextSlot = () => {
+  const trySlot = () => {
     if (!mmActive || onlineConnected) return;
-    const slots = getSlotsForElapsed(mmElapsed);
-    const slotId = slots[probeIdx % slots.length];
-    probeIdx++;
+    const slotId = slots[slotIdx % slots.length];
 
     if (mmPeer) {
       try { mmPeer.destroy(); } catch (e) { /* ignore */ }
       mmPeer = null;
     }
 
+    // Try claiming slotId as Host; if already occupied, connect to that live Host (with 2.5s ghost-timeout!)
     const tryHost = new Peer(slotId);
     mmPeer = tryHost;
 
@@ -2870,42 +2929,76 @@ function startMatchmaking60s(variantKey = gameVariant, mapKey = onlineMap) {
     });
 
     tryHost.on('error', (err) => {
-      if (!mmActive) return;
+      if (!mmActive || onlineConnected) return;
       if (err && err.type === 'unavailable-id') {
         try { tryHost.destroy(); } catch (e) { /* ignore */ }
         const guestPeer = new Peer();
         mmPeer = guestPeer;
+        let connected = false;
+        let ghostTimer = null;
+
         guestPeer.on('open', () => {
-          if (!mmActive) { guestPeer.destroy(); return; }
+          if (!mmActive || onlineConnected) { guestPeer.destroy(); return; }
           isHost = false;
           peer = guestPeer;
           const outConn = guestPeer.connect(slotId, { reliable: true });
+          // Start 5.5s ghost-slot timeout ONLY after guestPeer signaling is ready!
+          ghostTimer = setTimeout(() => {
+            if (!connected && mmActive && !onlineConnected) {
+              try { guestPeer.destroy(); } catch (e) { /* ignore */ }
+              slotIdx++;
+              trySlot();
+            }
+          }, 5500);
           outConn.on('open', () => {
+            connected = true;
+            if (ghostTimer) clearTimeout(ghostTimer);
             mmPeer = null;
-            setupConnection(outConn);
           });
+          outConn.on('error', () => {
+            if (!connected && mmActive && !onlineConnected) {
+              if (ghostTimer) clearTimeout(ghostTimer);
+              try { guestPeer.destroy(); } catch (e) { /* ignore */ }
+              slotIdx++;
+              trySlot();
+            }
+          });
+          // Register setupConnection BEFORE 'open' fires so Guest NEVER misses the open event!
+          setupConnection(outConn);
         });
+
+        guestPeer.on('error', () => {
+          if (!connected && mmActive && !onlineConnected) {
+            if (ghostTimer) clearTimeout(ghostTimer);
+            try { guestPeer.destroy(); } catch (e) { /* ignore */ }
+            slotIdx++;
+            trySlot();
+          }
+        });
+      } else {
+        // Transient signaling error -> retry next slot
+        mmProbeTimer = setTimeout(() => { slotIdx++; trySlot(); }, 1500);
       }
     });
   };
 
-  probeNextSlot();
+  trySlot();
 
   mmTimer = setInterval(() => {
     if (!mmActive) return;
     mmElapsed++;
     if (timerEl) timerEl.textContent = formatMmClock(mmElapsed);
 
-    if (mmElapsed === 21) {
-      if (statusEl) statusEl.textContent = `Mở rộng tìm kiếm GATO ${myGato} (±250)...`;
-      probeNextSlot();
-    } else if (mmElapsed === 41) {
-      if (statusEl) statusEl.textContent = `Mở rộng toàn máy chủ (mọi mức GATO)...`;
-      probeNextSlot();
-    } else if (mmElapsed >= 60) {
+    // Every 8s, if we're waiting on a higher slot (>0), re-check s0 in case it became occupied/free
+    if (mmElapsed % 8 === 0 && !onlineConnected && slotIdx > 0) {
+      slotIdx = 0;
+      trySlot();
+    }
+
+    if (mmElapsed >= 60) {
       stopMatchmaking(false);
       if (titleEl) titleEl.textContent = '⏱️ QUÁ 1 PHÚT CHƯA RA TRẬN!';
-      if (statusEl) statusEl.textContent = 'Chưa tìm thấy đối thủ phù hợp. Hãy bấm Ghép Lại hoặc Tạo Phòng!';
+      if (statusEl) statusEl.textContent = 'Chưa có đối thủ khác cùng chế độ. Hãy bấm Ghép Lại hoặc Tạo Phòng!';
       if (btnRetry) btnRetry.classList.remove('hidden');
     }
   }, 1000);
@@ -3966,6 +4059,7 @@ if (btnSendReport) {
           btnP5CloseEl.classList.add('is-create-room');
         }
         renderPublicRoomsList();
+        scanRemotePublicRooms();
       } else {
         if (btnEnterArena) btnEnterArena.disabled = false;
         if (btnEnterArenaLabel && info.cta) btnEnterArenaLabel.textContent = info.cta;
@@ -4293,7 +4387,10 @@ if (btnSendReport) {
     document.getElementById('lobby-created-room-box')?.classList.add('hidden');
   });
 
-  document.getElementById('btn-refresh-public-rooms')?.addEventListener('click', renderPublicRoomsList);
+  document.getElementById('btn-refresh-public-rooms')?.addEventListener('click', () => {
+    renderPublicRoomsList();
+    scanRemotePublicRooms();
+  });
 
   document.getElementById('lobby-public-rooms-list')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-join-pub-code]');

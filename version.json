@@ -1,6 +1,6 @@
 {
-  "version": "10.0.0",
+  "version": "10.0.1",
   "releasedAt": "2026-12-31",
-  "notes": "v10.0.0: Ban/Pick 6 giây tự chọn ngẫu nhiên, Chiến Thần hỗ trợ cả 3 thể loại bàn cờ (Đấu Máy & Online), gộp nút Sảnh Chính nổi góc trái trong Cài đặt, Ghép trận 1 phút nổi giữa sảnh & Tạo phòng Công khai/Riêng tư kèm danh sách phòng ngay tại Sảnh (bỏ hẳn thanh Online trong bàn đấu).",
+  "notes": "v10.0.1: Bỏ giới hạn khoảng cách GATO khi ghép trận (gộp chung hàng chờ chống kẹt slot ghost, 2 trình duyệt khác nhau ghép trận tức thì trong 1-3s) & quét Phòng Công Khai liên trình duyệt qua PeerJS.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
