@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '5.3.0';
+const APP_VERSION = '5.4.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2421,7 +2421,15 @@ btnMindRead.addEventListener('click', () => {
 function toggleSound() {
   soundEnabled = !soundEnabled;
   const icon = soundEnabled ? '🔊' : '🔇';
-  btnSound.textContent = icon;
+  if (btnSound) {
+    btnSound.textContent = soundEnabled ? 'ĐANG BẬT 🔊' : 'ĐÃ TẮT 🔇';
+    btnSound.classList.toggle('active', soundEnabled);
+  }
+  const p5SoundBtn = document.getElementById('p5-btn-sound-toggle');
+  if (p5SoundBtn) {
+    p5SoundBtn.textContent = soundEnabled ? 'ĐANG BẬT 🔊' : 'ĐÃ TẮT 🔇';
+    p5SoundBtn.classList.toggle('active', soundEnabled);
+  }
   if (btnFsSound) btnFsSound.textContent = icon;
 }
 
@@ -2916,10 +2924,21 @@ if (btnSendReport) {
   const PROFILE_KEY = 'dtdq_user_profile_v1';
 
   const SKIN_NAMES = {
-    wood: '🪵 Gỗ Cổ Điển',
-    jade: '🟢 Ngọc Bích',
-    obsidian: '🌑 Đá Huyền Thiết',
-    royal: '✨ Hoàng Kim',
+    wood: '🪵 Cổ Điển Đông Tây',
+    sakura: '🌸 Anh Đào Huyền Dạ',
+    galaxy: '🌌 Tinh Vân Thiên Hà',
+    aurora: '❄️ Cực Quang Băng Giá',
+    volcano: '🔥 Xích Long Dung Nham',
+    jade: '🌿 Tiên Cảnh Ngọc Bích',
+  };
+
+  const SKIN_DEFAULT_SPACE_FX = {
+    wood: 'spirit',
+    sakura: 'sakura',
+    galaxy: 'meteor',
+    aurora: 'snow',
+    volcano: 'ember',
+    jade: 'spirit',
   };
 
   const VARIANT_META = {
@@ -2965,7 +2984,8 @@ if (btnSendReport) {
       avatar: 'lubu',
       avatarImg: '',     // Custom uploaded DataURL (160x160 compressed JPEG)
       prefSide: 'chess', // 'chess' | 'xiangqi'
-      skin: 'wood',      // 'wood' | 'jade' | 'obsidian' | 'royal'
+      skin: 'wood',      // 'wood' | 'sakura' | 'galaxy' | 'aurora' | 'volcano' | 'jade'
+      spaceFx: 'spirit', // 'spirit' | 'sakura' | 'meteor' | 'snow' | 'ember' | 'off'
       cursorFx: 'gold',  // 'gold' | 'thunder' | 'fire' | 'off'
       showTips: false,
       guestName: 'Kỳ Thủ Khách',
@@ -2975,6 +2995,12 @@ if (btnSendReport) {
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
       const merged = { ...fallback, ...parsed };
+      if (merged.skin === 'obsidian') merged.skin = 'galaxy';
+      if (merged.skin === 'royal') merged.skin = 'volcano';
+      if (!SKIN_NAMES[merged.skin]) merged.skin = 'wood';
+      if (!['spirit', 'sakura', 'meteor', 'snow', 'ember', 'off'].includes(merged.spaceFx)) {
+        merged.spaceFx = SKIN_DEFAULT_SPACE_FX[merged.skin] || 'spirit';
+      }
       if (LEGACY_EMOJI_TO_HERO[merged.avatar]) {
         merged.avatar = LEGACY_EMOJI_TO_HERO[merged.avatar];
       }
@@ -3155,9 +3181,10 @@ if (btnSendReport) {
     });
   }
 
-  // Apply Skin & Profile across Lobby and Arena
+  // Apply Skin, Space FX & Profile across Lobby and Arena
   function applyProfileUI() {
     body.setAttribute('data-board-skin', profile.skin);
+    body.setAttribute('data-space-fx', profile.spaceFx || 'spirit');
     body.setAttribute('data-cursor-fx', profile.cursorFx || 'gold');
 
     const st = computePlayerStats();
@@ -3179,9 +3206,12 @@ if (btnSendReport) {
       setup4pPlayerPreview.textContent = `⚔️ ${profile.name} (${heroLabel})`;
     }
 
-    // Highlight skin & fx buttons in Lobby & Modal
+    // Highlight skin, space-fx & cursor-fx buttons in Lobby, In-Game Drawer & Modal
     document.querySelectorAll('[data-skin]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.skin === profile.skin);
+    });
+    document.querySelectorAll('[data-space-fx]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.spaceFx === (profile.spaceFx || 'spirit'));
     });
     document.querySelectorAll('[data-fx]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.fx === (profile.cursorFx || 'gold'));
@@ -3630,21 +3660,50 @@ if (btnSendReport) {
 
   lobby4pCode.addEventListener('input', renderWizard);
 
-  // Quick Skin & Cursor FX Switcher in Lobby
-  lobbySkinDots.addEventListener('click', (e) => {
-    const chip = e.target.closest('.skin-chip');
-    if (!chip) return;
-    profile.skin = chip.dataset.skin;
+  // Quick Skin, Space FX & Cursor FX Switchers (Synced across Lobby & In-Game Settings Drawer!)
+  function handleSkinSelect(skinKey) {
+    if (!skinKey) return;
+    profile.skin = skinKey;
+    if (SKIN_DEFAULT_SPACE_FX[skinKey]) {
+      profile.spaceFx = SKIN_DEFAULT_SPACE_FX[skinKey];
+    }
     saveProfile();
     applyProfileUI();
+  }
+
+  function handleSpaceFxSelect(fxKey) {
+    if (!fxKey) return;
+    profile.spaceFx = fxKey;
+    saveProfile();
+    applyProfileUI();
+  }
+
+  function handleCursorFxSelect(fxKey) {
+    if (!fxKey) return;
+    profile.cursorFx = fxKey;
+    saveProfile();
+    applyProfileUI();
+  }
+
+  [lobbySkinDots, document.getElementById('ingame-skin-dots')].forEach((wrap) => {
+    wrap?.addEventListener('click', (e) => {
+      const chip = e.target.closest('.skin-chip');
+      if (chip) handleSkinSelect(chip.dataset.skin);
+    });
   });
 
-  document.getElementById('lobby-fx-dots')?.addEventListener('click', (e) => {
-    const chip = e.target.closest('.fx-chip');
-    if (!chip) return;
-    profile.cursorFx = chip.dataset.fx;
-    saveProfile();
-    applyProfileUI();
+  [document.getElementById('lobby-space-fx-dots'), document.getElementById('ingame-space-fx-dots')].forEach((wrap) => {
+    wrap?.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-space-fx]');
+      if (chip) handleSpaceFxSelect(chip.dataset.spaceFx);
+    });
+  });
+
+  [document.getElementById('lobby-fx-dots'), document.getElementById('ingame-fx-dots')].forEach((wrap) => {
+    wrap?.addEventListener('click', (e) => {
+      const chip = e.target.closest('.fx-chip');
+      if (chip) handleCursorFxSelect(chip.dataset.fx);
+    });
   });
 
   btnEnterArena.addEventListener('click', launchIntoArena);
@@ -3656,6 +3715,7 @@ if (btnSendReport) {
   });
 
   btnBackLobby.addEventListener('click', () => {
+    settingsModal?.classList.add('hidden');
     // Pause AI vs AI if running so it doesn't keep playing invisibly in background
     if (typeof aivaiRunning !== 'undefined' && aivaiRunning) {
       document.getElementById('btn-aivai-toggle')?.click();
@@ -3664,6 +3724,26 @@ if (btnSendReport) {
     body.classList.add('in-lobby');
     applyProfileUI();
     renderWizard();
+  });
+
+  document.getElementById('btn-settings-quick-lobby')?.addEventListener('click', () => {
+    btnBackLobby?.click();
+  });
+
+  // In-Game Pawn & Draw Settings Drawer Tabs
+  const p5StTabs = document.getElementById('p5-st-tabs');
+  function switchSettingsTab(tabKey) {
+    if (!p5StTabs) return;
+    p5StTabs.querySelectorAll('.p5-st-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.stab === tabKey);
+    });
+    ['visual', 'audio', 'system'].forEach((k) => {
+      document.getElementById(`stab-${k}`)?.classList.toggle('active', k === tabKey);
+    });
+  }
+  p5StTabs?.addEventListener('click', (e) => {
+    const tab = e.target.closest('.p5-st-tab');
+    if (tab) switchSettingsTab(tab.dataset.stab);
   });
 
   // Lobby Utility Shortcuts
@@ -3688,6 +3768,7 @@ if (btnSendReport) {
     document.getElementById('btn-report')?.click();
   });
   document.getElementById('lobby-btn-settings')?.addEventListener('click', () => {
+    switchSettingsTab('system');
     settingsModal.classList.remove('hidden');
   });
   document.getElementById('btn-arena-more')?.addEventListener('click', () => {
@@ -3696,8 +3777,16 @@ if (btnSendReport) {
   document.getElementById('btn-close-settings')?.addEventListener('click', () => {
     settingsModal.classList.add('hidden');
   });
+  document.getElementById('btn-close-settings-top')?.addEventListener('click', () => {
+    settingsModal.classList.add('hidden');
+  });
   settingsModal?.addEventListener('click', (e) => {
     if (e.target === settingsModal) settingsModal.classList.add('hidden');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && settingsModal && !settingsModal.classList.contains('hidden')) {
+      settingsModal.classList.add('hidden');
+    }
   });
 
   // Customize Profile Modal Logic
@@ -3769,7 +3858,10 @@ if (btnSendReport) {
 
   document.getElementById('btn-open-customize')?.addEventListener('click', openCustomizeModal);
   document.getElementById('btn-edit-profile')?.addEventListener('click', openCustomizeModal);
-  document.getElementById('btn-arena-customize')?.addEventListener('click', openCustomizeModal);
+  document.getElementById('btn-arena-customize')?.addEventListener('click', () => {
+    settingsModal?.classList.add('hidden');
+    openCustomizeModal();
+  });
 
   document.getElementById('btn-close-customize')?.addEventListener('click', () => {
     body.setAttribute('data-board-skin', profile.skin);
@@ -3952,23 +4044,49 @@ if (btnSendReport) {
 
     const SKIN_AMBIENT = {
       wood: ['#f5b942', '#e07a5f', '#93c5fd'],
+      sakura: ['#fbcfe8', '#f472b6', '#f9a8d4'],
+      galaxy: ['#c4b5fd', '#38bdf8', '#e879f9'],
+      aurora: ['#5eead4', '#38bdf8', '#a5f3fc'],
+      volcano: ['#fb923c', '#facc15', '#ef4444'],
       jade: ['#6ee7b7', '#34d399', '#a7f3d0'],
-      obsidian: ['#93c5fd', '#818cf8', '#cbd5e1'],
-      royal: ['#fcd34d', '#f87171', '#fbbf24'],
     };
 
     const GLYPHS = ['✦', '⚔', '♔', '帥', '炮', '♕', '✧'];
 
-    // Background Floating Embers
-    const embers = Array.from({ length: 42 }, () => ({
+    // Background Floating Spirit Orbs / Embers / Snowflakes
+    const embers = Array.from({ length: 56 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
-      r: 1 + Math.random() * 2.3,
-      vy: -(0.18 + Math.random() * 0.45),
-      vx: (Math.random() - 0.5) * 0.28,
+      r: 1.2 + Math.random() * 2.8,
+      vy: -(0.22 + Math.random() * 0.52),
+      vx: (Math.random() - 0.5) * 0.34,
       phase: Math.random() * Math.PI * 2,
       colorIdx: Math.floor(Math.random() * 3),
     }));
+
+    // Falling 3D-Tumbling Sakura Petals
+    const petals = Array.from({ length: 44 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      size: 5 + Math.random() * 6,
+      vx: -(0.45 + Math.random() * 0.7),
+      vy: 0.65 + Math.random() * 0.95,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.045,
+      sway: Math.random() * Math.PI * 2,
+      tone: ['#fbcfe8', '#f9a8d4', '#f472b6', '#ffe4e6'][Math.floor(Math.random() * 4)],
+    }));
+
+    // Twinkling Deep-Space Stars + Shooting Meteors
+    const stars = Array.from({ length: 75 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 0.7 + Math.random() * 1.6,
+      phase: Math.random() * Math.PI * 2,
+      color: ['#ffffff', '#bae6fd', '#e9d5ff', '#fef08a'][Math.floor(Math.random() * 4)],
+    }));
+    const meteors = [];
+    let lastMeteorSpawn = 0;
 
     // Cursor Trail & Burst State
     const trail = [];
@@ -4128,31 +4246,168 @@ if (btnSendReport) {
         reticleEl.style.transform = `translate3d(${retX.toFixed(1)}px, ${retY.toFixed(1)}px, 0)`;
       }
 
-      // 1. Render Ambient Floating Embers (paused only if user turned FX off)
-      if (mode !== 'off') {
+      // 1. Render 60fps Dynamic Space FX (Spirit / Sakura / Meteor / Snow+Aurora / Ember)
+      const spaceFx = body.getAttribute('data-space-fx') || profile.spaceFx || 'spirit';
+      if (spaceFx !== 'off') {
         const skinKey = body.getAttribute('data-board-skin') || 'wood';
         const ambColors = SKIN_AMBIENT[skinKey] || SKIN_AMBIENT.wood;
-        for (let i = 0; i < embers.length; i++) {
-          const em = embers[i];
-          em.y += em.vy;
-          em.x += em.vx + Math.sin(now * 0.001 + em.phase) * 0.18;
-          if (em.y < -10) {
-            em.y = H + 10;
-            em.x = Math.random() * W;
-          }
-          if (em.x < -10) em.x = W + 10;
-          if (em.x > W + 10) em.x = -10;
 
-          const alpha = 0.2 + 0.35 * (0.5 + 0.5 * Math.sin(now * 0.0022 + em.phase));
+        if (spaceFx === 'sakura') {
+          for (let i = 0; i < petals.length; i++) {
+            const p = petals[i];
+            p.x += p.vx + Math.sin(now * 0.0014 + p.sway) * 0.55;
+            p.y += p.vy;
+            p.rot += p.vrot;
+            if (p.y > H + 20 || p.x < -24) {
+              p.y = -14 - Math.random() * 30;
+              p.x = Math.random() * (W + 140);
+            }
+            const flip = 0.45 + 0.55 * Math.abs(Math.cos(now * 0.002 + p.sway));
+            bgCtx.save();
+            bgCtx.translate(p.x, p.y);
+            bgCtx.rotate(p.rot);
+            bgCtx.scale(1, flip);
+            bgCtx.globalAlpha = 0.68;
+            bgCtx.fillStyle = p.tone;
+            bgCtx.shadowBlur = 10;
+            bgCtx.shadowColor = '#f472b6';
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, -p.size);
+            bgCtx.bezierCurveTo(p.size * 0.9, -p.size * 0.5, p.size * 0.8, p.size * 0.7, 0, p.size);
+            bgCtx.bezierCurveTo(-p.size * 0.8, p.size * 0.7, -p.size * 0.9, -p.size * 0.5, 0, -p.size);
+            bgCtx.fill();
+            bgCtx.restore();
+          }
+        } else if (spaceFx === 'meteor') {
+          for (let i = 0; i < stars.length; i++) {
+            const st = stars[i];
+            const tw = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(now * 0.0028 + st.phase));
+            bgCtx.save();
+            bgCtx.globalAlpha = tw;
+            bgCtx.fillStyle = st.color;
+            bgCtx.beginPath();
+            bgCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            bgCtx.fill();
+            bgCtx.restore();
+          }
+          if (now - lastMeteorSpawn > 950 && meteors.length < 5) {
+            lastMeteorSpawn = now;
+            meteors.push({
+              x: W * (0.25 + Math.random() * 0.85),
+              y: -20 + Math.random() * (H * 0.25),
+              vx: -(7 + Math.random() * 5),
+              vy: 4.5 + Math.random() * 3.5,
+              len: 85 + Math.random() * 90,
+              life: 1,
+              color: Math.random() < 0.5 ? '#7dd3fc' : '#e879f9',
+            });
+          }
+          for (let i = meteors.length - 1; i >= 0; i--) {
+            const m = meteors[i];
+            m.x += m.vx;
+            m.y += m.vy;
+            m.life -= 0.016;
+            if (m.life <= 0 || m.x < -150 || m.y > H + 150) {
+              meteors.splice(i, 1);
+              continue;
+            }
+            const grad = bgCtx.createLinearGradient(m.x, m.y, m.x - m.vx * 11, m.y - m.vy * 11);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.35, m.color);
+            grad.addColorStop(1, 'transparent');
+            bgCtx.save();
+            bgCtx.globalAlpha = Math.min(1, m.life * 1.3);
+            bgCtx.strokeStyle = grad;
+            bgCtx.lineWidth = 2.4;
+            bgCtx.lineCap = 'round';
+            bgCtx.shadowBlur = 14;
+            bgCtx.shadowColor = m.color;
+            bgCtx.beginPath();
+            bgCtx.moveTo(m.x, m.y);
+            bgCtx.lineTo(m.x - m.vx * 11, m.y - m.vy * 11);
+            bgCtx.stroke();
+            bgCtx.restore();
+          }
+        } else if (spaceFx === 'snow') {
+          // Subtle Northern Aurora Wave at top
           bgCtx.save();
-          bgCtx.globalAlpha = alpha;
-          bgCtx.fillStyle = ambColors[em.colorIdx % ambColors.length];
-          bgCtx.shadowBlur = 10;
-          bgCtx.shadowColor = bgCtx.fillStyle;
+          const aGrad = bgCtx.createLinearGradient(0, 0, W, H * 0.38);
+          aGrad.addColorStop(0, 'rgba(45, 212, 191, 0.09)');
+          aGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.12)');
+          aGrad.addColorStop(1, 'rgba(129, 140, 248, 0.08)');
+          bgCtx.fillStyle = aGrad;
           bgCtx.beginPath();
-          bgCtx.arc(em.x, em.y, em.r, 0, Math.PI * 2);
+          bgCtx.moveTo(0, 0);
+          for (let sx = 0; sx <= W; sx += 80) {
+            const sy = H * 0.16 + Math.sin(sx * 0.004 + now * 0.0009) * 34 + Math.cos(sx * 0.008 - now * 0.0006) * 18;
+            bgCtx.lineTo(sx, sy);
+          }
+          bgCtx.lineTo(W, 0);
+          bgCtx.closePath();
           bgCtx.fill();
           bgCtx.restore();
+
+          for (let i = 0; i < embers.length; i++) {
+            const fl = embers[i];
+            fl.y += Math.abs(fl.vy) * 1.45 + 0.35;
+            fl.x += Math.sin(now * 0.0012 + fl.phase) * 0.55;
+            if (fl.y > H + 12) { fl.y = -10; fl.x = Math.random() * W; }
+            if (fl.x < -12) fl.x = W + 12;
+            if (fl.x > W + 12) fl.x = -12;
+            bgCtx.save();
+            bgCtx.globalAlpha = 0.45 + 0.35 * Math.sin(now * 0.002 + fl.phase);
+            bgCtx.fillStyle = '#e0f2fe';
+            bgCtx.shadowBlur = 10;
+            bgCtx.shadowColor = '#38bdf8';
+            bgCtx.beginPath();
+            bgCtx.arc(fl.x, fl.y, fl.r * 1.15, 0, Math.PI * 2);
+            bgCtx.fill();
+            bgCtx.restore();
+          }
+        } else if (spaceFx === 'ember') {
+          const emberPal = ['#fde047', '#fb923c', '#ef4444'];
+          for (let i = 0; i < embers.length; i++) {
+            const em = embers[i];
+            em.y += em.vy * 2.2 - 0.35;
+            em.x += em.vx * 1.6 + Math.sin(now * 0.0025 + em.phase) * 0.65;
+            if (em.y < -12) { em.y = H + 12; em.x = Math.random() * W; }
+            if (em.x < -12) em.x = W + 12;
+            if (em.x > W + 12) em.x = -12;
+            const alpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.005 + em.phase));
+            bgCtx.save();
+            bgCtx.globalAlpha = alpha;
+            bgCtx.fillStyle = emberPal[em.colorIdx % 3];
+            bgCtx.shadowBlur = 14;
+            bgCtx.shadowColor = '#f97316';
+            bgCtx.beginPath();
+            bgCtx.arc(em.x, em.y, em.r * 1.05, 0, Math.PI * 2);
+            bgCtx.fill();
+            bgCtx.restore();
+          }
+        } else {
+          // Default: Glowing Spirit Fireflies (Linh Khí)
+          for (let i = 0; i < embers.length; i++) {
+            const em = embers[i];
+            em.y += em.vy;
+            em.x += em.vx + Math.sin(now * 0.001 + em.phase) * 0.22;
+            if (em.y < -10) {
+              em.y = H + 10;
+              em.x = Math.random() * W;
+            }
+            if (em.x < -10) em.x = W + 10;
+            if (em.x > W + 10) em.x = -10;
+
+            const alpha = 0.24 + 0.38 * (0.5 + 0.5 * Math.sin(now * 0.0022 + em.phase));
+            bgCtx.save();
+            bgCtx.globalAlpha = alpha;
+            bgCtx.fillStyle = ambColors[em.colorIdx % ambColors.length];
+            bgCtx.shadowBlur = 12;
+            bgCtx.shadowColor = bgCtx.fillStyle;
+            bgCtx.beginPath();
+            bgCtx.arc(em.x, em.y, em.r, 0, Math.PI * 2);
+            bgCtx.fill();
+            bgCtx.restore();
+          }
         }
       }
 
@@ -5380,6 +5635,16 @@ if (btnSendReport) {
     const btnArenaNext = document.getElementById('btn-arena-bgm-next');
     const p5BgmTracks = document.getElementById('p5-bgm-tracks');
 
+    // Synced In-Game Settings Drawer BGM Controls
+    const btnInPlay = document.getElementById('btn-ingame-bgm-toggle');
+    const btnInNext = document.getElementById('btn-ingame-bgm-next');
+    const inVolSlider = document.getElementById('ingame-bgm-volume-slider');
+    const inVolPct = document.getElementById('ingame-bgm-vol-pct');
+    const inTrackNameEl = document.getElementById('ingame-bgm-track-name');
+    const inTrackSubEl = document.getElementById('ingame-bgm-track-sub');
+    const inEqEl = document.getElementById('ingame-bgm-eq');
+    const inBgmTracks = document.getElementById('ingame-bgm-tracks');
+
     let bgmCtx = null;
     let masterGain = null;
     let bgmPlaying = false;
@@ -5388,6 +5653,8 @@ if (btnSendReport) {
     let bgmVol = parseInt(localStorage.getItem('dtdq_bgm_vol') || '35', 10);
     if (Number.isNaN(bgmVol)) bgmVol = 35;
     if (volSlider) volSlider.value = String(bgmVol);
+    if (inVolSlider) inVolSlider.value = String(bgmVol);
+    if (inVolPct) inVolPct.textContent = `${bgmVol}%`;
 
     let stepIdx = 0;
     let bgmTimer = null;
@@ -5527,20 +5794,27 @@ if (btnSendReport) {
 
     function syncBgmUI() {
       const tr = BGM_TRACKS[trackIdx];
-      if (trackNameEl) trackNameEl.textContent = tr.name;
-      if (trackSubEl) trackSubEl.textContent = bgmPlaying ? `Đang phát • ${tr.sub}` : `${tr.sub} • Bấm ▶ để phát`;
-      if (btnPlay) {
-        btnPlay.textContent = bgmPlaying ? '⏸' : '▶';
-        btnPlay.classList.toggle('playing', bgmPlaying);
-      }
-      if (eqEl) eqEl.classList.toggle('playing', bgmPlaying);
+      const subTxt = bgmPlaying ? `Đang phát • ${tr.sub}` : `${tr.sub} • Bấm ▶ để phát`;
+      [trackNameEl, inTrackNameEl].forEach((el) => { if (el) el.textContent = tr.name; });
+      [trackSubEl, inTrackSubEl].forEach((el) => { if (el) el.textContent = subTxt; });
+      [btnPlay, btnInPlay].forEach((btn) => {
+        if (!btn) return;
+        btn.textContent = bgmPlaying ? '⏸' : '▶';
+        btn.classList.toggle('playing', bgmPlaying);
+      });
+      [eqEl, inEqEl].forEach((el) => { if (el) el.classList.toggle('playing', bgmPlaying); });
       if (btnArenaBgm) {
         btnArenaBgm.textContent = bgmPlaying ? `🎵 ${tr.name.split(' ')[1] || 'BGM'}` : '🎵 Nhạc';
         btnArenaBgm.classList.toggle('active', bgmPlaying);
       }
-      p5BgmTracks?.querySelectorAll('[data-track]').forEach((b) => {
-        b.classList.toggle('active', parseInt(b.dataset.track, 10) === trackIdx);
+      [p5BgmTracks, inBgmTracks].forEach((wrap) => {
+        wrap?.querySelectorAll('[data-track]').forEach((b) => {
+          b.classList.toggle('active', parseInt(b.dataset.track, 10) === trackIdx);
+        });
       });
+      if (volSlider) volSlider.value = String(bgmVol);
+      if (inVolSlider) inVolSlider.value = String(bgmVol);
+      if (inVolPct) inVolPct.textContent = `${bgmVol}%`;
     }
 
     function startBgm() {
@@ -5575,22 +5849,32 @@ if (btnSendReport) {
 
     btnPlay?.addEventListener('click', toggleBgm);
     btnNext?.addEventListener('click', () => selectTrack(trackIdx + 1, true));
+    btnInPlay?.addEventListener('click', toggleBgm);
+    btnInNext?.addEventListener('click', () => selectTrack(trackIdx + 1, true));
     btnArenaBgm?.addEventListener('click', toggleBgm);
     btnArenaNext?.addEventListener('click', () => selectTrack(trackIdx + 1, true));
 
-    p5BgmTracks?.addEventListener('click', (e) => {
-      const chip = e.target.closest('[data-track]');
-      if (!chip) return;
-      selectTrack(parseInt(chip.dataset.track, 10) || 0, true);
+    [p5BgmTracks, inBgmTracks].forEach((wrap) => {
+      wrap?.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-track]');
+        if (!chip) return;
+        selectTrack(parseInt(chip.dataset.track, 10) || 0, true);
+      });
     });
 
-    volSlider?.addEventListener('input', () => {
-      bgmVol = parseInt(volSlider.value, 10) || 0;
+    function setBgmVolume(val) {
+      bgmVol = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
       localStorage.setItem('dtdq_bgm_vol', String(bgmVol));
+      if (volSlider) volSlider.value = String(bgmVol);
+      if (inVolSlider) inVolSlider.value = String(bgmVol);
+      if (inVolPct) inVolPct.textContent = `${bgmVol}%`;
       if (masterGain && bgmCtx) {
         masterGain.gain.setTargetAtTime((bgmVol / 100) * 0.42, bgmCtx.currentTime, 0.04);
       }
-    });
+    }
+
+    volSlider?.addEventListener('input', () => setBgmVolume(volSlider.value));
+    inVolSlider?.addEventListener('input', () => setBgmVolume(inVolSlider.value));
 
     syncBgmUI();
   })();

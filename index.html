@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v5.3.0)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v5.4.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body class="in-lobby" data-board-skin="wood" data-cursor-fx="gold">
+<body class="in-lobby" data-board-skin="wood" data-space-fx="spirit" data-cursor-fx="gold">
   <!-- Dual-Realm Atmospheric Nebulas & Rotating Yin-Yang Bagua (Bát Quái Âm Dương) -->
   <div class="realm-backdrop" aria-hidden="true">
     <div class="nebula nebula-east"></div>
@@ -340,7 +340,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v5.3.0</span> • Giữ nguyên 100% luật &amp; chế độ gốc.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v5.4.0</span> • Giữ nguyên 100% luật &amp; chế độ gốc.</p>
         </div>
       </div>
 
@@ -513,17 +513,31 @@
               <!-- Panel 6: SETTINGS & PERSONALIZATION (Inspired by 00:01-00:03 SETTINGS drawer!) -->
               <div id="setup-settings" class="setup-block hidden">
                 <div class="p5-setting-row">
-                  <span class="p5-setting-lbl">CHỦ ĐỀ BÀN CỜ</span>
-                  <div class="skin-dots" id="lobby-skin-dots">
-                    <button type="button" class="skin-chip active" data-skin="wood">🪵 Gỗ</button>
-                    <button type="button" class="skin-chip" data-skin="jade">🟢 Ngọc</button>
-                    <button type="button" class="skin-chip" data-skin="obsidian">🌑 Đá Đen</button>
-                    <button type="button" class="skin-chip" data-skin="royal">✨ Hoàng Kim</button>
+                  <span class="p5-setting-lbl">CHỦ ĐỀ KHÔNG GIAN &amp; BÀN CỜ (6 PHONG CÁCH)</span>
+                  <div class="skin-dots theme-grid-6" id="lobby-skin-dots">
+                    <button type="button" class="skin-chip active" data-skin="wood">🪵 Cổ Điển</button>
+                    <button type="button" class="skin-chip" data-skin="sakura">🌸 Anh Đào</button>
+                    <button type="button" class="skin-chip" data-skin="galaxy">🌌 Thiên Hà</button>
+                    <button type="button" class="skin-chip" data-skin="aurora">❄️ Cực Quang</button>
+                    <button type="button" class="skin-chip" data-skin="volcano">🔥 Dung Nham</button>
+                    <button type="button" class="skin-chip" data-skin="jade">🌿 Ngọc Bích</button>
                   </div>
                 </div>
 
                 <div class="p5-setting-row">
-                  <span class="p5-setting-lbl">HIỆU ỨNG CHUỘT &amp; CHIẾN TRƯỜNG</span>
+                  <span class="p5-setting-lbl">HIỆU ỨNG KHÔNG GIAN ĐỘNG (60FPS)</span>
+                  <div class="fx-dots theme-grid-6" id="lobby-space-fx-dots">
+                    <button type="button" class="fx-chip active" data-space-fx="spirit">✨ Linh Khí</button>
+                    <button type="button" class="fx-chip" data-space-fx="sakura">🌸 Hoa Rơi</button>
+                    <button type="button" class="fx-chip" data-space-fx="meteor">☄️ Sao Băng</button>
+                    <button type="button" class="fx-chip" data-space-fx="snow">❄️ Tuyết Bay</button>
+                    <button type="button" class="fx-chip" data-space-fx="ember">🔥 Tàn Lửa</button>
+                    <button type="button" class="fx-chip" data-space-fx="off">🚫 Tắt Nền</button>
+                  </div>
+                </div>
+
+                <div class="p5-setting-row">
+                  <span class="p5-setting-lbl">HIỆU ỨNG VỆT CHUỘT</span>
                   <div class="fx-dots" id="lobby-fx-dots">
                     <button type="button" class="fx-chip active" data-fx="gold">✨ Kim Quang</button>
                     <button type="button" class="fx-chip" data-fx="thunder">⚡ Lôi Điện</button>
@@ -626,12 +640,9 @@
 
   <!-- ==================== MÀN HÌNH 2: BÀN ĐẤU (CLEAN IN-GAME ARENA) ==================== -->
   <div class="app-container arena-screen">
-    <!-- Clean, Focused Single-Row In-Game Top Bar -->
+    <!-- Clean, Minimal Single-Row In-Game Top Bar (Only Rules, Fullscreen & Settings!) -->
     <header class="top-bar arena-top-bar">
       <div class="arena-left-nav">
-        <button type="button" id="btn-back-lobby" class="btn btn-lobby-back btn-sm" title="Quay về Sảnh để đổi chế độ hoặc thể loại cờ">
-          🏠 Sảnh Chính
-        </button>
         <div class="arena-match-context">
           <strong id="arena-match-title">⚔️ Cờ Lai Đông Tây</strong>
           <span id="arena-match-sub" class="arena-sub-pill">🤖 Đấu Máy</span>
@@ -658,13 +669,11 @@
         </div>
       </div>
 
-      <!-- Clean Icon-First Utility Controls (Music tucked neatly into Settings!) -->
+      <!-- Ultra-Clean In-Game Controls: ONLY Luật, Full & Cài đặt (Everything else is categorized inside Cài đặt!) -->
       <div class="controls arena-controls">
-        <button type="button" id="btn-arena-customize" class="btn btn-glass btn-sm" title="Đổi giao diện bàn cờ &amp; hồ sơ">🎨 Giao diện</button>
-        <button id="btn-rules" class="btn btn-glass btn-sm" title="Xem luật chơi chi tiết">📖 Luật</button>
-        <button id="btn-sound" class="btn btn-glass btn-sm" title="Bật/tắt âm thanh hiệu ứng">🔊</button>
+        <button id="btn-rules" class="btn btn-glass btn-sm" title="Xem sổ tay luật chơi chi tiết">📖 Luật</button>
         <button id="btn-fullscreen" class="btn btn-glass btn-sm" title="Toàn màn hình bàn cờ">⛶ Full</button>
-        <button type="button" id="btn-arena-more" class="btn btn-glass btn-sm" title="Cài đặt Nhạc EDM, Gemini AI &amp; Báo cáo">⚙️</button>
+        <button type="button" id="btn-arena-more" class="btn btn-glass btn-sm btn-arena-settings" title="Mở Cài đặt (Không gian, Nhạc EDM, Sảnh Chính, Gemini AI)">⚙️ Cài đặt</button>
       </div>
     </header>
 
@@ -1077,34 +1086,48 @@
         </div>
 
         <div class="cust-section">
-          <label class="cust-label">4. Chủ đề màu sắc bàn cờ (Áp dụng tức thì):</label>
+          <label class="cust-label">4. Chủ đề không gian &amp; bàn cờ (Áp dụng tức thì):</label>
           <div class="skin-cards-grid" id="modal-skin-cards">
             <button type="button" class="skin-card active" data-skin="wood">
               <span class="skin-swatch swatch-wood"></span>
               <div>
-                <strong>🪵 Gỗ Cổ Điển</strong>
-                <small>Ấm áp, truyền thống</small>
+                <strong>🪵 Cổ Điển Đông Tây</strong>
+                <small>Gỗ trầm ấm, truyền thống</small>
+              </div>
+            </button>
+            <button type="button" class="skin-card" data-skin="sakura">
+              <span class="skin-swatch swatch-sakura"></span>
+              <div>
+                <strong>🌸 Anh Đào Huyền Dạ</strong>
+                <small>Tím hồng dạ hội, hoa rơi</small>
+              </div>
+            </button>
+            <button type="button" class="skin-card" data-skin="galaxy">
+              <span class="skin-swatch swatch-galaxy"></span>
+              <div>
+                <strong>🌌 Tinh Vân Thiên Hà</strong>
+                <small>Vũ trụ sâu thẳm, sao băng</small>
+              </div>
+            </button>
+            <button type="button" class="skin-card" data-skin="aurora">
+              <span class="skin-swatch swatch-aurora"></span>
+              <div>
+                <strong>❄️ Cực Quang Băng Giá</strong>
+                <small>Xanh ngọc băng tuyết</small>
+              </div>
+            </button>
+            <button type="button" class="skin-card" data-skin="volcano">
+              <span class="skin-swatch swatch-volcano"></span>
+              <div>
+                <strong>🔥 Xích Long Dung Nham</strong>
+                <small>Hoàng kim rực lửa chiến trận</small>
               </div>
             </button>
             <button type="button" class="skin-card" data-skin="jade">
               <span class="skin-swatch swatch-jade"></span>
               <div>
-                <strong>🟢 Ngọc Bích</strong>
-                <small>Thanh nhã, dịu mắt</small>
-              </div>
-            </button>
-            <button type="button" class="skin-card" data-skin="obsidian">
-              <span class="skin-swatch swatch-obsidian"></span>
-              <div>
-                <strong>🌑 Đá Huyền Thiết</strong>
-                <small>Hiện đại, tương phản cao</small>
-              </div>
-            </button>
-            <button type="button" class="skin-card" data-skin="royal">
-              <span class="skin-swatch swatch-royal"></span>
-              <div>
-                <strong>✨ Hoàng Kim</strong>
-                <small>Cung điện sang trọng</small>
+                <strong>🌿 Tiên Cảnh Ngọc Bích</strong>
+                <small>Thanh nhã, linh khí dịu mắt</small>
               </div>
             </button>
           </div>
@@ -1134,42 +1157,150 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL CÀI ĐẶT NÂNG CAO & GEMINI AI ==================== -->
-  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-content customize-modal-content">
-      <div class="modal-header">
-        <h2>⚙️ Tiện Ích Nâng Cao &amp; Gemini AI</h2>
-        <button type="button" id="btn-close-settings" class="btn-close" aria-label="Đóng">✕</button>
-      </div>
-      <div class="customize-body">
-        <div class="cust-section">
-          <div class="card-title">🧠 Phân tích ván đấu bằng Gemini AI</div>
-          <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:10px;">
-            Khi bật, Gemini sẽ tự động tổng kết và nhận xét chiến thuật sau mỗi trận kết thúc.
-          </p>
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <label class="ai-toggle"><input type="checkbox" id="chk-gemini" /> Bật Gemini phân tích sau trận (tiết kiệm token)</label>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <input id="input-gemini-key" type="password" class="room-input key-input" style="flex:1;min-width:200px;" placeholder="Dán Gemini API key..." autocomplete="off" />
-              <select id="input-gemini-model" class="ai-select" title="Chọn model Flash-Lite">
-                <option value="gemini-flash-lite-latest">Flash-Lite (Mới nhất)</option>
-                <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
-                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
-              </select>
+  <!-- ==================== NGĂN KÉO CÀI ĐẶT VÁT CHÉO TRONG TRẬN (PAWN & DRAW STYLE) ==================== -->
+  <div id="settings-modal" class="modal p5-settings-modal hidden" role="dialog" aria-modal="true">
+    <div class="p5-ingame-drawer" id="p5-ingame-drawer">
+      <div class="p5-ingame-slash-edge" aria-hidden="true"></div>
+
+      <div class="p5-ingame-inner">
+        <!-- Slanted Header -->
+        <div class="p5-drawer-header">
+          <div>
+            <h2>CÀI ĐẶT</h2>
+            <p>Phân loại Không Gian, Âm Thanh &amp; Điều Hướng Sảnh Chính</p>
+          </div>
+          <button type="button" id="btn-close-settings-top" class="p5-close-x" aria-label="Đóng cài đặt">✕</button>
+        </div>
+
+        <!-- 3 Categorized Diagonal Tabs -->
+        <div class="p5-st-tabs" id="p5-st-tabs">
+          <button type="button" class="p5-st-tab active" data-stab="visual">🎨 Không Gian</button>
+          <button type="button" class="p5-st-tab" data-stab="audio">🎵 Âm Thanh</button>
+          <button type="button" class="p5-st-tab" data-stab="system">⚙️ Hệ Thống &amp; Sảnh</button>
+        </div>
+
+        <!-- Scrollable Category Panes -->
+        <div class="p5-st-body">
+          <!-- TAB 1: KHÔNG GIAN & MÀU SẮC -->
+          <div class="p5-st-pane active" id="stab-visual">
+            <div class="p5-setting-row">
+              <span class="p5-setting-lbl">CHỦ ĐỀ KHÔNG GIAN &amp; BÀN CỜ (6 PHONG CÁCH)</span>
+              <div class="skin-dots theme-grid-6" id="ingame-skin-dots">
+                <button type="button" class="skin-chip active" data-skin="wood">🪵 Cổ Điển</button>
+                <button type="button" class="skin-chip" data-skin="sakura">🌸 Anh Đào</button>
+                <button type="button" class="skin-chip" data-skin="galaxy">🌌 Thiên Hà</button>
+                <button type="button" class="skin-chip" data-skin="aurora">❄️ Cực Quang</button>
+                <button type="button" class="skin-chip" data-skin="volcano">🔥 Dung Nham</button>
+                <button type="button" class="skin-chip" data-skin="jade">🌿 Ngọc Bích</button>
+              </div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <button id="btn-save-gemini" class="btn btn-primary btn-sm">Lưu Key</button>
-              <button id="btn-clear-gemini" class="btn btn-secondary btn-sm">Xoá Key</button>
-              <div id="gemini-status" class="online-status" style="margin-left:0;">Gemini: tắt • Tokens đã dùng: 0</div>
+
+            <div class="p5-setting-row">
+              <span class="p5-setting-lbl">HIỆU ỨNG KHÔNG GIAN ĐỘNG (60FPS)</span>
+              <div class="fx-dots theme-grid-6" id="ingame-space-fx-dots">
+                <button type="button" class="fx-chip active" data-space-fx="spirit">✨ Linh Khí</button>
+                <button type="button" class="fx-chip" data-space-fx="sakura">🌸 Hoa Rơi</button>
+                <button type="button" class="fx-chip" data-space-fx="meteor">☄️ Sao Băng</button>
+                <button type="button" class="fx-chip" data-space-fx="snow">❄️ Tuyết Bay</button>
+                <button type="button" class="fx-chip" data-space-fx="ember">🔥 Tàn Lửa</button>
+                <button type="button" class="fx-chip" data-space-fx="off">🚫 Tắt Nền</button>
+              </div>
+            </div>
+
+            <div class="p5-setting-row">
+              <span class="p5-setting-lbl">HIỆU ỨNG VỆT CHUỘT</span>
+              <div class="fx-dots" id="ingame-fx-dots">
+                <button type="button" class="fx-chip active" data-fx="gold">✨ Kim Quang</button>
+                <button type="button" class="fx-chip" data-fx="thunder">⚡ Lôi Điện</button>
+                <button type="button" class="fx-chip" data-fx="fire">🔥 Hỏa Vũ</button>
+                <button type="button" class="fx-chip" data-fx="off">🚫 Tắt FX</button>
+              </div>
+            </div>
+
+            <div class="p5-setting-inline">
+              <span class="p5-setting-lbl">HỒ SƠ KỲ THỦ &amp; CHỌN TƯỚNG</span>
+              <button type="button" id="btn-arena-customize" class="p5-toggle-btn">👤 ĐỔI TƯỚNG / TÊN ✎</button>
+            </div>
+          </div>
+
+          <!-- TAB 2: ÂM THANH & NHẠC NỀN -->
+          <div class="p5-st-pane" id="stab-audio">
+            <div class="p5-setting-row">
+              <div class="p5-slider-head">
+                <span class="p5-setting-lbl">ÂM LƯỢNG NHẠC NỀN (BGM)</span>
+                <span id="ingame-bgm-vol-pct" class="p5-vol-pct">35%</span>
+              </div>
+              <div class="bgm-player-bar" id="ingame-bgm-bar">
+                <button type="button" id="btn-ingame-bgm-toggle" class="bgm-play-btn" title="Bật / Tắt nhạc nền">▶</button>
+                <div class="bgm-eq" id="ingame-bgm-eq" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+                <div class="bgm-track-meta">
+                  <strong id="ingame-bgm-track-name">⚡ EDM Cyber Clash</strong>
+                  <span id="ingame-bgm-track-sub">126 BPM • Bấm ▶ để phát nhạc</span>
+                </div>
+                <button type="button" id="btn-ingame-bgm-next" class="bgm-next-btn" title="Đổi bài nhạc khác">»|</button>
+              </div>
+              <input type="range" id="ingame-bgm-volume-slider" class="p5-cyan-slider" min="0" max="100" value="35" title="Âm lượng nhạc nền" />
+            </div>
+
+            <div class="p5-setting-row">
+              <span class="p5-setting-lbl">CHỌN BÀI NHẠC (EDM / PHONK / SYNTHWAVE / CỔ PHONG)</span>
+              <div class="bgm-track-pills" id="ingame-bgm-tracks">
+                <button type="button" class="fx-chip active" data-track="0">⚡ EDM Clash</button>
+                <button type="button" class="fx-chip" data-track="1">🔥 Bass Arena</button>
+                <button type="button" class="fx-chip" data-track="2">🌌 Thiên Hà</button>
+                <button type="button" class="fx-chip" data-track="3">🎋 Cổ Phong</button>
+              </div>
+            </div>
+
+            <div class="p5-setting-inline">
+              <span class="p5-setting-lbl">ÂM THANH HIỆU ỨNG (SFX ĐÁNH CỜ)</span>
+              <button type="button" id="btn-sound" class="p5-toggle-btn active" title="Bật/tắt âm thanh hiệu ứng">ĐANG BẬT 🔊</button>
+            </div>
+          </div>
+
+          <!-- TAB 3: HỆ THỐNG, SẢNH CHÍNH & GEMINI AI -->
+          <div class="p5-st-pane" id="stab-system">
+            <div class="p5-setting-row">
+              <span class="p5-setting-lbl">ĐIỀU HƯỚNG SẢNH CHÍNH</span>
+              <button type="button" id="btn-back-lobby" class="p5-lobby-return-btn" title="Quay về Sảnh Chính để đổi thể loại hoặc chế độ cờ">
+                🏠 QUAY VỀ SẢNH CHÍNH
+              </button>
+              <small class="p5-sub-note">Trở về Sảnh Kỳ Đạo để đổi chế độ (Cờ Lai, Cờ Vua, Cờ Tướng, 4P, Online).</small>
+            </div>
+
+            <div class="p5-setting-row p5-st-divider">
+              <span class="p5-setting-lbl">🧠 GEMINI AI PHÂN TÍCH SAU TRẬN</span>
+              <label class="ai-toggle" style="font-size:0.8rem;"><input type="checkbox" id="chk-gemini" /> Bật Gemini nhận xét chiến thuật (tiết kiệm token)</label>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <input id="input-gemini-key" type="password" class="room-input key-input" style="flex:1;min-width:170px;" placeholder="Dán Gemini API key..." autocomplete="off" />
+                <select id="input-gemini-model" class="ai-select" title="Chọn model Flash-Lite">
+                  <option value="gemini-flash-lite-latest">Flash-Lite (Mới nhất)</option>
+                  <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
+                  <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button id="btn-save-gemini" class="btn btn-primary btn-sm">Lưu Key</button>
+                <button id="btn-clear-gemini" class="btn btn-secondary btn-sm">Xoá Key</button>
+                <div id="gemini-status" class="online-status" style="margin-left:0;font-size:0.74rem;">Gemini: tắt • Tokens đã dùng: 0</div>
+              </div>
+            </div>
+
+            <div class="p5-setting-inline p5-st-divider">
+              <span class="p5-setting-lbl">CHIẾN TÍCH &amp; BÁO CÁO TRẬN ĐẤU</span>
+              <button id="btn-report" class="p5-toggle-btn">📊 MỞ BÁO CÁO</button>
             </div>
           </div>
         </div>
 
-        <div class="cust-section" style="border-top:1px solid var(--panel-border);padding-top:14px;">
-          <div class="card-title">📊 Dữ liệu &amp; Hệ thống</div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;">
-            <button id="btn-report" class="btn btn-secondary">📊 Mở Bảng Tổng Hợp &amp; Gửi Báo Cáo</button>
-          </div>
+        <!-- Slanted Footer (Exact Pawn & Draw ESC Footer + Quick Lobby Shortcut) -->
+        <div class="p5-ingame-footer">
+          <button type="button" id="btn-settings-quick-lobby" class="p5-footer-lobby-btn">🏠 SẢNH CHÍNH</button>
+          <button type="button" id="btn-close-settings" class="p5-close-btn">
+            ĐÓNG <span>[ESC]</span>
+          </button>
         </div>
       </div>
     </div>
