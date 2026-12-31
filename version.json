@@ -1,5 +1,5 @@
 {
-  "version": "8.0.2",
-  "notes": "Cập nhật v8.0.2: Hiển thị chỉ số gọn ⚔️ ATK / ❤️ HP trên quân cờ & bổ sung cơ chế tự hồi +15 HP mỗi lượt cho quân đang bị thương (bị chặn khi trúng Cổ Độc)!",
+  "version": "8.0.3",
+  "notes": "Cập nhật v8.0.3: Làm lại Sát Chiêu Hỏa Viêm Nữ Đế (Phượng Hoàng Liêu Nguyên) — tự chọn tối đa 2 quân địch bất kỳ ở vùng gần sông để đốt -45 HP và để lại Vệt Lửa 4 lượt (-40 HP/lượt đến chết nếu không rời đi; quân phe ta bước vào chịu 1/2 = -20 HP/lượt)!",
   "downloadUrl": "https://qagnginngom.github.io/chessminion/"
 }

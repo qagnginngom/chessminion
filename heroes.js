@@ -213,8 +213,8 @@
         name: 'Phượng Hoàng Liêu Nguyên',
         type: '💥 Sát Chiêu',
         cost: 95,
-        target: 'instant',
-        desc: 'Tốn 95 NL. Thiêu rụi tối đa 2 quân Tốt/Sĩ/Cận Vệ địch gần sông nhất + đốt cháy 2 ô Vùng Lửa chắn đường!',
+        target: 'two_river_enemies',
+        desc: 'Tốn 95 NL. Chọn tối đa 2 quân địch bất kỳ ở vùng gần sông (trừ Vua/Tướng) đốt -45 HP & để lại Vệt Lửa 4 lượt: đứng trong lửa mất -40 HP/lượt đến chết (quân phe ta bước vào chịu 1/2 = -20 HP/lượt)!',
       },
     },
     {
@@ -622,7 +622,12 @@
   }
 
   function isFireBlockedFor(r, c, side) {
-    return state.enabled && state.fireTiles.some((f) => f.r === r && f.c === c && f.side !== side && f.ttl > 0);
+    return state.enabled && state.fireTiles.some((f) => f.r === r && f.c === c && f.kind !== 'burn' && f.side !== side && f.ttl > 0);
+  }
+
+  function isNearRiverRow(r, rows) {
+    const mid = Math.floor(rows / 2);
+    return r >= mid - 2 && r <= mid + 1;
   }
 
   function isPowerBoosted(r, c, side) {
@@ -875,10 +880,26 @@
             ensurePieceHp(p);
             if (p.hp < p.maxHp) {
               const isPoisoned = state.poisoned.some((po) => po.r === r && po.c === c);
-              if (!isPoisoned) {
+              const isBurning = state.fireTiles.some((f) => f.r === r && f.c === c && f.kind === 'burn' && f.ttl > 0);
+              if (!isPoisoned && !isBurning) {
                 p.hp = Math.min(p.maxHp, p.hp + 15);
               }
             }
+          }
+        }
+      }
+
+      // Tick Burning Fire Trails (Empress Ult: -40 HP/turn to enemy, -20 HP/turn = 1/2 to ally!)
+      for (let i = 0; i < state.fireTiles.length; i++) {
+        const ft = state.fireTiles[i];
+        if (ft.kind !== 'burn' || ft.ttl <= 0) continue;
+        const p = board[ft.r]?.[ft.c];
+        if (!p || p.type === 'K' || p.type === 'k') continue;
+        if (p.side === moverSide) {
+          const burnDmg = p.side === ft.side ? Math.round((ft.dmg || 40) / 2) : (ft.dmg || 40);
+          const killed = applyDirectDamage(board, ft.r, ft.c, burnDmg);
+          if (killed) {
+            showToastBanner('🔥 THIÊU CHÁY TRONG BIỂN LỬA!', 'Một quân cờ không rời khỏi Vệt Lửa đã bị đốt tới chết!');
           }
         }
       }
@@ -987,6 +1008,12 @@
         const inMyHalf = tgt.side === 'chess' ? r >= Math.floor(rows / 2) : r < Math.floor(rows / 2);
         if (!inMyHalf) return false;
       }
+      return true;
+    }
+    if (skill.target === 'two_river_enemies') {
+      if (!p || p.side === tgt.side || isRoyal) return false;
+      if (!isNearRiverRow(r, rows)) return false;
+      if (tgt.step === 1 && tgt.firstCell && tgt.firstCell.r === r && tgt.firstCell.c === c) return false;
       return true;
     }
     if (skill.target === 'two_allies') {
@@ -1223,12 +1250,33 @@
     const hero = getHero(tgt.heroId);
     const skill = tgt.slot === 'ult' ? hero.ult : hero.skill1;
 
-    if ((skill.target === 'two_allies' || skill.target === 'ally_then_empty_near2') && tgt.step === 0) {
-      tgt.step = 1;
-      tgt.firstCell = { r, c };
-      showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' : 'Bấm vào ô trống bán kính 2 ô để dịch chuyển!');
-      onRender?.();
-      return true;
+    if ((skill.target === 'two_allies' || skill.target === 'ally_then_empty_near2' || skill.target === 'two_river_enemies') && tgt.step === 0) {
+      if (skill.target === 'two_river_enemies') {
+        // Count how many other valid river enemies exist; if only 1 exists, fire immediately on 1 target!
+        let otherCount = 0;
+        for (let rr = 0; rr < rows; rr++) {
+          for (let cc = 0; cc < cols; cc++) {
+            if (rr === r && cc === c) continue;
+            const ep = board[rr]?.[cc];
+            if (ep && ep.side !== tgt.side && ep.type !== 'K' && ep.type !== 'k' && isNearRiverRow(rr, rows)) {
+              otherCount++;
+            }
+          }
+        }
+        if (otherCount > 0) {
+          tgt.step = 1;
+          tgt.firstCell = { r, c };
+          showToastBanner('🔥 CHỌN QUÂN ĐỊCH THỨ 2 GẦN SÔNG', 'Bấm vào quân địch thứ 2 ở vùng sông để thiêu đốt cả 2!');
+          onRender?.();
+          return true;
+        }
+      } else {
+        tgt.step = 1;
+        tgt.firstCell = { r, c };
+        showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' : 'Bấm vào ô trống bán kính 2 ô để dịch chuyển!');
+        onRender?.();
+        return true;
+      }
     }
 
     const targetPiece = board[r]?.[c];
@@ -1286,8 +1334,20 @@
       state.frozen.push({ r, c, ttl: 1 });
       showToastBanner('❄️ CẤM CHẾ ẤN (-55 NL)!', 'Đã khóa chân quân địch trong 1 lượt!');
     } else if (hero.id === 'empress' && tgt.slot === 'skill1') {
-      state.fireTiles.push({ r, c, side: tgt.side, ttl: 3 });
+      state.fireTiles.push({ r, c, side: tgt.side, kind: 'block', ttl: 3 });
       showToastBanner('🔥 ĐỊA NGỤC HỎA ẤN (-40 NL)!', 'Ô chiến trường bị phong tỏa bởi ngọn lửa 3 lượt!');
+    } else if (hero.id === 'empress' && tgt.slot === 'ult') {
+      const targets = tgt.firstCell ? [tgt.firstCell, { r, c }] : [{ r, c }];
+      let kills = 0;
+      targets.forEach((pt) => {
+        if (applyDirectDamage(board, pt.r, pt.c, 45)) kills++;
+        state.fireTiles = state.fireTiles.filter((f) => !(f.r === pt.r && f.c === pt.c));
+        state.fireTiles.push({ r: pt.r, c: pt.c, side: tgt.side, kind: 'burn', dmg: 40, ttl: 4 });
+      });
+      showToastBanner(
+        '🔥 PHƯỢNG HOÀNG LIÊU NGUYÊN (-95 NL)!',
+        `Đốt -45 HP lên ${targets.length} quân gần sông${kills ? ` (${kills} hạ gục)` : ''} & để lại Vệt Lửa (-40 HP/lượt, phe ta -20 HP/lượt)!`
+      );
     } else if (hero.id === 'dragonlord' && tgt.slot === 'skill1') {
       const pushDir = tgt.side === 'chess' ? -1 : 1;
       const nr = r + pushDir;
@@ -1391,6 +1451,23 @@
       executeInstantSkill(side, slot, hero, board, rows, cols, capturedList);
       onRender?.();
       return;
+    }
+
+    if (skill.target === 'two_river_enemies') {
+      let hasAny = false;
+      for (let rr = 0; rr < rows && !hasAny; rr++) {
+        for (let cc = 0; cc < cols; cc++) {
+          const ep = board[rr]?.[cc];
+          if (ep && ep.side !== side && ep.type !== 'K' && ep.type !== 'k' && isNearRiverRow(rr, rows)) {
+            hasAny = true;
+            break;
+          }
+        }
+      }
+      if (!hasAny) {
+        showToastBanner('🔥 CHƯA CÓ MỤC TIÊU GẦN SÔNG!', 'Cần có ít nhất 1 quân địch đứng ở 2 hàng sát sông mỗi bên!');
+        return;
+      }
     }
 
     state.targeting = { side, slot, heroId: hero.id, step: 0, firstCell: null };
