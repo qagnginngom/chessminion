@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.4.1';
+const APP_VERSION = '12.4.2';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -3084,6 +3084,11 @@ function createOnlineBotConnection(botProfile) {
       if (!isOpen || !onlineConnected || botReadySent) return;
       botReadySent = true;
       emit('data', { type: 'ready_state', ready: true });
+      if (myOnlineReady && onlineMap === 'hero' && !onlineBanPickDone) {
+        scheduleBotBan();
+      } else if (myOnlineReady && !sidesAgreed) {
+        scheduleBotSidePick(950, 1450);
+      }
     }, minMs + Math.random() * spanMs);
   };
 
@@ -3102,7 +3107,7 @@ function createOnlineBotConnection(botProfile) {
     scheduleBotTimeout(() => {
       if (!isOpen || !onlineConnected || botBanSent) return;
       const st = window.HeroArena.state;
-      const roster = window.HeroArena.HERO_ROSTER || [];
+      const roster = window.HeroArena.ROSTER || [];
       const avail = roster.filter((h) => !st.bannedIds.includes(h.id));
       if (!avail.length) return;
       botBanSent = true;
@@ -3117,7 +3122,7 @@ function createOnlineBotConnection(botProfile) {
     scheduleBotTimeout(() => {
       if (!isOpen || !onlineConnected || botPickSent) return;
       const st = window.HeroArena.state;
-      const roster = window.HeroArena.HERO_ROSTER || [];
+      const roster = window.HeroArena.ROSTER || [];
       const avail = roster.filter((h) => !st.bannedIds.includes(h.id) && h.id !== st.myHeroId);
       if (!avail.length) return;
       botPickSent = true;

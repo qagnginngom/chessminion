@@ -1934,7 +1934,7 @@
       const isOpp = state.oppHeroId === h.id;
       const isPreview = state.previewHeroId === h.id;
       const cls = ['bp-card', isBanned ? 'is-banned' : '', isMine ? 'is-mine' : '', isOpp ? 'is-opp' : '', isPreview ? 'is-preview' : ''].filter(Boolean).join(' ');
-      const tag = isBanned ? '🚫 BỊ CẤM' : isMine ? '✓ BẠN CHỌN' : isOpp ? '🤖 ĐỐI THỦ' : h.roleTag;
+      const tag = isBanned ? '🚫 BỊ CẤM' : isMine ? '✓ BẠN CHỌN' : isOpp ? (state.onlineMode ? '⚔️ ĐỐI THỦ' : '🤖 ĐỐI THỦ') : h.roleTag;
       return `
         <button type="button" class="${cls}" data-hero-id="${h.id}" style="--h-accent:${h.accent}">
           <img src="${h.avatar}" alt="${h.name}" loading="lazy" />
@@ -1992,7 +1992,7 @@
       const oh = state.oppHeroId ? getHero(state.oppHeroId) : null;
       oppSlot.innerHTML = oh
         ? `<img src="${oh.avatar}" alt="${oh.name}" /><div><small>ĐỐI THỦ</small><strong>${oh.name}</strong></div>`
-        : `<div class="bp-slot-empty">🤖 Đang chờ Ban/Pick</div>`;
+        : `<div class="bp-slot-empty">${state.onlineMode ? '⚔️' : '🤖'} Đang chờ Ban/Pick</div>`;
     }
 
     const previewDisabled = state.bannedIds.includes(state.previewHeroId)
