@@ -8895,6 +8895,462 @@ body.in-4p .fourp-side .tips-list {
   }
 }
 
+/* ==================== V12.3.0: COMPLETE MOBILE PORTRAIT + LANDSCAPE LAYOUT & ZERO-LAG PERFORMANCE ==================== */
+
+/* 1. Global Anti-Horizontal-Overflow (Prevents Mobile Viewport Zooming / Half-Screen Shift!) */
+html {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+select,
+input,
+.cell,
+.fp-cell,
+.p5-nav-item,
+.hero-sk-btn {
+  touch-action: manipulation;
+}
+
+/* 2. Mobile GPU Performance Mode (Eliminates Lag: No Heavy Blur Filters, No Spinning SVGs, No Mouse Reticle) */
+body.is-mobile-perf,
+body.is-mobile-perf button,
+body.is-mobile-perf select,
+body.is-mobile-perf a,
+body.is-mobile-perf summary,
+body.is-mobile-perf .cell,
+body.is-mobile-perf .fp-cell {
+  cursor: auto !important;
+}
+body.is-mobile-perf #cursor-reticle,
+body.is-mobile-perf #cursor-fx-canvas {
+  display: none !important;
+}
+body.is-mobile-perf .nebula {
+  filter: none !important;
+  animation: none !important;
+  opacity: 0.28 !important;
+}
+body.is-mobile-perf .celestial-mandala,
+body.is-mobile-perf .board-bagua-watermark {
+  animation: none !important;
+  filter: none !important;
+}
+body.is-mobile-perf .card,
+body.is-mobile-perf .player-dock,
+body.is-mobile-perf .p5-drawer,
+body.is-mobile-perf .p5-ingame-drawer,
+body.is-mobile-perf .floating-history-panel,
+body.is-mobile-perf .lobby-mm-overlay,
+body.is-mobile-perf #negotiation-bar,
+body.is-mobile-perf .bgm-player-bar,
+body.is-mobile-perf .demo-ribbon,
+body.is-mobile-perf .modal {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.is-mobile-perf .p5-ingame-slash-edge,
+body.is-mobile-perf .galaxy-tile-fx,
+body.is-mobile-perf .galaxy-tile-fx .galaxy-core {
+  animation: none !important;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  #cursor-reticle,
+  #cursor-fx-canvas {
+    display: none !important;
+  }
+  .nebula {
+    filter: none !important;
+    animation: none !important;
+    opacity: 0.28 !important;
+  }
+  .celestial-mandala,
+  .board-bagua-watermark {
+    animation: none !important;
+    filter: none !important;
+  }
+}
+
+/* 3. Mobile Base Layout (<= 920px): Eliminate Skew/Shift Overflow & Fit 100% Width */
+@media (max-width: 920px) {
+  .p5-lobby {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100dvh;
+    overflow-x: hidden !important;
+    overflow-y: auto;
+  }
+  .p5-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p5-left {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: max(12px, env(safe-area-inset-top)) 14px 18px !important;
+    gap: 10px;
+    justify-content: flex-start;
+  }
+  .p5-profile-bar {
+    width: 100%;
+    max-width: 100%;
+    transform: none !important;
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .p5-profile-bar:hover {
+    transform: none !important;
+  }
+  .p5-profile-bar > * {
+    transform: none !important;
+  }
+  .p5-menu {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 4px 0;
+    gap: 4px;
+  }
+  .p5-nav-item {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 9px 12px;
+    gap: 8px;
+    align-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+  .p5-nav-item:hover,
+  .p5-nav-item.active {
+    transform: none !important;
+  }
+  .p5-nav-item::before,
+  .p5-nav-item::after {
+    transform: none !important;
+    border-radius: 10px;
+  }
+  .p5-title {
+    font-size: clamp(1.05rem, 4.2vw, 1.35rem);
+    flex-shrink: 0;
+  }
+  .p5-desc {
+    font-size: 0.72rem;
+    min-width: 0;
+    flex: 1;
+  }
+  .p5-left-footer {
+    width: 100%;
+    max-width: 100%;
+  }
+  .p5-resume-btn,
+  .p5-status-pill,
+  .p5-quick-start-btn {
+    transform: none !important;
+    border-radius: 10px;
+  }
+  .p5-right {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: auto;
+    padding: 0 14px max(22px, env(safe-area-inset-bottom));
+  }
+  .p5-hero-stage {
+    width: 100%;
+    padding: 12px 8px;
+    gap: 12px;
+  }
+  .p5-logo-stack {
+    transform: none !important;
+    filter: none !important;
+  }
+  .p5-logo-top {
+    font-size: clamp(1.9rem, 8vw, 2.8rem);
+  }
+  .p5-logo-bottom {
+    font-size: clamp(2rem, 8.6vw, 3rem);
+  }
+  .p5-logo-bar {
+    font-size: 0.7rem;
+    letter-spacing: 1.5px;
+    padding: 4px 12px;
+  }
+  .p5-drawer-inner {
+    max-width: 100% !important;
+    width: 100%;
+  }
+  .p5-st-tab,
+  .p5-lobby-return-btn,
+  .p5-footer-lobby-btn {
+    transform: none !important;
+    border-radius: 8px;
+  }
+  .modal-content,
+  .banpick-modal-content,
+  .gato-modal-card {
+    max-width: calc(100vw - 16px) !important;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+}
+
+/* 4. Mobile Portrait Lobby Drawer: Full-Screen Sheet Overlay so Tapping Any Menu Item Opens Immediately! */
+@media (max-width: 920px) and (orientation: portrait) {
+  .p5-lobby .p5-drawer:not(.hidden) {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 950 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    border-radius: 0 !important;
+    border: none !important;
+    clip-path: none !important;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)) !important;
+    background: linear-gradient(160deg, #0c1326 0%, #070b16 100%) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .p5-lobby .p5-drawer:not(.hidden) .p5-drawer-inner {
+    min-height: 100%;
+    gap: 12px;
+  }
+  .p5-lobby .p5-drawer:not(.hidden) .p5-drawer-header h2 {
+    font-size: 1.2rem;
+  }
+  .p5-lobby .p5-drawer:not(.hidden) .p5-variant-pills {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .p5-lobby .p5-drawer:not(.hidden) .ai-map-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .p5-lobby .p5-drawer:not(.hidden) .side-pill-group {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .p5-lobby .p5-drawer:not(.hidden) .p5-drawer-footer {
+    margin-top: auto;
+    padding-top: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+/* 5. Mobile Portrait Arena (2P, Chiến Thần, 4P): Full-Width Centered Board + 2-Row Thumb-Friendly Hero HUD */
+@media (max-width: 768px) and (orientation: portrait) {
+  body.in-arena {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    height: auto !important;
+  }
+  .arena-screen {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100dvh;
+    padding: max(6px, env(safe-area-inset-top)) 6px max(10px, env(safe-area-inset-bottom)) !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px !important;
+    --arena-board-w: min(calc(100vw - 14px), calc((100dvh - 195px) * 0.87), 500px) !important;
+  }
+  .arena-screen:has(#hero-skill-hud:not(.hidden)) {
+    --arena-board-w: min(calc(100vw - 14px), calc((100dvh - 285px) * 0.87), 460px) !important;
+  }
+  .arena-screen .arena-top-bar {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 5px 8px !important;
+    margin-bottom: 0 !important;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .arena-screen .arena-match-context strong {
+    font-size: 0.82rem;
+  }
+  .arena-screen .arena-controls {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .arena-screen .arena-controls .btn-sm {
+    padding: 4px 7px !important;
+    font-size: 0.7rem !important;
+  }
+  .arena-screen .arena-centerpiece-layout {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    align-items: flex-start !important;
+  }
+  .arena-screen .arena-board-col {
+    width: 100% !important;
+    max-width: 100% !important;
+    align-items: center;
+    gap: 5px !important;
+  }
+  .arena-screen .player-dock.slim-dock {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 5px 8px !important;
+    gap: 6px !important;
+    flex-wrap: wrap;
+  }
+  .arena-screen .player-dock.slim-dock .dock-name-line strong {
+    max-width: 130px;
+    font-size: 0.78rem;
+  }
+  .arena-screen .board-stage-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 4px;
+    justify-content: center;
+  }
+  .arena-screen .arena-centerpiece-layout .board-frame {
+    width: var(--arena-board-w) !important;
+    max-width: calc(100vw - 12px) !important;
+    padding: 5px !important;
+  }
+  .arena-screen .arena-centerpiece-layout .board-frame:has(.board.board-chess) {
+    width: min(calc(100vw - 12px), calc(var(--arena-board-w) * 1.06)) !important;
+    max-width: calc(100vw - 12px) !important;
+  }
+  /* 2-Row Hero Skill HUD for comfortable thumb tapping on portrait phones */
+  .arena-screen #hero-skill-hud {
+    width: 100% !important;
+    max-width: 100% !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    padding: 6px !important;
+  }
+  .arena-screen #hero-skill-hud .hero-rage-center {
+    grid-column: 1 / -1;
+    order: -1;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .arena-screen #hero-skill-hud .hero-sk-btn {
+    padding: 6px 6px !important;
+    min-height: 46px;
+  }
+  .arena-screen #hero-skill-hud .hero-sk-btn strong {
+    font-size: 0.72rem;
+  }
+  .arena-screen #hero-skill-hud .hero-sk-btn small {
+    font-size: 0.6rem;
+  }
+  /* Settings Drawer on Portrait: Full width + room for floating Lobby button */
+  #settings-modal .p5-ingame-drawer {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 58px 14px max(16px, env(safe-area-inset-bottom)) !important;
+  }
+  .p5-settings-float-lobby {
+    top: 8px;
+    left: 10px;
+    padding: 6px 12px;
+  }
+}
+
+/* Hide side captured rails on narrow portrait phones so the board gets FULL touch width (~40px+ per square!) */
+@media (max-width: 520px) and (orientation: portrait) {
+  .arena-screen .side-captured-rail {
+    display: none !important;
+  }
+}
+
+/* 6. Mobile Landscape Fix (844x390, 740x360, 667x375):
+      - Lobby MUST be 2 Columns (Fixes "Only Left Half Visible" bug!)
+      - Arena 3-Column Grid tightly bounded with safe-area padding
+      - 4P Chess remains scrollable */
+@media (orientation: landscape) and (max-height: 540px) {
+  .p5-lobby .p5-shell {
+    grid-template-columns: minmax(215px, 43%) minmax(0, 1fr) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .p5-lobby .p5-left {
+    height: 100dvh;
+    min-width: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 8px 10px max(10px, env(safe-area-inset-left)) !important;
+    gap: 6px !important;
+  }
+  .p5-lobby .p5-right {
+    height: 100dvh;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px max(10px, env(safe-area-inset-right)) 6px 6px !important;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .p5-lobby .p5-drawer {
+    position: relative !important;
+    width: 100%;
+    min-height: 100%;
+    height: auto;
+    padding: 10px 12px !important;
+    border-radius: 12px;
+  }
+  .p5-lobby .p5-drawer-body {
+    max-height: none !important;
+    overflow-y: visible;
+  }
+  .p5-lobby .p5-logo-top {
+    font-size: clamp(1.5rem, 4.2vw, 2.2rem);
+  }
+  .p5-lobby .p5-logo-bottom {
+    font-size: clamp(1.6rem, 4.6vw, 2.4rem);
+  }
+
+  /* Tighter 3-Column Arena Grid with safe-area insets for all landscape phones */
+  .arena-screen {
+    padding: 3px max(6px, env(safe-area-inset-right)) 3px max(6px, env(safe-area-inset-left)) !important;
+    --arena-board-w: clamp(190px, min(calc((100dvh - 46px) * 0.86), 44vw), 360px) !important;
+  }
+  .arena-screen .arena-board-col {
+    grid-template-columns: minmax(120px, 23vw) auto minmax(125px, 24vw) !important;
+  }
+  .arena-screen .arena-board-col:has(#hero-skill-hud.hidden) {
+    grid-template-columns: minmax(145px, 28vw) auto !important;
+  }
+
+  /* Keep 4P Chess scrollable in mobile landscape */
+  body.in-arena.in-4p {
+    overflow-y: auto !important;
+    height: auto !important;
+  }
+  body.in-arena.in-4p .arena-screen {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
 
 
 

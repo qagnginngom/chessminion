@@ -1,6 +1,6 @@
 {
-  "version": "12.2.0",
+  "version": "12.3.0",
   "releasedAt": "2026-12-31",
-  "notes": "v12.2.0: Góc nhìn kiểu MOBA — mặc định quân & thẻ của bạn luôn ở phía dưới, đối thủ luôn ở phía trên dù cầm quân Đỏ hay Trắng, kèm nút 🔄 Xoay bàn cờ nhanh trên thanh trên.",
+  "notes": "v12.3.0: Tối ưu toàn diện cho điện thoại (dọc & ngang) — sửa lỗi chỉ hiển thị nửa trái, bảng thiết lập mở full màn hình trên điện thoại dọc, chế độ hiệu năng Mobile không lag (tắt shadowBlur, giảm DPR, tắt blur nặng & hiệu ứng chuột trên cảm ứng).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

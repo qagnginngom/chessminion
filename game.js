@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.2.0';
+const APP_VERSION = '12.3.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -5375,6 +5375,17 @@ if (btnSendReport) {
   }
 
   // ===================== INTERACTIVE CURSOR VFX & AMBIENT SPIRIT EMBERS =====================
+  function detectMobilePerf() {
+    return (
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      Math.min(window.innerWidth, window.innerHeight) <= 540 ||
+      window.innerWidth <= 920 ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+    );
+  }
+  let isMobilePerf = detectMobilePerf();
+  body.classList.toggle('is-mobile-perf', isMobilePerf);
+
   (() => {
     const bgCanvas = document.getElementById('bg-ambient-canvas');
     const fxCanvas = document.getElementById('cursor-fx-canvas');
@@ -5385,20 +5396,31 @@ if (btnSendReport) {
 
     let W = window.innerWidth;
     let H = window.innerHeight;
+    let lastBgTick = 0;
+    let bgClearedInArena = false;
 
     function resizeCanvases() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      isMobilePerf = detectMobilePerf();
+      body.classList.toggle('is-mobile-perf', isMobilePerf);
+      const dpr = isMobilePerf ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
       H = window.innerHeight;
-      [bgCanvas, fxCanvas].forEach((c) => {
-        c.width = Math.floor(W * dpr);
-        c.height = Math.floor(H * dpr);
-      });
+      bgCanvas.width = Math.floor(W * dpr);
+      bgCanvas.height = Math.floor(H * dpr);
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (isMobilePerf) {
+        fxCanvas.width = 0;
+        fxCanvas.height = 0;
+      } else {
+        fxCanvas.width = Math.floor(W * dpr);
+        fxCanvas.height = Math.floor(H * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      bgClearedInArena = false;
     }
     resizeCanvases();
-    window.addEventListener('resize', resizeCanvases);
+    window.addEventListener('resize', resizeCanvases, { passive: true });
+    window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 120), { passive: true });
 
     const FX_PALETTES = {
       gold: {
@@ -5522,6 +5544,7 @@ if (btnSendReport) {
     });
 
     window.addEventListener('pointermove', (e) => {
+      if (isMobilePerf || e.pointerType === 'touch') return;
       if (prevPointerX > -500) {
         pointerVX = Math.max(-24, Math.min(24, e.clientX - prevPointerX));
         pointerVY = Math.max(-24, Math.min(24, e.clientY - prevPointerY));
@@ -5578,6 +5601,7 @@ if (btnSendReport) {
     }, { passive: true });
 
     window.addEventListener('pointerdown', (e) => {
+      if (isMobilePerf || e.pointerType === 'touch') return;
       if (reticleEl) reticleEl.classList.add('is-clicking');
       const px = e.clientX;
       const py = e.clientY;
@@ -5688,6 +5712,52 @@ if (btnSendReport) {
     }, { passive: true });
 
     function tick(now) {
+      if (document.hidden) {
+        requestAnimationFrame(tick);
+        return;
+      }
+
+      // Ultra-lightweight Mobile Performance Mode: 20fps, 16 particles, ZERO shadowBlur, paused in-arena!
+      if (isMobilePerf) {
+        if (body.classList.contains('in-arena')) {
+          if (!bgClearedInArena) {
+            bgCtx.clearRect(0, 0, W, H);
+            bgClearedInArena = true;
+          }
+          requestAnimationFrame(tick);
+          return;
+        }
+        bgClearedInArena = false;
+        if (now - lastBgTick < 50) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        lastBgTick = now;
+        bgCtx.clearRect(0, 0, W, H);
+        const spaceFxM = body.getAttribute('data-space-fx') || profile.spaceFx || 'spirit';
+        if (spaceFxM !== 'off') {
+          const skinKeyM = body.getAttribute('data-board-skin') || 'wood';
+          const ambColorsM = SKIN_AMBIENT[skinKeyM] || SKIN_AMBIENT.wood;
+          const countM = Math.min(16, embers.length);
+          for (let i = 0; i < countM; i++) {
+            const em = embers[i];
+            em.y += em.vy * 1.4;
+            em.x += em.vx * 1.2 + Math.sin(now * 0.001 + em.phase) * 0.2;
+            if (em.y < -10) { em.y = H + 10; em.x = Math.random() * W; }
+            if (em.x < -10) em.x = W + 10;
+            if (em.x > W + 10) em.x = -10;
+            bgCtx.globalAlpha = 0.28 + 0.32 * (0.5 + 0.5 * Math.sin(now * 0.002 + em.phase));
+            bgCtx.fillStyle = ambColorsM[em.colorIdx % ambColorsM.length];
+            bgCtx.beginPath();
+            bgCtx.arc(em.x, em.y, em.r, 0, Math.PI * 2);
+            bgCtx.fill();
+          }
+          bgCtx.globalAlpha = 1;
+        }
+        requestAnimationFrame(tick);
+        return;
+      }
+
       const mode = currentFxMode();
       bgCtx.clearRect(0, 0, W, H);
       fxCtx.clearRect(0, 0, W, H);
@@ -6369,6 +6439,7 @@ if (btnSendReport) {
 
   // Track hovered valid-move / valid-capture square for Live Tactical Aiming Trajectory!
   document.getElementById('board')?.addEventListener('pointermove', (e) => {
+    if (isMobilePerf || e.pointerType === 'touch') return;
     const cell = e.target.closest('.cell');
     if (!cell || (!cell.classList.contains('valid-move') && !cell.classList.contains('valid-capture'))) {
       hoveredBoardCell = null;
@@ -6957,11 +7028,20 @@ if (btnSendReport) {
     };
   }
 
-  // Render Loop for #battle-vfx-canvas (60fps HiDPI)
+  // Render Loop for #battle-vfx-canvas (60fps HiDPI on Desktop, Event-Driven Lite on Mobile)
   if (battleCanvas) {
     const bCtx = battleCanvas.getContext('2d');
+    let cachedBRect = null;
+    let lastRectMeasure = 0;
+    let battleCanvasDirty = false;
+    window.addEventListener('resize', () => { cachedBRect = null; }, { passive: true });
+    window.addEventListener('orientationchange', () => { cachedBRect = null; }, { passive: true });
 
     function renderBattleCanvas(now) {
+      if (document.hidden) {
+        requestAnimationFrame(renderBattleCanvas);
+        return;
+      }
       const fxMode = body.getAttribute('data-cursor-fx') || profile.cursorFx || 'gold';
       const boardElRef = document.getElementById('board');
       if (!boardElRef || fxMode === 'off' || body.classList.contains('in-lobby')) {
@@ -6969,13 +7049,28 @@ if (btnSendReport) {
         return;
       }
 
-      const bRect = boardElRef.getBoundingClientRect();
-      if (bRect.width < 10 || bRect.height < 10) {
+      // On mobile, skip idle rendering completely when no piece flights or battle effects are active!
+      if (isMobilePerf && flights.length === 0 && battleEffects.length === 0) {
+        if (battleCanvasDirty) {
+          bCtx.clearRect(0, 0, battleCanvas.width, battleCanvas.height);
+          battleCanvasDirty = false;
+        }
         requestAnimationFrame(renderBattleCanvas);
         return;
       }
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (!cachedBRect || now - lastRectMeasure > 450) {
+        cachedBRect = boardElRef.getBoundingClientRect();
+        lastRectMeasure = now;
+      }
+      const bRect = cachedBRect;
+      if (bRect.width < 10 || bRect.height < 10) {
+        cachedBRect = null;
+        requestAnimationFrame(renderBattleCanvas);
+        return;
+      }
+
+      const dpr = isMobilePerf ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       const cw = Math.round(bRect.width + PAD * 2);
       const ch = Math.round(bRect.height + PAD * 2);
       if (battleCanvas.width !== Math.round(cw * dpr) || battleCanvas.height !== Math.round(ch * dpr)) {
@@ -6984,11 +7079,12 @@ if (btnSendReport) {
       }
       bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       bCtx.clearRect(0, 0, cw, ch);
+      battleCanvasDirty = true;
 
       const cellW = bRect.width / (typeof COLS !== 'undefined' ? COLS : 9);
 
-      // A0. 60fps Orbiting Galaxy Stardust (Thiên Hà) on Current Turn's Last-Move Squares!
-      if (typeof lastMove !== 'undefined' && lastMove && flights.length === 0) {
+      // A0. 60fps Orbiting Galaxy Stardust (Thiên Hà) on Current Turn's Last-Move Squares (Desktop only!)
+      if (!isMobilePerf && typeof lastMove !== 'undefined' && lastMove && flights.length === 0) {
         const starColors = ['#ffffff', '#7dd3fc', '#f0abfc', '#fde047'];
         // 1. Tilted Spiral Galaxy Orbiting Stars inside the Origin Footprint Square
         const pFrom = boardCoordToCanvasPx(lastMove.fromR, lastMove.fromC, bRect.width, bRect.height);
