@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v12.5.2)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v12.6.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=12.5.2" />
+  <link rel="stylesheet" href="style.css?v=12.6.0" />
 </head>
 <body class="in-lobby" data-board-skin="wood" data-space-fx="spirit" data-cursor-fx="gold">
   <!-- Dual-Realm Atmospheric Nebulas & Rotating Yin-Yang Bagua (Bát Quái Âm Dương) -->
@@ -267,6 +267,13 @@
     </div>
   </div>
 
+  <!-- Giant Center-Screen 10s AFK Countdown Overlay (Top-level in body so NEVER clipped!) -->
+  <div id="afk-warn-toast" class="afk-warn-toast hidden" role="alert" aria-live="assertive">
+    <div class="afk-big-num" id="afk-big-num">10</div>
+    <div class="afk-big-title">⚠️ CẢNH BÁO AFK!</div>
+    <div class="afk-big-sub">Chạm bàn cờ hoặc đi quân ngay kẻo bị xử thua!</div>
+  </div>
+
   <!-- Giant Centered Lobby Matchmaking Overlay (Counts UP 00:01 -> 01:00 right on Main Lobby!) -->
   <div id="lobby-mm-overlay" class="lobby-mm-overlay hidden" role="dialog" aria-modal="true">
     <div class="lmm-card">
@@ -482,7 +489,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v12.5.2</span> • Cloud Auth RLS • Xoay Góc Nhìn MOBA.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v12.6.0</span> • Cloud Auth RLS • Xoay Góc Nhìn MOBA.</p>
         </div>
       </div>
 
@@ -852,7 +859,6 @@
           <span id="online-afk-pill" class="online-afk-pill hidden" title="Chống AFK Online (quá 45s không chạm/thao tác sẽ bị xử thua)">⏱️ 45s</span>
         </div>
       </div>
-      <div id="afk-warn-toast" class="afk-warn-toast hidden" role="status" aria-live="polite">⏳ Còn 10 giây không thao tác! Chạm bàn cờ hoặc đi quân kẻo bị xử thua AFK nhé!</div>
 
       <!-- Hidden original switches & turn-card kept in DOM so game.js & chess4p.js work 100% natively! -->
       <div class="legacy-switches-hidden" aria-hidden="true">
@@ -1889,9 +1895,9 @@
   <div id="hero-toast-banner" class="hero-toast-banner hidden" role="status"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="engine.js?v=12.5.2"></script>
-  <script src="heroes.js?v=12.5.2"></script>
-  <script src="game.js?v=12.5.2"></script>
-  <script src="chess4p.js?v=12.5.2"></script>
+  <script src="engine.js?v=12.6.0"></script>
+  <script src="heroes.js?v=12.6.0"></script>
+  <script src="game.js?v=12.6.0"></script>
+  <script src="chess4p.js?v=12.6.0"></script>
 </body>
 </html>

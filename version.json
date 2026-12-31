@@ -1,6 +1,6 @@
 {
-  "version": "12.5.2",
+  "version": "12.6.0",
   "releasedAt": "2026-12-31",
-  "notes": "v12.5.2: Sửa bộ đếm chống AFK 45s chuẩn tương tác thật — cứ chạm/bấm quân cờ để suy nghĩ hay đổi quân sẽ tự động reset về 45s (chỉ xử thua khi đứng yên hoàn toàn không thao tác quá 45s).",
+  "notes": "v12.6.0: Nâng cấp danh sách Phòng Công Khai sôi động, đồng bộ đầy đủ ảnh đại diện tướng cho đối thủ Online, và hiển thị cảnh báo đếm ngược 10 giây AFK cỡ lớn giữa màn hình kèm tiếng tút tút rõ ràng.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

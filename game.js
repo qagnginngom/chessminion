@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.5.2';
+const APP_VERSION = '12.6.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2412,9 +2412,45 @@ function stopOnlineAfkTimer() {
   if (toast) toast.classList.add('hidden');
 }
 
+let afkBeepCtx = null;
+function playAfkBeep(secLeft) {
+  if (typeof soundEnabled !== 'undefined' && !soundEnabled) return;
+  try {
+    if (!afkBeepCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      afkBeepCtx = new AC();
+    }
+    if (afkBeepCtx.state === 'suspended') afkBeepCtx.resume();
+    const ctx = afkBeepCtx;
+    const now = ctx.currentTime;
+    const isUrgent = secLeft <= 3;
+    const beepOnce = (startAt, freq, dur) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startAt);
+      gain.gain.setValueAtTime(0.001, startAt);
+      gain.gain.exponentialRampToValueAtTime(isUrgent ? 0.22 : 0.14, startAt + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, startAt + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + dur + 0.02);
+    };
+    if (isUrgent) {
+      beepOnce(now, 1046, 0.11);
+      beepOnce(now + 0.15, 1175, 0.13);
+    } else {
+      beepOnce(now, 880, 0.13);
+    }
+  } catch (e) { /* ignore */ }
+}
+
 function renderOnlineAfkUI() {
   const pill = document.getElementById('online-afk-pill');
   const toast = document.getElementById('afk-warn-toast');
+  const bigNum = document.getElementById('afk-big-num');
   const isMyTurnNow = Boolean(mySide && turn === mySide);
   if (pill) {
     pill.classList.remove('hidden', 'is-warn', 'is-urgent');
@@ -2427,12 +2463,9 @@ function renderOnlineAfkUI() {
   }
   if (toast) {
     if (isMyTurnNow && onlineAfkSeconds <= ONLINE_AFK_WARN_SEC && onlineAfkSeconds > 0) {
-      toast.textContent = `⏳ Còn ${onlineAfkSeconds} giây không thao tác! Chạm bàn cờ hoặc đi quân kẻo bị xử thua AFK nhé!`;
+      if (bigNum) bigNum.textContent = String(onlineAfkSeconds);
       toast.classList.remove('hidden');
-      if (!onlineAfkWarnedTurn) {
-        onlineAfkWarnedTurn = true;
-        try { playSfx('select'); } catch (e) { /* ignore */ }
-      }
+      playAfkBeep(onlineAfkSeconds);
     } else {
       toast.classList.add('hidden');
     }
@@ -2586,9 +2619,9 @@ const FAKE_OPP_NAMES = [
   'Đang Đánh Bị Mắng', 'Lén Sếp Đánh Cờ', 'Cà Phê Sáng', 'Đêm Khuya Khó Ngủ', 'Kỳ Phùng Địch Thủ',
 ];
 const FAKE_OPP_AVATARS = [
-  'hero_lubu', 'hero_zhuge', 'hero_guan', 'hero_zhao', 'hero_caocao',
-  'hero_diaochan', 'hero_arthur', 'hero_merlin', 'hero_lancelot',
-  'hero_morgana', 'hero_athena', 'hero_odin', '🐉', '🦁', '🦅', '🐺', '🔥', '👑',
+  'lubu', 'wukong', 'shadow', 'valkyrie', 'ronin', 'cultivator',
+  'empress', 'dragonlord', 'frostqueen', 'thunderlord', 'archmage',
+  'paladin', 'vampire', 'healer', 'berserker', 'venom',
 ];
 
 function generateFakeOnlineOpponent(myGato) {
@@ -3151,11 +3184,91 @@ function scanRemotePublicRooms() {
 const PUB_VAR_NAMES = { hybrid: '⚔️ Cờ Lai', chess: '♔ Cờ Vua', xiangqi: '帥 Cờ Tướng' };
 const PUB_MAP_NAMES = { classic: '🗺️ Cổ Điển', hero: '⚡ Chiến Thần', deathmatch: '🔥 Tử Chiến', bluff: '🎭 Cờ Bịp' };
 
+const AMBIENT_ROOM_COMBOS = [
+  { variant: 'hybrid', map: 'classic' },
+  { variant: 'hybrid', map: 'hero' },
+  { variant: 'hybrid', map: 'deathmatch' },
+  { variant: 'hybrid', map: 'bluff' },
+  { variant: 'chess', map: 'classic' },
+  { variant: 'chess', map: 'hero' },
+  { variant: 'xiangqi', map: 'classic' },
+  { variant: 'xiangqi', map: 'hero' },
+];
+let ambientPublicRooms = [];
+
+function buildAmbientRoom(usedNames, combo) {
+  const myGato = window.GatoProfile?.data?.gato || 1000;
+  let prof = generateFakeOnlineOpponent(myGato);
+  for (let tries = 0; tries < 8 && usedNames.has(prof.name); tries++) {
+    prof = generateFakeOnlineOpponent(myGato);
+  }
+  usedNames.add(prof.name);
+  return {
+    code: generateRoomCode(),
+    hostName: prof.name,
+    hostGato: prof.gato,
+    variant: combo.variant,
+    map: combo.map,
+    _ambient: true,
+    _profile: prof,
+  };
+}
+
+function ensureAmbientPublicRooms(forceRotate = false) {
+  const usedNames = new Set(ambientPublicRooms.map((r) => r.hostName));
+  if (!ambientPublicRooms.length) {
+    const picks = [
+      AMBIENT_ROOM_COMBOS[1], // Cờ Lai • Chiến Thần
+      AMBIENT_ROOM_COMBOS[0], // Cờ Lai • Cổ Điển
+      AMBIENT_ROOM_COMBOS[2 + Math.floor(Math.random() * 2)], // Tử Chiến or Cờ Bịp
+      AMBIENT_ROOM_COMBOS[4 + Math.floor(Math.random() * 4)], // Cờ Vua or Cờ Tướng
+    ];
+    ambientPublicRooms = picks.map((c) => buildAmbientRoom(usedNames, c));
+  } else if (forceRotate) {
+    // Rotate 1-2 rooms naturally on refresh
+    const dropCount = 1 + Math.floor(Math.random() * 2);
+    ambientPublicRooms = ambientPublicRooms.slice(dropCount);
+    while (ambientPublicRooms.length < 4) {
+      const c = AMBIENT_ROOM_COMBOS[Math.floor(Math.random() * AMBIENT_ROOM_COMBOS.length)];
+      ambientPublicRooms.push(buildAmbientRoom(usedNames, c));
+    }
+  }
+}
+
+function joinAmbientPublicRoom(code) {
+  const room = ambientPublicRooms.find((r) => r.code === code);
+  if (!room) return false;
+  unregisterPublicRoom();
+  document.getElementById('lobby-created-room-box')?.classList.add('hidden');
+  disconnectOnline();
+  gameMode = 'online';
+  document.body.classList.add('mode-online');
+  setVariant(room.variant || 'hybrid', true);
+  onlineMap = room.map || 'classic';
+  if (window.HeroArena) window.HeroArena.state.enabled = (onlineMap === 'hero');
+  isHost = true;
+  onlineIsMatchmade = false;
+  onlineBotActive = true;
+  onlineBotProfile = room._profile || generateFakeOnlineOpponent(window.GatoProfile?.data?.gato || 1000);
+  remoteOppName = onlineBotProfile.name;
+  remoteOppAvatar = onlineBotProfile.avatar;
+  remoteOppGato = onlineBotProfile.gato;
+  // Remove joined room and replenish list cleanly
+  ambientPublicRooms = ambientPublicRooms.filter((r) => r.code !== code);
+  ensureAmbientPublicRooms(true);
+  setupConnection(createOnlineBotConnection(onlineBotProfile));
+  return true;
+}
+
 function renderPublicRoomsList() {
   const listEl = document.getElementById('lobby-public-rooms-list');
   if (!listEl) return;
+  ensureAmbientPublicRooms(false);
   const merged = [...readLocalPublicRooms()];
   remotePublicRooms.forEach((r) => {
+    if (r?.code && !merged.some((x) => x.code === r.code)) merged.push(r);
+  });
+  ambientPublicRooms.forEach((r) => {
     if (r?.code && !merged.some((x) => x.code === r.code)) merged.push(r);
   });
   if (!merged.length) {
@@ -4966,6 +5079,7 @@ if (btnSendReport) {
   });
 
   document.getElementById('btn-refresh-public-rooms')?.addEventListener('click', () => {
+    ensureAmbientPublicRooms(true);
     renderPublicRoomsList();
     scanRemotePublicRooms();
   });
@@ -4978,6 +5092,7 @@ if (btnSendReport) {
     const rMap = btn.dataset.joinPubMap || 'classic';
     wizVariant = rVar;
     wizMap = rMap;
+    if (joinAmbientPublicRoom(code)) return;
     gameMode = 'online';
     document.body.classList.add('mode-online');
     setVariant(rVar, true);
