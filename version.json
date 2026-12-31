@@ -1,5 +1,5 @@
 {
-  "version": "8.0.1",
-  "notes": "Cập nhật v8.0.1: Hiển thị đúng Avatar Tướng AI thay cho icon robot ở thanh trên cùng 2 Chiêu của Tướng Đối Thủ (ẩn hoàn toàn Năng Lượng & độ tốn NL của đối thủ)!",
+  "version": "8.0.2",
+  "notes": "Cập nhật v8.0.2: Hiển thị chỉ số gọn ⚔️ ATK / ❤️ HP trên quân cờ & bổ sung cơ chế tự hồi +15 HP mỗi lượt cho quân đang bị thương (bị chặn khi trúng Cổ Độc)!",
   "downloadUrl": "https://qagnginngom.github.io/chessminion/"
 }

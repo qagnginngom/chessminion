@@ -761,11 +761,12 @@
 
     // Non-lethal strike: reduce target HP (piece darkens proportionally!), attacker stays put!
     target.hp = Math.max(1, target.hp - dmg);
+    const targetAtk = getPieceStats(target.type).atk;
     const lostPct = Math.round(((target.maxHp - target.hp) / target.maxHp) * 100);
     state.energy[attacker.side] = Math.min(MAX_ENERGY, (state.energy[attacker.side] || 0) + 16);
     state.energy[target.side] = Math.min(MAX_ENERGY, (state.energy[target.side] || 0) + 12);
     if (state.cd[attacker.side] > 0) state.cd[attacker.side]--;
-    showToastBanner(`⚔️ ĐÁNH TRỌNG THƯƠNG (-${dmg} HP)!`, `Mục tiêu còn ${target.hp}/${target.maxHp} HP (tối đi ${lostPct}%)!`);
+    showToastBanner(`⚔️ ĐÁNH TRỌNG THƯƠNG (-${dmg} HP)!`, `Mục tiêu còn ⚔️ ${targetAtk} / ❤️ ${target.hp} (tối ${lostPct}%)!`);
     updateSkillHUD();
     return true;
   }
@@ -775,23 +776,9 @@
 
     moveStatusMarkers(fromR, fromC, toR, toC);
     if (capturedPiece) {
-      // Tick Poison Damage (-35 HP per turn)
-      for (let i = state.poisoned.length - 1; i >= 0; i--) {
-        const po = state.poisoned[i];
-        po.ttl -= 0.5;
-        if (Math.abs(po.ttl - Math.round(po.ttl)) < 0.01) {
-          const killed = applyDirectDamage(board, po.r, po.c, po.dmg || 35);
-          if (killed) {
-            showToastBanner('☠️ ĐỘC PHÁT TỬ VONG!', 'Một quân cờ vừa gục ngã vì Cổ Độc!');
-            state.poisoned.splice(i, 1);
-            continue;
-          }
-        }
-        if (po.ttl <= 0) state.poisoned.splice(i, 1);
-      }
-
       state.frozen = state.frozen.filter((f) => !(f.r === toR && f.c === toC));
       state.transformed = state.transformed.filter((tr) => !(tr.r === toR && tr.c === toC));
+      state.poisoned = state.poisoned.filter((po) => !(po.r === toR && po.c === toC));
     }
 
     let finalR = toR;
@@ -876,6 +863,23 @@
             showToastBanner('✨ HẾT THỜI GIAN BIẾN HÓA!', 'Quân cờ đã hoàn nguyên về hình dạng ban đầu!');
           }
           state.transformed.splice(i, 1);
+        }
+      }
+
+      // Balanced Passive Regen (+15 HP per own turn for injured, non-poisoned pieces)
+      if (state.enablePieceHp) {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const p = board[r]?.[c];
+            if (!p || p.side !== moverSide || p.type === 'K' || p.type === 'k') continue;
+            ensurePieceHp(p);
+            if (p.hp < p.maxHp) {
+              const isPoisoned = state.poisoned.some((po) => po.r === r && po.c === c);
+              if (!isPoisoned) {
+                p.hp = Math.min(p.maxHp, p.hp + 15);
+              }
+            }
+          }
         }
       }
 
@@ -1483,8 +1487,11 @@
           ensurePieceHp(pieceObj);
           const pieceEl = cell.querySelector('.piece');
           if (pieceEl) {
+            let liveAtk = getPieceStats(pieceObj.type).atk;
+            if (isPowerBoosted(r, c, pieceObj.side)) liveAtk = Math.round(liveAtk * 1.5);
+            if (state.critBuff.some((cb) => cb.r === r && cb.c === c)) liveAtk *= 2;
             const lostRatio = Math.max(0, Math.min(0.92, (pieceObj.maxHp - pieceObj.hp) / (pieceObj.maxHp || 1)));
-            pieceEl.title = `${pieceEl.title || ''} • ❤️ ${pieceObj.hp}/${pieceObj.maxHp} HP`;
+            pieceEl.title = `${pieceEl.title || ''} • ⚔️ ${liveAtk} / ❤️ ${pieceObj.hp}`;
             if (lostRatio > 0.01) {
               const shade = document.createElement('span');
               shade.className = 'piece-hp-shade';
