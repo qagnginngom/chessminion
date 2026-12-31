@@ -6193,6 +6193,186 @@ body[data-board-skin="jade"] .p5-drawer {
   text-shadow: 0 0 12px var(--st-glow);
 }
 
+/* ==================== V5.5.1: ZERO-SCROLL VIEWPORT-FIT ARENA & FULLSCREEN LAYOUT ==================== */
+@media (min-width: 960px) {
+  body.in-arena {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .arena-screen {
+    --arena-board-w: clamp(340px, calc((100dvh - 196px) * 0.9), 54vw);
+    max-width: min(1480px, 96vw) !important;
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 22px 12px !important;
+    overflow: hidden;
+  }
+
+  /* Auto-adjust slightly when Online room bar or Deathmatch HUD is visible */
+  .arena-screen:has(#online-bar:not(.hidden)) {
+    --arena-board-w: clamp(300px, calc((100dvh - 266px) * 0.9), 50vw);
+  }
+
+  .arena-top-bar {
+    flex-shrink: 0;
+    padding: 7px 14px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .arena-screen .online-bar,
+  .arena-screen .negotiation-bar,
+  .arena-screen .deathmatch-bar {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+    padding: 8px 14px;
+  }
+
+  .arena-balanced-layout {
+    flex: 1;
+    min-height: 0;
+    display: grid !important;
+    grid-template-columns: var(--arena-board-w) minmax(340px, 430px) !important;
+    gap: clamp(18px, 2.4vw, 32px) !important;
+    justify-content: center;
+    align-items: stretch !important;
+    width: 100%;
+  }
+
+  .arena-board-col {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .arena-board-col .board-frame {
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 10px;
+    flex-shrink: 1;
+    min-height: 0;
+  }
+
+  /* Keep 8x8 Chess square board equally fitted inside viewport height */
+  .arena-board-col .board-frame:has(.board.chess-8x8) {
+    max-width: min(100%, calc(100dvh - 196px));
+    margin: 0 auto;
+  }
+
+  .player-dock {
+    padding: 6px 12px;
+    gap: 8px;
+    flex-shrink: 0;
+    width: 100%;
+  }
+
+  .player-dock .combatant-avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .dock-name-line strong {
+    font-size: 0.86rem;
+  }
+
+  .dock-power-pill {
+    padding: 3px 8px;
+    min-width: 48px;
+  }
+
+  /* Unified Command Dock matches exact viewport height with internal scroll only on move list */
+  .unified-command-dock {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .dock-tab-pane {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .dock-footer-actions {
+    flex-shrink: 0;
+    padding-top: 8px;
+  }
+
+  /* Fullscreen Mode: Maximized Zero-Scroll Centered 2-Column Layout */
+  body.fullscreen-mode {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  body.fullscreen-mode .arena-screen {
+    --arena-board-w: clamp(360px, calc((100dvh - 178px) * 0.9), 60vw);
+    max-width: min(1560px, 98vw) !important;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: 8px 20px 10px !important;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  body.fullscreen-mode .fs-mini-bar {
+    width: 100%;
+    max-width: 100%;
+    padding: 6px 12px;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+  }
+
+  body.fullscreen-mode .arena-balanced-layout {
+    display: grid !important;
+    grid-template-columns: var(--arena-board-w) minmax(320px, 410px) !important;
+    gap: clamp(18px, 2.4vw, 32px) !important;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    justify-content: center;
+    align-items: stretch !important;
+  }
+
+  body.fullscreen-mode .board-frame {
+    max-width: 100% !important;
+    padding: 8px 10px;
+  }
+
+  body.fullscreen-mode .arena-board-col .board-frame:has(.board.chess-8x8) {
+    max-width: min(100%, calc(100dvh - 178px)) !important;
+  }
+
+  body.fullscreen-mode .unified-command-dock {
+    display: flex !important;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+  }
+
+  /* 4-Player Chess 14x14 also fits cleanly inside 100dvh */
+  .fourp-view {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .fourp-board-wrap {
+    max-width: min(100%, calc(100dvh - 210px));
+    margin: 0 auto;
+  }
+}
+
 
 
 

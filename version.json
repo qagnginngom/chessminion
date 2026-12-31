@@ -1,5 +1,5 @@
 {
-  "version": "5.5.0",
-  "notes": "Nâng cấp v5.5.0: Hiệu ứng không gian 60fps tương tác trực tiếp với chuột & cú bấm (gió thổi hoa anh đào, chòm sao nối con trỏ & triệu hồi sao băng, xoáy tuyết cực quang, bùng tàn lửa, đom đóm linh khí vờn chuột), cùng giao diện Cài đặt thẻ nổi vát cạnh 3D sống động đổi sắc theo chủ đề!",
+  "version": "5.5.1",
+  "notes": "Tinh chỉnh v5.5.1: Bố cục bàn đấu Zero-Scroll tự căn khít 100% chiều cao màn hình ở cả chế độ thường lẫn Toàn màn hình (Full), bàn cờ và bảng điều khiển cân đối hài hòa, không còn bị cắt hay phải cuộn dọc!",
   "downloadUrl": "https://qagnginngom.github.io/chessminion/"
 }
