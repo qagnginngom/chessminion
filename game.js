@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.4.2';
+const APP_VERSION = '12.5.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -1369,8 +1369,11 @@ function finishTurn(keepSameTurn = false) {
     scheduleAI(250);
   } else if (gameMode === 'aivai' && aivaiRunning) {
     scheduleAI(aivaiDelay());
-  } else if (gameMode === 'online' && onlineBotActive && sidesAgreed && !gameOver && turn !== mySide) {
-    window.__triggerOnlineBotMove?.(320);
+  } else if (gameMode === 'online' && onlineConnected && sidesAgreed && !gameOver) {
+    startOrResetOnlineAfkTimer();
+    if (onlineBotActive && turn !== mySide) {
+      window.__triggerOnlineBotMove?.(320);
+    }
   }
 }
 
@@ -2386,6 +2389,110 @@ function clearOnlineBotTimers() {
   onlineBotTimers = [];
 }
 
+// ==================== V12.5.0: ONLINE 45s AFK TURN TIMER & 10s GENTLE REMINDER ====================
+const ONLINE_AFK_LIMIT_SEC = 45;
+const ONLINE_AFK_WARN_SEC = 10;
+let onlineAfkSeconds = ONLINE_AFK_LIMIT_SEC;
+let onlineAfkInterval = null;
+let onlineAfkWarnedTurn = false;
+
+function stopOnlineAfkTimer() {
+  if (onlineAfkInterval) {
+    clearInterval(onlineAfkInterval);
+    onlineAfkInterval = null;
+  }
+  onlineAfkWarnedTurn = false;
+  const pill = document.getElementById('online-afk-pill');
+  const toast = document.getElementById('afk-warn-toast');
+  if (pill) {
+    pill.classList.add('hidden');
+    pill.classList.remove('is-warn', 'is-urgent');
+  }
+  if (toast) toast.classList.add('hidden');
+}
+
+function renderOnlineAfkUI() {
+  const pill = document.getElementById('online-afk-pill');
+  const toast = document.getElementById('afk-warn-toast');
+  const isMyTurnNow = Boolean(mySide && turn === mySide);
+  if (pill) {
+    pill.classList.remove('hidden', 'is-warn', 'is-urgent');
+    pill.textContent = `⏱️ ${onlineAfkSeconds}s`;
+    if (onlineAfkSeconds <= ONLINE_AFK_WARN_SEC) {
+      pill.classList.add('is-urgent');
+    } else if (onlineAfkSeconds <= 15) {
+      pill.classList.add('is-warn');
+    }
+  }
+  if (toast) {
+    if (isMyTurnNow && onlineAfkSeconds <= ONLINE_AFK_WARN_SEC && onlineAfkSeconds > 0) {
+      toast.textContent = `⏳ Còn ${onlineAfkSeconds} giây! Hãy đi quân kẻo bị xử thua do AFK nhé!`;
+      toast.classList.remove('hidden');
+      if (!onlineAfkWarnedTurn) {
+        onlineAfkWarnedTurn = true;
+        try { playSfx('select'); } catch (e) { /* ignore */ }
+      }
+    } else {
+      toast.classList.add('hidden');
+    }
+  }
+}
+
+function handleOnlineAfkTimeout(loserSide, fromRemote = false) {
+  if (gameOver) return;
+  stopOnlineAfkTimer();
+  gameOver = true;
+  clearOnlineBotTimers();
+  const winnerSide = loserSide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS;
+  const iLostByAfk = Boolean(mySide && loserSide === mySide);
+
+  if (!fromRemote && iLostByAfk && conn && conn.open) {
+    conn.send({ type: 'afk_forfeit', loserSide });
+  }
+
+  recordScore(winnerSide);
+  window.AccountSystem?.syncCurrentAccountSnapshot();
+  render();
+
+  try { playSfx(iLostByAfk ? 'lose' : 'win'); } catch (e) { /* ignore */ }
+  window.previewMatchResult?.(winnerSide);
+
+  setTimeout(() => {
+    const descEl = document.getElementById('p3-result-desc');
+    const tag1 = document.getElementById('p3-tag-1');
+    if (descEl) {
+      descEl.textContent = iLostByAfk
+        ? '⏱️ Bạn đã quá 45 giây không thao tác / đi quân (AFK) nên bị xử thua ván này!'
+        : `⏱️ ${remoteOppName || 'Đối thủ'} quá 45 giây không thao tác (AFK) — Bạn được xử CHIẾN THẮNG!`;
+    }
+    if (tag1) {
+      tag1.textContent = iLostByAfk ? 'Xử thua do quá 45s AFK' : 'Đối thủ quá 45s AFK';
+    }
+  }, 60);
+}
+
+function startOrResetOnlineAfkTimer() {
+  stopOnlineAfkTimer();
+  if (gameMode !== 'online' || !onlineConnected || !sidesAgreed || gameOver) return;
+  onlineAfkSeconds = ONLINE_AFK_LIMIT_SEC;
+  onlineAfkWarnedTurn = false;
+  renderOnlineAfkUI();
+  onlineAfkInterval = setInterval(() => {
+    if (gameMode !== 'online' || !onlineConnected || !sidesAgreed || gameOver) {
+      stopOnlineAfkTimer();
+      return;
+    }
+    onlineAfkSeconds--;
+    if (onlineAfkSeconds <= 0) {
+      handleOnlineAfkTimeout(turn, false);
+      return;
+    }
+    renderOnlineAfkUI();
+  }, 1000);
+}
+window.__resetOnlineAfkTimer = startOrResetOnlineAfkTimer;
+window.__stopOnlineAfkTimer = stopOnlineAfkTimer;
+
 function scheduleBotTimeout(fn, ms) {
   const id = setTimeout(() => {
     onlineBotTimers = onlineBotTimers.filter((x) => x !== id);
@@ -2544,6 +2651,7 @@ function stopMatchmaking(updateText = true) {
 function disconnectOnline() {
   stopMatchmaking(false);
   clearOnlineBotTimers();
+  stopOnlineAfkTimer();
   onlineBotActive = false;
   onlineBotProfile = null;
   onlineIsMatchmade = false;
@@ -2676,6 +2784,7 @@ function finalizeOnlineSidesStart() {
   }
   updateNegotiationUI();
   render();
+  startOrResetOnlineAfkTimer();
   if (onlineBotActive && turn !== mySide && !gameOver) {
     window.__triggerOnlineBotMove?.(1050 + Math.random() * 1150);
   }
@@ -2731,6 +2840,7 @@ function resetNegotiation() {
 
 window.__syncOnlineHeroState = () => {
   if (gameMode === 'online' && conn && conn.open && window.HeroArena && window.HeroArena.state.enabled) {
+    startOrResetOnlineAfkTimer();
     conn.send({
       type: 'hero_skill_sync',
       board,
@@ -2828,7 +2938,10 @@ function setupConnection(connection) {
     } else if (data.type === 'rematch_decline') {
       window.__onRematchDeclined?.();
     } else if (data.type === 'player_forfeit') {
+      stopOnlineAfkTimer();
       window.__onOpponentLeftOnline?.(data.fromName || 'Đối thủ');
+    } else if (data.type === 'afk_forfeit') {
+      handleOnlineAfkTimeout(data.loserSide || (mySide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS), true);
     } else if (data.type === 'hover_select') {
       if (data.r !== null && data.c !== null) {
         oppHoverCell = { r: data.r, c: data.c };

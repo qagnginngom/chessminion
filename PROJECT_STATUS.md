@@ -1,4 +1,4 @@
-# Đông Tây Đối Quyết (`chessminion`) — Trạng Thái Dự Án (`v12.4.2`)
+# Đông Tây Đối Quyết (`chessminion`) — Trạng Thái Dự Án (`v12.5.0`)
 
 - **Thư mục dự án:** `c:\Users\bohie\.gemini\antigravity\scratch\chess-xiangqi-hybrid`
 - **GitHub Repo:** `https://github.com/qagnginngom/chessminion` (nhánh `main`, commit mới nhất `8700b2a`)
@@ -37,7 +37,7 @@
   - **Tạo phòng tại Sảnh** với quyền riêng tư (`🌍 Mọi người` hiện trong bảng Phòng Công Khai liên trình duyệt / `🔒 Riêng tư` chỉ vào bằng mã), ẩn hoàn toàn thanh Online khi vào trận.
   - Luồng vào trận: Lớp phủ **`✅ SẴN SÀNG`** siêu to giữa màn hình → Ban/Pick (nếu map Chiến Thần) → Chọn màu cờ (trùng màu tự Random) → Khai trận (ẩn Hoàn tác & Ván mới).
   - **Tổng kết trận Online:** Chủ phòng đổi bản đồ ván sau + **Mời Tái Đấu** (tự hiện thông báo nổi trên Sảnh đối thủ nếu đối thủ đã thoát ra sảnh).
-  - **Rời phòng / Đầu hàng:** Xác nhận 1 lần → tự tính thua cho người thoát; đối thủ nhận thông báo thắng + cộng GATO và về sảnh.
+  - **Rời phòng / Đầu hàng & Chống AFK 45s:** Xác nhận 1 lần → tự tính thua cho người thoát; trong trận Online có đồng hồ **45 giây/lượt** (nhắc nhẹ khi còn **10 giây**, quá 45 giây không đi quân tự xử thua AFK).
 - **Tài Khoản Đám Mây Bảo Mật (Supabase) & Hồ Sơ GATO:**
   - **Đăng Ký / Đăng Nhập** đồng bộ xuyên mọi thiết bị (mật khẩu `≥ 6` ký tự, mã hóa `bcrypt`), nút **🚪 Đăng xuất** nhanh ngoài Sảnh, **Tài Khoản Khách** lưu theo trình duyệt (chỉ Đấu Máy, khóa Solo Online).
   - **Bảo mật PostgreSQL RLS:** Thu hồi quyền đọc/sửa trực tiếp lên `player_profiles` (F12 gọi đọc lén bị chặn `401`, sửa `gato` bị chặn `403`); mọi cập nhật chỉ đi qua 3 Server RPC (`init_my_profile`, `update_my_cosmetics`, `record_my_match` có rate-limit 10s & tự tính Elo trên server).

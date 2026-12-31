@@ -1,6 +1,6 @@
 {
-  "version": "12.4.2",
+  "version": "12.5.0",
   "releasedAt": "2026-12-31",
-  "notes": "v12.4.2: Sửa đồng bộ Ban/Pick Chiến Thần Online (cấm/chọn tướng mượt, đúng đồng hồ 6 giây và hiển thị đúng biểu tượng đối thủ Online).",
+  "notes": "v12.5.0: Thêm bộ đếm 45 giây mỗi lượt Online chống AFK (quá 45s không đi quân sẽ bị xử thua), kèm thông báo nhắc nhẹ khi còn 10 giây.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
