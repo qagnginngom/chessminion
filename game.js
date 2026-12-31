@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '6.0.0';
+const APP_VERSION = '7.0.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -274,6 +274,10 @@ function initGame(customBoard = null) {
   promoModal.classList.add('hidden');
   aiRequestId++;
   aiThinking = false;
+  if (window.HeroArena) {
+    const activeMySide = gameMode === 'online' ? mySide : (gameMode === 'ai' ? (aiSide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS) : SIDE_CHESS);
+    window.HeroArena.resetMatchState(board, ROWS, COLS, activeMySide);
+  }
   render();
   if (gameMode === 'ai') scheduleAI(500);
   else if (gameMode === 'aivai' && aivaiRunning) scheduleAI(aivaiDelay());
@@ -1086,7 +1090,10 @@ function cloneBoard(b) {
 function getLegalMoves(b, r, c) {
   const piece = b[r][c];
   if (!piece) return [];
-  const pseudo = getPseudoMoves(b, r, c);
+  let pseudo = getPseudoMoves(b, r, c);
+  if (window.HeroArena && b === board) {
+    pseudo = window.HeroArena.augmentLegalMoves(b, r, c, pseudo, ROWS, COLS);
+  }
   const ctrlSide = controllerOf(piece, r);
   if (isBluffActive() && !royalRevealed[ctrlSide]) {
     return pseudo;
@@ -1137,6 +1144,13 @@ function executeMove(fromR, fromC, toR, toC, promoChoice = null, fromRemote = fa
   const moving = board[fromR][fromC];
   const target = board[toR][toC];
   const moverCtrl = controllerOf(moving, fromR);
+
+  // Hero Arena: Holy Shield blocks incoming capture!
+  if (window.HeroArena && target && window.HeroArena.tryBlockCaptureWithShield(fromR, fromC, toR, toC, board)) {
+    playSfx('heavy');
+    finishTurn(false);
+    return;
+  }
   const isBluffSelfRescue =
     isBluffActive() &&
     target &&
@@ -1261,13 +1275,27 @@ function executeMove(fromR, fromC, toR, toC, promoChoice = null, fromRemote = fa
     playSfx('move');
   }
 
-  finishTurn();
+  // Hero Arena: Portal Teleport, Hidden Traps, Rage Gain & Extra Turns!
+  let heroExtraTurn = false;
+  if (window.HeroArena && window.HeroArena.state.enabled) {
+    const res = window.HeroArena.onAfterMove(board, ROWS, COLS, moverCtrl, fromR, fromC, toR, toC, target && !isBluffSelfRescue ? target : null);
+    if (res) {
+      heroExtraTurn = Boolean(res.extraTurn);
+      if (res.finalR !== toR || res.finalC !== toC) {
+        lastMove = { fromR, fromC, toR: res.finalR, toC: res.finalC };
+      }
+    }
+  }
+
+  finishTurn(heroExtraTurn);
 }
 
-function finishTurn() {
+function finishTurn(keepSameTurn = false) {
   selected = null;
   validMoves = [];
-  turn = turn === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS;
+  if (!keepSameTurn) {
+    turn = turn === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS;
+  }
 
   // Kiểm tra Lôi Kiếp thu hẹp vòng Bo (chỉ trong Bản đồ Tử Chiến)
   const stormEndedGame = applyStormCollapse();
@@ -1762,6 +1790,9 @@ function scheduleAI(delay = 250) {
   if (gameOver || pendingPromo) return;
   if (gameMode === 'ai' && turn !== aiSide) return;
   if (gameMode === 'aivai' && !aivaiRunning) return;
+  if (window.HeroArena && window.HeroArena.state.enabled && gameMode === 'ai' && turn === aiSide) {
+    window.HeroArena.maybeAiCastSkill(aiSide, board, ROWS, COLS, captured, render);
+  }
   if (gameMode !== 'ai' && gameMode !== 'aivai') return;
   const reqId = ++aiRequestId;
   aiThinking = true;
@@ -1857,6 +1888,13 @@ function showTurnWarningOnRoyal(sideToWarn, message = '⏳ Lượt của đối 
 function onCellClick(r, c) {
   if (gameOver || pendingPromo) return;
   if (gameMode === 'aivai') return;
+
+  // Hero Arena: If player is aiming an active Hero Skill, consume this click as skill target!
+  if (window.HeroArena && window.HeroArena.state.enabled && window.HeroArena.state.targeting) {
+    if (window.HeroArena.handleSkillTargetClick(r, c, board, ROWS, COLS, render)) {
+      return;
+    }
+  }
 
   const clicked = board[r][c];
   if (gameMode === 'ai' && (turn === aiSide || aiThinking)) {
@@ -2028,6 +2066,13 @@ function render() {
       cell.addEventListener('click', () => onCellClick(r, c));
       boardEl.appendChild(cell);
     }
+  }
+
+  // Hero Arena: Decorate Portals, Power ×2 Tiles, Fog of War, Traps, Frozen & Shields!
+  if (window.HeroArena && window.HeroArena.state.enabled) {
+    const viewerSide = gameMode === 'online' ? mySide : (gameMode === 'ai' ? (aiSide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS) : turn);
+    window.HeroArena.decorateBoardCells(boardEl, board, ROWS, COLS, isFlipped, viewerSide);
+    window.HeroArena.updateSkillHUD();
   }
 
   // Turn indicator
@@ -3004,14 +3049,18 @@ if (btnSendReport) {
   };
 
   const HERO_AVATARS = {
-    lubu:       { name: 'Lữ Bố',      src: 'assets/avatars/lubu.jpg' },
-    wukong:     { name: 'Ngộ Không',  src: 'assets/avatars/wukong.jpg' },
-    shadow:     { name: 'Ảnh Sư',     src: 'assets/avatars/shadow.jpg' },
-    valkyrie:   { name: 'Kiếm Vương', src: 'assets/avatars/valkyrie.jpg' },
-    ronin:      { name: 'Lãng Khách', src: 'assets/avatars/ronin.jpg' },
-    cultivator: { name: 'Tiên Tôn',   src: 'assets/avatars/cultivator.jpg' },
-    empress:    { name: 'Hỏa Đế',     src: 'assets/avatars/empress.jpg' },
-    dragonlord: { name: 'Hắc Long',   src: 'assets/avatars/dragonlord.jpg' },
+    lubu:        { name: 'Lữ Bố',      src: 'assets/avatars/lubu.jpg' },
+    wukong:      { name: 'Ngộ Không',  src: 'assets/avatars/wukong.jpg' },
+    shadow:      { name: 'Ảnh Sư',     src: 'assets/avatars/shadow.jpg' },
+    valkyrie:    { name: 'Kiếm Vương', src: 'assets/avatars/valkyrie.jpg' },
+    ronin:       { name: 'Lãng Khách', src: 'assets/avatars/ronin.jpg' },
+    cultivator:  { name: 'Tiên Tôn',   src: 'assets/avatars/cultivator.jpg' },
+    empress:     { name: 'Hỏa Đế',     src: 'assets/avatars/empress.jpg' },
+    dragonlord:  { name: 'Hắc Long',   src: 'assets/avatars/dragonlord.jpg' },
+    frostqueen:  { name: 'Băng Hoàng', src: 'assets/avatars/frostqueen.jpg' },
+    thunderlord: { name: 'Lôi Thần',   src: 'assets/avatars/thunderlord.jpg' },
+    archmage:    { name: 'Thời Không', src: 'assets/avatars/archmage.jpg' },
+    paladin:     { name: 'Thánh Kỵ Sĩ',src: 'assets/avatars/paladin.jpg' },
   };
 
   const LEGACY_EMOJI_TO_HERO = {
@@ -3754,7 +3803,55 @@ if (btnSendReport) {
     });
   });
 
-  btnEnterArena.addEventListener('click', launchIntoArena);
+  btnEnterArena.addEventListener('click', () => {
+    if (window.HeroArena) {
+      window.HeroArena.state.enabled = false;
+      window.HeroArena.updateSkillHUD();
+    }
+    launchIntoArena();
+  });
+
+  // Wire ⚡ CHIẾN THẦN (Hero Arena 12 Heroes Ban/Pick + Dynamic Terrain!)
+  window.__getMyActiveSide = () => {
+    if (typeof gameMode !== 'undefined' && gameMode === 'online') return mySide;
+    if (typeof gameMode !== 'undefined' && gameMode === 'ai') return aiSide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS;
+    return typeof turn !== 'undefined' ? turn : SIDE_CHESS;
+  };
+
+  document.getElementById('btn-open-hero-arena')?.addEventListener('click', () => {
+    if (!window.HeroArena) return;
+    window.HeroArena.openBanPickModal(() => {
+      wizVariant = 'hybrid';
+      wizMode = 'ai';
+      wizSide = profile.prefSide || 'chess';
+      launchIntoArena();
+      if (arenaMatchSub) arenaMatchSub.textContent = '⚡ Chiến Thần';
+      if (window.HeroArena) {
+        window.HeroArena.resetMatchState(board, ROWS, COLS, wizSide);
+        render();
+      }
+    });
+  });
+
+  document.getElementById('btn-hero-skill1')?.addEventListener('click', () => {
+    if (!window.HeroArena || !window.HeroArena.state.enabled || gameOver) return;
+    const myActive = window.__getMyActiveSide();
+    if (gameMode === 'ai' && (turn === aiSide || aiThinking)) {
+      showTurnWarningOnRoyal(myActive, '⏳ Đợi đến lượt bạn để tung chiêu!');
+      return;
+    }
+    window.HeroArena.triggerSkill(myActive, 'skill1', board, ROWS, COLS, captured, render);
+  });
+
+  document.getElementById('btn-hero-ult')?.addEventListener('click', () => {
+    if (!window.HeroArena || !window.HeroArena.state.enabled || gameOver) return;
+    const myActive = window.__getMyActiveSide();
+    if (gameMode === 'ai' && (turn === aiSide || aiThinking)) {
+      showTurnWarningOnRoyal(myActive, '⏳ Đợi đến lượt bạn để tung Sát Chiêu!');
+      return;
+    }
+    window.HeroArena.triggerSkill(myActive, 'ult', board, ROWS, COLS, captured, render);
+  });
 
   btnResumeArena.addEventListener('click', () => {
     body.classList.remove('in-lobby');

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v6.0.0)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v7.0.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -283,8 +283,14 @@
           <button type="button" id="btn-open-customize" class="p5-edit-icon" title="Mở bảng Hồ sơ đầy đủ">✎</button>
         </div>
 
-        <!-- 7 Frameless Kinetic Slanted Menu Rows (Elevated Persona Style) -->
+        <!-- 8 Frameless Kinetic Slanted Menu Rows (Elevated Persona Style) -->
         <nav class="p5-menu" id="p5-menu" aria-label="Menu chính">
+          <button type="button" class="p5-nav-item p5-nav-hero-arena" id="btn-open-hero-arena" data-accent="violet">
+            <span class="p5-arrow">⚡</span>
+            <span class="p5-title">CHIẾN THẦN</span>
+            <span class="p5-desc">12 Tướng × 2 Chiêu • Ban/Pick • Cổng &amp; Sương Mù</span>
+          </button>
+
           <button type="button" class="p5-nav-item" data-panel="ai" data-accent="cyan">
             <span class="p5-arrow">▸</span>
             <span class="p5-title">ĐẤU MÁY</span>
@@ -340,7 +346,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v6.0.0</span> • Giữ nguyên 100% luật &amp; chế độ gốc.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v7.0.0</span> • 12 Chiến Thần + 100% luật gốc.</p>
         </div>
       </div>
 
@@ -863,6 +869,24 @@
             </div>
           </div>
         </div>
+
+        <!-- HERO ARENA COMPACT 2-SKILL & RAGE HUD (Only visible in Chiến Thần mode!) -->
+        <div id="hero-skill-hud" class="hero-skill-hud hidden">
+          <button type="button" id="btn-hero-skill1" class="hero-sk-btn s1">
+            <span class="sk-type">⚔️ Công</span><strong>Chiến Kỹ</strong><small>Sẵn sàng</small>
+          </button>
+          <div class="hero-rage-center">
+            <div class="hero-rage-top">
+              <span>🔥 NỘ KHÍ</span>
+              <strong id="hero-rage-text">35%</strong>
+            </div>
+            <div class="hero-rage-bar"><div id="hero-rage-fill" class="hero-rage-fill" style="width:35%"></div></div>
+            <small id="opp-hero-hud-tag" class="hero-opp-tag">Đối thủ: Tiên Tôn (Nộ 35%)</small>
+          </div>
+          <button type="button" id="btn-hero-ult" class="hero-sk-btn ult" disabled>
+            <span class="sk-type">💥 Sát Chiêu</span><strong>Tuyệt Kỹ</strong><small>Nộ 35%</small>
+          </button>
+        </div>
       </section>
 
       <!-- ON-DEMAND FLOATING HISTORY & ONLINE CHAT POPOVER (Hidden by default; toggled via 📜 Diễn biến on Top Bar!) -->
@@ -1023,6 +1047,22 @@
             <button type="button" class="avatar-choice hero-choice" data-avatar="dragonlord" title="Hắc Long Đế Vương">
               <img src="assets/avatars/dragonlord.jpg" alt="Hắc Long" />
               <span>Hắc Long</span>
+            </button>
+            <button type="button" class="avatar-choice hero-choice" data-avatar="frostqueen" title="Băng Hoàng Tuyết Cơ">
+              <img src="assets/avatars/frostqueen.jpg" alt="Băng Hoàng" />
+              <span>Băng Hoàng</span>
+            </button>
+            <button type="button" class="avatar-choice hero-choice" data-avatar="thunderlord" title="Lôi Thần Chấn Thiên">
+              <img src="assets/avatars/thunderlord.jpg" alt="Lôi Thần" />
+              <span>Lôi Thần</span>
+            </button>
+            <button type="button" class="avatar-choice hero-choice" data-avatar="archmage" title="Thời Không Pháp Sư">
+              <img src="assets/avatars/archmage.jpg" alt="Thời Không" />
+              <span>Thời Không</span>
+            </button>
+            <button type="button" class="avatar-choice hero-choice" data-avatar="paladin" title="Thánh Kỵ Sĩ Quang Minh">
+              <img src="assets/avatars/paladin.jpg" alt="Thánh Kỵ Sĩ" />
+              <span>Thánh Kỵ Sĩ</span>
             </button>
           </div>
         </div>
@@ -1520,8 +1560,79 @@
     </div>
   </div>
 
+  <!-- ==================== MÀN HÌNH BAN / PICK 12 CHIẾN THẦN & ĐỊA HÌNH BIẾN DỊ ==================== -->
+  <div id="banpick-modal" class="modal bp-modal hidden" role="dialog" aria-modal="true">
+    <div class="bp-shell">
+      <div class="bp-header">
+        <div>
+          <span class="bp-eyebrow">⚡ ĐẤU TRƯỜNG CHIẾN THẦN • 12 TƯỚNG × 2 CHIÊU</span>
+          <h2>CẤM &amp; CHỌN TƯỚNG (BAN / PICK)</h2>
+        </div>
+        <div class="bp-header-actions">
+          <button type="button" id="btn-bp-quick" class="btn btn-glass btn-sm">🎲 Ban/Pick Nhanh</button>
+          <button type="button" id="btn-bp-close" class="p5-close-x" aria-label="Đóng">✕</button>
+        </div>
+      </div>
+
+      <div id="bp-phase-banner" class="bp-phase-banner" data-phase="ban">
+        🚫 BƯỚC 1/2: <strong>CẤM TƯỚNG (BAN)</strong> — Chọn 1 tướng muốn cấm!
+      </div>
+
+      <div class="bp-main-grid">
+        <!-- Left: 12 Hero Portrait Roster -->
+        <div class="bp-roster-col">
+          <div id="bp-hero-grid" class="bp-hero-grid"></div>
+          <div id="bp-banned-strip" class="bp-banned-strip">Chưa cấm tướng nào</div>
+        </div>
+
+        <!-- Right: Hero 2-Skill Inspector + Dynamic Terrain Switches -->
+        <div class="bp-right-col">
+          <div id="bp-inspector" class="bp-inspector"></div>
+
+          <div class="bp-terrain-box">
+            <span class="p5-setting-lbl">🌀 ĐỊA HÌNH BIẾN DỊ &amp; SỰ KIỆN BÀN CỜ</span>
+            <div class="bp-terrain-toggles">
+              <label class="ai-toggle"><input type="checkbox" id="chk-bp-portals" checked /> 🌀 Cổng Dịch Chuyển (A ↔ B)</label>
+              <label class="ai-toggle"><input type="checkbox" id="chk-bp-power" checked /> ⚡ Ô Tăng Lực (×2 tầm đánh)</label>
+              <label class="ai-toggle"><input type="checkbox" id="chk-bp-fog" /> 🌫️ Sương Mù Chiến Tranh</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Draft Matchup Bar -->
+      <div class="bp-footer">
+        <div class="bp-slots">
+          <div id="bp-my-slot" class="bp-slot mine"></div>
+          <span class="bp-vs">VS</span>
+          <div id="bp-opp-slot" class="bp-slot opp"></div>
+        </div>
+        <div class="bp-footer-cta">
+          <button type="button" id="btn-bp-confirm" class="btn-bp-confirm">🚫 CẤM TƯỚNG</button>
+          <button type="button" id="btn-bp-launch" class="btn-launch-game hidden">⚔️ KHAI TRẬN CHIẾN THẦN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERSONA-STYLE SKILL CUT-IN OVERLAY -->
+  <div id="hero-cutin-overlay" class="hero-cutin-overlay hidden" aria-hidden="true">
+    <div class="cutin-band">
+      <img id="cutin-hero-img" class="cutin-img" src="assets/avatars/lubu.jpg" alt="" />
+      <div class="cutin-text">
+        <span id="cutin-skill-tag" class="cutin-tag">💥 SÁT CHIÊU TUYỆT KỸ</span>
+        <strong id="cutin-skill-name">VÔ SONG LOẠN VŨ</strong>
+        <small id="cutin-hero-name">Lữ Bố — Chiến Thần Vô Song</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING HERO SKILL & TERRAIN TOAST -->
+  <div id="hero-toast-banner" class="hero-toast-banner hidden" role="status"></div>
+
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="engine.js"></script>
+  <script src="heroes.js"></script>
   <script src="game.js"></script>
   <script src="chess4p.js"></script>
 </body>
