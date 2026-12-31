@@ -9619,6 +9619,115 @@ body.is-mobile-perf .p5-ingame-slash-edge {
   }
 }
 
+/* ==================== V12.5.1: READABLE ENEMY-HIT SKILL NOTIFICATION CARD (7s) ==================== */
+.enemy-skill-hit-card {
+  position: fixed;
+  top: max(56px, calc(48px + env(safe-area-inset-top)));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9400;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: min(460px, calc(100vw - 20px));
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(30, 14, 28, 0.96), rgba(11, 15, 30, 0.97));
+  border: 2px solid #f87171;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78), 0 0 24px rgba(239, 68, 68, 0.42);
+  animation: eshSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.enemy-skill-hit-card.is-ult {
+  border-color: #fbbf24;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.82), 0 0 30px rgba(245, 158, 11, 0.52);
+}
+@keyframes eshSlideIn {
+  from { opacity: 0; transform: translate(-50%, -14px) scale(0.96); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.esh-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 11px;
+  object-fit: cover;
+  border: 2px solid rgba(248, 113, 113, 0.8);
+  flex-shrink: 0;
+}
+.enemy-skill-hit-card.is-ult .esh-avatar {
+  border-color: #fde047;
+}
+.esh-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.esh-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.esh-badge {
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #fecaca;
+  background: rgba(220, 38, 38, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.enemy-skill-hit-card.is-ult .esh-badge {
+  color: #fef08a;
+  background: rgba(217, 119, 6, 0.35);
+  border-color: rgba(250, 204, 21, 0.7);
+}
+.esh-close {
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.esh-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+}
+.esh-desc {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #e2e8f0;
+  line-height: 1.4;
+}
+.esh-progress {
+  margin-top: 4px;
+  height: 3px;
+  width: 100%;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+.esh-progress-bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #f87171, #fbbf24);
+  transform-origin: left center;
+}
+@keyframes eshCountdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
 
 
 

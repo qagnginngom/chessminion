@@ -843,9 +843,28 @@
           state.transformed.push({ r: finalR, c: finalC, origType, side: victim.side, ttl: 3 });
         }
         showToastBanner('⚡ LÔI TRÌ BIẾN HÌNH!', 'Quân cờ trúng sét suy yếu — hóa thành Tốt trong 3 lượt!');
+        if (window.__getMyActiveSide && victim.side === window.__getMyActiveSide()) {
+          showEnemyHitCard({
+            heroName: 'Lôi Thần Chấn Thiên',
+            avatar: getHero('thunderlord')?.avatar || '',
+            skillName: 'Lôi Trì Biến Hình (Bẫy)',
+            desc: 'Quân cờ của bạn vừa dẫm phải Bẫy Lôi Trì — bị sét đánh biến thành Tốt trong 3 lượt!',
+            isUlt: false,
+          });
+        }
       } else if (!isRoyal) {
         state.frozen.push({ r: finalR, c: finalC, ttl: 1 });
         showToastBanner(trap.kind === 'frost' ? '❄️ BẪY BĂNG KÍCH HOẠT!' : '🪤 ÁM ẢNH BẪY!', 'Quân cờ bị trói chân 1 lượt!');
+        if (window.__getMyActiveSide && victim.side === window.__getMyActiveSide()) {
+          const isFrost = trap.kind === 'frost';
+          showEnemyHitCard({
+            heroName: isFrost ? 'Băng Hoàng Tuyết Cơ' : 'Ảnh Sư Tối Thượng',
+            avatar: getHero(isFrost ? 'frostqueen' : 'shadow')?.avatar || '',
+            skillName: isFrost ? 'Bẫy Băng (Bẫy)' : 'Ám Ảnh Bẫy (Bẫy)',
+            desc: 'Quân cờ của bạn vừa dẫm phải bẫy ẩn của đối thủ — bị khóa chân / đóng băng trong 1 lượt!',
+            isUlt: false,
+          });
+        }
       } else {
         showToastBanner('⚠️ PHÁ BẪY!', 'Vua/Tướng miễn nhiễm hiệu ứng bẫy!');
       }
@@ -998,7 +1017,59 @@
     el.innerHTML = `<strong>${title}</strong><span>${sub}</span>`;
     el.classList.remove('hidden');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+  }
+
+  // ==================== V12.5.1: READABLE ENEMY-HIT SKILL CARD (7s DURATION, ONLY WHEN HIT!) ====================
+  const OFFENSIVE_HIT_SKILLS = new Set([
+    'shadow:ult', 'valkyrie:ult', 'wanglin:skill1', 'wanglin:ult',
+    'phoenix:skill1', 'phoenix:ult', 'dragonlord:skill1', 'dragonlord:ult',
+    'frostqueen:ult', 'thunderlord:ult', 'vampire:skill1', 'vampire:ult',
+    'berserker:ult', 'venom:skill1', 'venom:ult', 'lubu:ult', 'chronomancer:ult',
+  ]);
+  let enemyHitTimer = null;
+  let lastSeenHitEventId = 0;
+
+  function showEnemyHitCard(ev) {
+    if (!ev) return;
+    let card = document.getElementById('enemy-skill-hit-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'enemy-skill-hit-card';
+      card.className = 'enemy-skill-hit-card hidden';
+      card.setAttribute('role', 'alert');
+      document.body.appendChild(card);
+    }
+    const badgeTxt = ev.isUlt ? '💥 BẠN VỪA DÍNH SÁT CHIÊU!' : '⚡ BẠN VỪA DÍNH CHIÊU!';
+    const imgHtml = ev.avatar ? `<img class="esh-avatar" src="${ev.avatar}" alt="${ev.heroName || ''}" />` : '';
+    card.classList.toggle('is-ult', Boolean(ev.isUlt));
+    card.innerHTML = `
+      ${imgHtml}
+      <div class="esh-body">
+        <div class="esh-top">
+          <span class="esh-badge">${badgeTxt}</span>
+          <button type="button" class="esh-close" aria-label="Đóng">✕</button>
+        </div>
+        <strong class="esh-title">${ev.heroName || 'Chiến Thần'} • ${ev.skillName || 'Kỹ Năng'}</strong>
+        <p class="esh-desc">${ev.desc || ''}</p>
+        <div class="esh-progress"><span class="esh-progress-bar"></span></div>
+      </div>
+    `;
+    card.classList.remove('hidden');
+    // Restart 7-second smooth progress animation
+    const bar = card.querySelector('.esh-progress-bar');
+    if (bar) {
+      bar.style.animation = 'none';
+      void bar.offsetWidth;
+      bar.style.animation = 'eshCountdown 7s linear forwards';
+    }
+    const hideCard = () => {
+      card.classList.add('hidden');
+      if (enemyHitTimer) { clearTimeout(enemyHitTimer); enemyHitTimer = null; }
+    };
+    card.querySelector('.esh-close')?.addEventListener('click', hideCard);
+    if (enemyHitTimer) clearTimeout(enemyHitTimer);
+    enemyHitTimer = setTimeout(hideCard, 7000);
   }
 
   // ==================== SKILL TARGETING & EXECUTION ====================
@@ -1064,7 +1135,29 @@
     }
     state.targeting = null;
     state.copyPickerOpen = false;
-    playSkillCutIn(hero, slot === 'ult' ? hero.ult.name : hero.skill1.name, slot === 'ult');
+
+    const skObj = slot === 'ult' ? hero.ult : hero.skill1;
+    if (OFFENSIVE_HIT_SKILLS.has(`${hero.id}:${slot}`)) {
+      const hitEv = {
+        id: Date.now() + Math.random(),
+        casterSide: side,
+        heroName: hero.name,
+        avatar: hero.avatar,
+        skillName: skObj.name,
+        desc: skObj.desc,
+        isUlt: slot === 'ult',
+      };
+      state.lastHitEvent = hitEv;
+      const viewerSide = window.__getMyActiveSide ? window.__getMyActiveSide() : null;
+      if (viewerSide && side !== viewerSide) {
+        lastSeenHitEventId = hitEv.id;
+        showEnemyHitCard(hitEv);
+      }
+    } else {
+      state.lastHitEvent = null;
+    }
+
+    playSkillCutIn(hero, skObj.name, slot === 'ult');
     updateSkillHUD();
     window.__syncOnlineHeroState?.();
   }
@@ -1092,6 +1185,7 @@
       critBuff: state.critBuff.map((cb) => ({ ...cb })),
       turnCounter: state.turnCounter,
       lastRevealedEnemyCell: state.lastRevealedEnemyCell ? { ...state.lastRevealedEnemyCell } : null,
+      lastHitEvent: state.lastHitEvent ? { ...state.lastHitEvent } : null,
     };
   }
 
@@ -1123,6 +1217,13 @@
     state.lastRevealedEnemyCell = snap.lastRevealedEnemyCell ? { ...snap.lastRevealedEnemyCell } : null;
     state.targeting = null;
     updateSkillHUD();
+    if (snap.lastHitEvent && snap.lastHitEvent.id && snap.lastHitEvent.id !== lastSeenHitEventId) {
+      const viewerSide = window.__getMyActiveSide ? window.__getMyActiveSide() : null;
+      if (viewerSide && snap.lastHitEvent.casterSide !== viewerSide) {
+        lastSeenHitEventId = snap.lastHitEvent.id;
+        showEnemyHitCard(snap.lastHitEvent);
+      }
+    }
   }
 
   function executeInstantSkill(side, slot, hero, board, rows, cols, capturedList, overrideCost = null, fromCopySlot = false) {
