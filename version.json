@@ -1,6 +1,6 @@
 {
-  "version": "9.2.0",
+  "version": "10.0.0",
   "releasedAt": "2026-12-31",
-  "notes": "v9.2.0: Ẩn hoàn toàn thanh Online khi vào trận, nút SẴN SÀNG nổi siêu to giữa màn hình, bỏ Hoàn tác/Ván mới khi đấu Online, thêm Mời Tái Đấu (hiện cả trên Sảnh đối thủ) & Chủ phòng đổi bản đồ ở bảng tổng kết trận.",
+  "notes": "v10.0.0: Ban/Pick 6 giây tự chọn ngẫu nhiên, Chiến Thần hỗ trợ cả 3 thể loại bàn cờ (Đấu Máy & Online), gộp nút Sảnh Chính nổi góc trái trong Cài đặt, Ghép trận 1 phút nổi giữa sảnh & Tạo phòng Công khai/Riêng tư kèm danh sách phòng ngay tại Sảnh (bỏ hẳn thanh Online trong bàn đấu).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

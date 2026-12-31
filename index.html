@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v9.2.0)</title>
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v10.0.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -267,6 +267,23 @@
     </div>
   </div>
 
+  <!-- Giant Centered Lobby Matchmaking Overlay (Counts UP 00:01 -> 01:00 right on Main Lobby!) -->
+  <div id="lobby-mm-overlay" class="lobby-mm-overlay hidden" role="dialog" aria-modal="true">
+    <div class="lmm-card">
+      <div class="lmm-kicker" id="lmm-mode-pill">⚔️ CỜ LAI 9×10 • ⚡ CHIẾN THẦN</div>
+      <div class="lmm-title" id="lmm-title">⚡ ĐANG GHÉP TRẬN ONLINE...</div>
+      <div class="lmm-timer-ring">
+        <span id="lmm-timer" class="lmm-timer">00:01</span>
+        <small id="lmm-timer-max">/ 01:00</small>
+      </div>
+      <div id="lmm-status" class="lmm-status">Đang tìm đối thủ gần trình GATO (±100)...</div>
+      <div class="lmm-actions">
+        <button type="button" id="btn-lmm-retry" class="btn btn-primary hidden">🔄 Ghép Lại</button>
+        <button type="button" id="btn-lmm-cancel" class="btn btn-secondary">✕ Hủy Ghép</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Online Rematch Invite Toast (Appears even if opponent returned to Main Lobby!) -->
   <div id="lobby-rematch-toast" class="lobby-rematch-toast hidden" role="alertdialog" aria-live="assertive">
     <div class="lrt-body">
@@ -377,7 +394,7 @@
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v9.2.0</span> • 16 Chiến Thần • Chiêu 2 Sao Chép • GATO Matchmaking.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v10.0.0</span> • 16 Chiến Thần • Ghép Trận 1p • Phòng Công Khai.</p>
         </div>
       </div>
 
@@ -513,8 +530,43 @@
                 </div>
 
                 <div class="setup-field">
+                  <label class="p5-field-label">QUYỀN RIÊNG TƯ KHI TẠO PHÒNG</label>
+                  <div class="privacy-toggle-row" id="lobby-room-privacy">
+                    <button type="button" class="priv-pill active" data-privacy="public">🌍 Mọi người (Công khai)</button>
+                    <button type="button" class="priv-pill" data-privacy="private">🔒 Riêng tư (Chỉ có mã)</button>
+                  </div>
+                </div>
+
+                <!-- Inline Created Room Code Card (Stays in Lobby — never jumps to empty board!) -->
+                <div id="lobby-created-room-box" class="lobby-created-room-box hidden">
+                  <div class="lcr-top">
+                    <div>
+                      <span class="lcr-label">MÃ PHÒNG CỦA BẠN</span>
+                      <strong id="lobby-created-code" class="lcr-code">------</strong>
+                    </div>
+                    <span id="lobby-created-priv-badge" class="lcr-priv-badge">🌍 Mọi người</span>
+                  </div>
+                  <div id="lobby-created-status" class="lcr-status">Đang chờ đối thủ vào phòng...</div>
+                  <div class="lcr-actions">
+                    <button type="button" id="btn-lobby-copy-code" class="btn btn-primary btn-sm">📋 Copy Mã</button>
+                    <button type="button" id="btn-lobby-cancel-room" class="btn btn-secondary btn-sm">✕ Hủy phòng</button>
+                  </div>
+                </div>
+
+                <div class="setup-field">
                   <label for="lobby-room-code" class="p5-field-label">MÃ PHÒNG TỪ BẠN BÈ (TÙY CHỌN)</label>
-                  <input id="lobby-room-code" type="text" class="room-input full-w" placeholder="Nhập mã (VD: A1B2C3) hoặc để trống để tạo phòng mới" maxlength="12" />
+                  <input id="lobby-room-code" type="text" class="room-input full-w" placeholder="Nhập mã (VD: A1B2C3) để vào ngay phòng riêng" maxlength="12" />
+                </div>
+
+                <!-- Public Rooms Table (Shows other players' open Public rooms!) -->
+                <div class="lobby-public-rooms-box" id="lobby-public-rooms-box">
+                  <div class="lpr-head">
+                    <span class="p5-field-label" style="margin:0;">🌐 PHÒNG CÔNG KHAI ĐANG MỞ</span>
+                    <button type="button" id="btn-refresh-public-rooms" class="btn btn-glass btn-sm">↻ Làm mới</button>
+                  </div>
+                  <div id="lobby-public-rooms-list" class="lpr-list">
+                    <div class="lpr-empty">Chưa có phòng công khai nào. Hãy bấm <strong>＋ Tạo phòng</strong> để mở bàn!</div>
+                  </div>
                 </div>
               </div>
 
@@ -1240,6 +1292,15 @@
 
   <!-- ==================== NGĂN KÉO CÀI ĐẶT VÁT CHÉO TRONG TRẬN (PAWN & DRAW STYLE) ==================== -->
   <div id="settings-modal" class="modal p5-settings-modal hidden" role="dialog" aria-modal="true">
+    <!-- Single Merged Lobby Return Button Floating Top-Left -->
+    <button type="button" id="btn-back-lobby" class="p5-settings-float-lobby" title="Quay về Sảnh Chính để đổi thể loại hoặc chế độ cờ">
+      <span class="psfl-icon">🏠</span>
+      <span class="psfl-text">
+        <strong>QUAY VỀ SẢNH CHÍNH</strong>
+        <small>Đổi thể loại, bản đồ hoặc chế độ</small>
+      </span>
+    </button>
+
     <div class="p5-ingame-drawer" id="p5-ingame-drawer">
       <div class="p5-ingame-slash-edge" aria-hidden="true"></div>
 
@@ -1382,14 +1443,6 @@
               </div>
             </section>
 
-            <div class="p5-setting-row">
-              <span class="p5-setting-lbl">ĐIỀU HƯỚNG SẢNH CHÍNH</span>
-              <button type="button" id="btn-back-lobby" class="p5-lobby-return-btn" title="Quay về Sảnh Chính để đổi thể loại hoặc chế độ cờ">
-                🏠 QUAY VỀ SẢNH CHÍNH
-              </button>
-              <small class="p5-sub-note">Trở về Sảnh Kỳ Đạo để đổi chế độ (Cờ Lai, Cờ Vua, Cờ Tướng, 4P, Online).</small>
-            </div>
-
             <div class="p5-setting-row p5-st-divider">
               <span class="p5-setting-lbl">🧠 GEMINI AI PHÂN TÍCH SAU TRẬN</span>
               <label class="ai-toggle" style="font-size:0.8rem;"><input type="checkbox" id="chk-gemini" /> Bật Gemini nhận xét chiến thuật (tiết kiệm token)</label>
@@ -1415,9 +1468,8 @@
           </div>
         </div>
 
-        <!-- Slanted Footer (Exact Pawn & Draw ESC Footer + Quick Lobby Shortcut) -->
-        <div class="p5-ingame-footer">
-          <button type="button" id="btn-settings-quick-lobby" class="p5-footer-lobby-btn">🏠 SẢNH CHÍNH</button>
+        <!-- Slanted Footer -->
+        <div class="p5-ingame-footer" style="justify-content:flex-end;">
           <button type="button" id="btn-close-settings" class="p5-close-btn">
             ĐÓNG <span>[ESC]</span>
           </button>

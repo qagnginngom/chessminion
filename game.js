@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '9.2.0';
+const APP_VERSION = '10.0.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -793,7 +793,7 @@ function setVariant(v, fromRemote = false) {
   gameVariant = v === 'chess' || v === 'xiangqi' ? v : 'hybrid';
   ROWS = gameVariant === 'chess' ? 8 : 10;
   COLS = gameVariant === 'chess' ? 8 : 9;
-  if (gameVariant !== 'hybrid') onlineMap = 'classic';
+  if (gameVariant !== 'hybrid' && onlineMap !== 'hero') onlineMap = 'classic';
   if (!fromRemote && gameMode === 'online' && isHost && conn && conn.open) {
     conn.send({ type: 'variant_config', variant: gameVariant, map: onlineMap });
   }
@@ -2572,6 +2572,8 @@ function setupConnection(connection) {
   conn = connection;
   conn.on('open', () => {
     stopMatchmaking(false);
+    unregisterPublicRoom();
+    document.getElementById('lobby-created-room-box')?.classList.add('hidden');
     onlineConnected = true;
     const myGato = window.GatoProfile?.data?.gato || 1000;
     conn.send({ type: 'gato_hello', gato: myGato, peerId: peer?.id || '' });
@@ -2579,6 +2581,7 @@ function setupConnection(connection) {
       conn.send({ type: 'variant_config', variant: gameVariant, map: onlineMap });
       conn.send({ type: 'map_config', map: onlineMap });
     }
+    window.__enterArenaFromOnlineMatch?.();
     resetNegotiation();
     updateVariantLabels();
     updateMapCardsUI();
@@ -2710,47 +2713,140 @@ document.getElementById('btn-map-hero')?.addEventListener('click', () => selectO
 btnMapDeathmatch.addEventListener('click', () => selectOnlineMap('deathmatch'));
 if (btnMapBluff) btnMapBluff.addEventListener('click', () => selectOnlineMap('bluff'));
 
-// ==================== V9.0.0: GHÉP TRẬN NHANH 20s THEO GATO (GẦN TRÌNH → LỆCH TRÌNH, CHỐNG TRÙNG) ====================
-function startMatchmaking20s() {
+// ==================== V10.0.0: PUBLIC ROOMS DIRECTORY & 60s LOBBY MATCHMAKING ====================
+const PUBLIC_ROOMS_KEY = 'dtdq_public_rooms_v10';
+const pubRoomChan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('dtdq_public_rooms_v10') : null;
+let myHostedPublicCode = null;
+let lobbyRoomPrivacy = 'public'; // 'public' | 'private'
+
+function readPublicRooms() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(PUBLIC_ROOMS_KEY) || '[]');
+    if (!Array.isArray(arr)) return [];
+    const now = Date.now();
+    return arr.filter((r) => r && r.code && (now - (r.ts || 0)) < 180000);
+  } catch (e) {
+    return [];
+  }
+}
+
+function writePublicRooms(list) {
+  try {
+    localStorage.setItem(PUBLIC_ROOMS_KEY, JSON.stringify(list));
+    pubRoomChan?.postMessage({ type: 'rooms_updated' });
+  } catch (e) { /* ignore */ }
+}
+
+function registerPublicRoom(meta) {
+  if (!meta || !meta.code) return;
+  myHostedPublicCode = meta.code;
+  const list = readPublicRooms().filter((r) => r.code !== meta.code);
+  list.unshift({ ...meta, ts: Date.now() });
+  writePublicRooms(list.slice(0, 12));
+  renderPublicRoomsList();
+}
+
+function unregisterPublicRoom(code = myHostedPublicCode) {
+  if (!code) return;
+  const list = readPublicRooms().filter((r) => r.code !== code);
+  writePublicRooms(list);
+  if (code === myHostedPublicCode) myHostedPublicCode = null;
+  renderPublicRoomsList();
+}
+
+const PUB_VAR_NAMES = { hybrid: '⚔️ Cờ Lai', chess: '♔ Cờ Vua', xiangqi: '帥 Cờ Tướng' };
+const PUB_MAP_NAMES = { classic: '🗺️ Cổ Điển', hero: '⚡ Chiến Thần', deathmatch: '🔥 Tử Chiến', bluff: '🎭 Cờ Bịp' };
+
+function renderPublicRoomsList() {
+  const listEl = document.getElementById('lobby-public-rooms-list');
+  if (!listEl) return;
+  const rooms = readPublicRooms();
+  if (!rooms.length) {
+    listEl.innerHTML = `<div class="lpr-empty">Chưa có phòng công khai nào. Hãy bấm <strong>＋ Tạo phòng</strong> để mở bàn!</div>`;
+    return;
+  }
+  listEl.innerHTML = rooms.map((r) => {
+    const isMine = r.code === myHostedPublicCode;
+    return `
+      <div class="lpr-row">
+        <div class="lpr-meta">
+          <strong>${r.hostName || 'Kỳ Thủ'} (GATO ${r.hostGato || 1000}) • Mã ${r.code}</strong>
+          <small>${PUB_VAR_NAMES[r.variant] || 'Cờ Lai'} • ${PUB_MAP_NAMES[r.map] || 'Cổ Điển'}</small>
+        </div>
+        ${isMine
+          ? `<span class="lcr-priv-badge">Phòng bạn</span>`
+          : `<button type="button" class="btn btn-primary btn-sm" data-join-pub-code="${r.code}" data-join-pub-var="${r.variant || 'hybrid'}" data-join-pub-map="${r.map || 'classic'}">Vào</button>`}
+      </div>
+    `;
+  }).join('');
+}
+
+pubRoomChan?.addEventListener('message', () => renderPublicRoomsList());
+window.addEventListener('storage', (e) => {
+  if (e.key === PUBLIC_ROOMS_KEY) renderPublicRoomsList();
+});
+window.addEventListener('beforeunload', () => unregisterPublicRoom());
+
+function formatMmClock(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function stopLobbyMatchmakingOverlay() {
+  stopMatchmaking(false);
+  document.getElementById('lobby-mm-overlay')?.classList.add('hidden');
+}
+
+function startMatchmaking60s(variantKey = gameVariant, mapKey = onlineMap) {
   if (typeof Peer === 'undefined') {
     setOnlineStatus('Không tải được PeerJS (cần mạng Internet).', 'error');
     return;
   }
+  if (!['classic', 'hero'].includes(mapKey)) {
+    return;
+  }
+  unregisterPublicRoom();
+  document.getElementById('lobby-created-room-box')?.classList.add('hidden');
   disconnectOnline();
+
+  // Prepare engine state silently in background (stays in Lobby until match found!)
+  gameMode = 'online';
+  document.body.classList.add('mode-online');
+  setVariant(variantKey, true);
+  onlineMap = mapKey;
+  if (window.HeroArena) window.HeroArena.state.enabled = (onlineMap === 'hero');
+
   mmActive = true;
-  mmSeconds = 20;
+  let mmElapsed = 1;
 
   const myGato = window.GatoProfile?.data?.gato || 1000;
   const myTier = Math.round(myGato / 100);
-  const mmBox = document.getElementById('mm-status-box');
-  const mmCount = document.getElementById('mm-countdown');
-  const mmText = document.getElementById('mm-status-text');
-  if (mmBox) mmBox.classList.remove('hidden');
-  if (mmCount) mmCount.textContent = '20s';
-  if (mmText) mmText.textContent = `Đang tìm đối thủ gần trình GATO ${myGato} (±100)...`;
-  setOnlineStatus(`⚡ Đang ghép trận theo GATO ${myGato}...`);
+  const overlay = document.getElementById('lobby-mm-overlay');
+  const pill = document.getElementById('lmm-mode-pill');
+  const titleEl = document.getElementById('lmm-title');
+  const timerEl = document.getElementById('lmm-timer');
+  const statusEl = document.getElementById('lmm-status');
+  const btnRetry = document.getElementById('btn-lmm-retry');
 
-  // Build ordered pool of matchmaking slot IDs: closest tier -> wider tier -> global
-  const getSlotsForElapsed = (secLeft) => {
-    const elapsed = 20 - secLeft;
-    if (elapsed < 7) {
-      return [`dtdq-mm-v9-t${myTier}-s0`, `dtdq-mm-v9-t${myTier}-s1`];
-    }
-    if (elapsed < 14) {
-      return [
-        `dtdq-mm-v9-t${myTier + 1}-s0`,
-        `dtdq-mm-v9-t${myTier - 1}-s0`,
-        `dtdq-mm-v9-t${myTier + 2}-s0`,
-        `dtdq-mm-v9-t${myTier - 2}-s0`,
-      ];
-    }
-    return ['dtdq-mm-v9-global-s0', 'dtdq-mm-v9-global-s1'];
+  if (overlay) overlay.classList.remove('hidden');
+  if (pill) pill.textContent = `${PUB_VAR_NAMES[variantKey] || '⚔️ Cờ Lai'} • ${PUB_MAP_NAMES[mapKey] || '🗺️ Cổ Điển'}`;
+  if (titleEl) titleEl.textContent = '⚡ ĐANG GHÉP TRẬN ONLINE...';
+  if (timerEl) timerEl.textContent = '00:01';
+  if (statusEl) statusEl.textContent = `Đang tìm đối thủ gần trình GATO ${myGato} (±100)...`;
+  if (btnRetry) btnRetry.classList.add('hidden');
+
+  const prefix = `dtdq-mm-v10-${variantKey}-${mapKey}`;
+  const getSlotsForElapsed = (sec) => {
+    if (sec <= 20) return [`${prefix}-t${myTier}-s0`, `${prefix}-t${myTier}-s1`];
+    if (sec <= 40) return [`${prefix}-t${myTier + 1}-s0`, `${prefix}-t${myTier - 1}-s0`, `${prefix}-t${myTier + 2}-s0`, `${prefix}-t${myTier - 2}-s0`];
+    return [`${prefix}-global-s0`, `${prefix}-global-s1`];
   };
 
   let probeIdx = 0;
   const probeNextSlot = () => {
     if (!mmActive || onlineConnected) return;
-    const slots = getSlotsForElapsed(mmSeconds);
+    const slots = getSlotsForElapsed(mmElapsed);
     const slotId = slots[probeIdx % slots.length];
     probeIdx++;
 
@@ -2759,7 +2855,6 @@ function startMatchmaking20s() {
       mmPeer = null;
     }
 
-    // Step A: Try claiming slot as Host; if ID is already taken, connect to that Host as Guest!
     const tryHost = new Peer(slotId);
     mmPeer = tryHost;
 
@@ -2777,7 +2872,6 @@ function startMatchmaking20s() {
     tryHost.on('error', (err) => {
       if (!mmActive) return;
       if (err && err.type === 'unavailable-id') {
-        // Slot already hosted by another online player -> join them!
         try { tryHost.destroy(); } catch (e) { /* ignore */ }
         const guestPeer = new Peer();
         mmPeer = guestPeer;
@@ -2799,24 +2893,86 @@ function startMatchmaking20s() {
 
   mmTimer = setInterval(() => {
     if (!mmActive) return;
-    mmSeconds--;
-    if (mmCount) mmCount.textContent = `${mmSeconds}s`;
+    mmElapsed++;
+    if (timerEl) timerEl.textContent = formatMmClock(mmElapsed);
 
-    if (mmSeconds === 13) {
-      if (mmText) mmText.textContent = `Mở rộng tìm kiếm GATO ${myGato} (±250)...`;
+    if (mmElapsed === 21) {
+      if (statusEl) statusEl.textContent = `Mở rộng tìm kiếm GATO ${myGato} (±250)...`;
       probeNextSlot();
-    } else if (mmSeconds === 6) {
-      if (mmText) mmText.textContent = `Mở rộng toàn máy chủ (mọi mức GATO)...`;
+    } else if (mmElapsed === 41) {
+      if (statusEl) statusEl.textContent = `Mở rộng toàn máy chủ (mọi mức GATO)...`;
       probeNextSlot();
-    } else if (mmSeconds <= 0) {
+    } else if (mmElapsed >= 60) {
       stopMatchmaking(false);
-      setOnlineStatus('⏱️ Hết 20s chưa tìm thấy đối thủ online. Hãy Tạo phòng hoặc bấm Ghép Trận lại!', 'error');
+      if (titleEl) titleEl.textContent = '⏱️ QUÁ 1 PHÚT CHƯA RA TRẬN!';
+      if (statusEl) statusEl.textContent = 'Chưa tìm thấy đối thủ phù hợp. Hãy bấm Ghép Lại hoặc Tạo Phòng!';
+      if (btnRetry) btnRetry.classList.remove('hidden');
     }
   }, 1000);
 }
 
-document.getElementById('btn-online-matchmake')?.addEventListener('click', startMatchmaking20s);
-document.getElementById('btn-cancel-matchmake')?.addEventListener('click', () => stopMatchmaking(true));
+function createLobbyRoomInline(variantKey, mapKey, privacy, hostName) {
+  if (typeof Peer === 'undefined') {
+    alert('Không tải được PeerJS (cần mạng Internet).');
+    return;
+  }
+  unregisterPublicRoom();
+  disconnectOnline();
+  gameMode = 'online';
+  document.body.classList.add('mode-online');
+  setVariant(variantKey, true);
+  onlineMap = mapKey;
+  if (window.HeroArena) window.HeroArena.state.enabled = (onlineMap === 'hero');
+
+  const code = generateRoomCode();
+  isHost = true;
+
+  const box = document.getElementById('lobby-created-room-box');
+  const codeEl = document.getElementById('lobby-created-code');
+  const privBadge = document.getElementById('lobby-created-priv-badge');
+  const statusEl = document.getElementById('lobby-created-status');
+
+  if (box) box.classList.remove('hidden');
+  if (codeEl) codeEl.textContent = code;
+  if (privBadge) privBadge.textContent = privacy === 'public' ? '🌍 Mọi người' : '🔒 Riêng tư';
+  if (statusEl) statusEl.textContent = 'Đang mở phòng trên máy chủ...';
+
+  peer = new Peer(PEER_PREFIX + code);
+  peer.on('open', () => {
+    roomCodeDisplayEl.textContent = code;
+    if (statusEl) {
+      statusEl.textContent = privacy === 'public'
+        ? `Phòng công khai đã mở! Người chơi khác có thể thấy & vào ngay (Mã: ${code}).`
+        : `Phòng riêng tư đã mở! Gửi mã ${code} cho bạn bè để vào bàn.`;
+    }
+    if (privacy === 'public') {
+      registerPublicRoom({
+        code,
+        hostName: hostName || 'Kỳ Thủ',
+        hostGato: window.GatoProfile?.data?.gato || 1000,
+        variant: variantKey,
+        map: mapKey,
+      });
+    }
+  });
+
+  peer.on('connection', (incoming) => {
+    if (conn && conn.open) {
+      incoming.close();
+      return;
+    }
+    setupConnection(incoming);
+  });
+
+  peer.on('error', (err) => {
+    if (statusEl) statusEl.textContent = `❌ Lỗi tạo phòng: ${err.type || 'không xác định'}`;
+  });
+}
+
+document.getElementById('btn-online-matchmake')?.addEventListener('click', () => startMatchmaking60s(gameVariant, onlineMap));
+document.getElementById('btn-cancel-matchmake')?.addEventListener('click', stopLobbyMatchmakingOverlay);
+document.getElementById('btn-lmm-cancel')?.addEventListener('click', stopLobbyMatchmakingOverlay);
+document.getElementById('btn-lmm-retry')?.addEventListener('click', () => startMatchmaking60s(gameVariant, onlineMap));
 
 btnMindRead.addEventListener('click', () => {
   if (!isDeathmatchActive() || !onlineConnected || !sidesAgreed || gameOver) return;
@@ -3784,6 +3940,12 @@ if (btnSendReport) {
     const isPlayPanel = ['ai', 'online', 'pvp', 'chess4p', 'aivai'].includes(activeLobbyPanel);
     const showVariantStrip = ['ai', 'online', 'pvp', 'aivai'].includes(activeLobbyPanel);
 
+    // Disable Tử Chiến & Cờ Bịp when variant is pure Chess/Xiangqi (Chiến Thần works on ALL 3 variants!)
+    if (wizVariant !== 'hybrid') {
+      if (wizMap === 'deathmatch' || wizMap === 'bluff') wizMap = 'classic';
+      if (wizAiMap === 'deathmatch' || wizAiMap === 'bluff') wizAiMap = 'classic';
+    }
+
     if (drawerOpen && PANEL_INFO[activeLobbyPanel]) {
       const info = PANEL_INFO[activeLobbyPanel];
       p5DrawerEl.setAttribute('data-accent', info.accent);
@@ -3792,14 +3954,20 @@ if (btnSendReport) {
       const btnP5CloseEl = document.getElementById('btn-p5-close');
       if (activeLobbyPanel === 'online') {
         const typedCode = (lobbyRoomCode?.value || '').trim().toUpperCase();
+        const canQuickMatch = wizMap === 'classic' || wizMap === 'hero';
+        if (btnEnterArena) btnEnterArena.disabled = !typedCode && !canQuickMatch;
         if (btnEnterArenaLabel) {
-          btnEnterArenaLabel.textContent = typedCode ? `🌐 VÀO PHÒNG ${typedCode}` : '⚡ GHÉP TRẬN 20s';
+          if (typedCode) btnEnterArenaLabel.textContent = `🌐 VÀO PHÒNG ${typedCode}`;
+          else if (canQuickMatch) btnEnterArenaLabel.textContent = '⚡ GHÉP TRẬN (1P)';
+          else btnEnterArenaLabel.textContent = '🔒 CHỈ TẠO PHÒNG / VÀO MÃ';
         }
         if (btnP5CloseEl) {
           btnP5CloseEl.innerHTML = '＋ TẠO PHÒNG';
           btnP5CloseEl.classList.add('is-create-room');
         }
+        renderPublicRoomsList();
       } else {
+        if (btnEnterArena) btnEnterArena.disabled = false;
         if (btnEnterArenaLabel && info.cta) btnEnterArenaLabel.textContent = info.cta;
         if (btnP5CloseEl) {
           btnP5CloseEl.innerHTML = 'ĐÓNG <span>[ESC]</span>';
@@ -3827,11 +3995,15 @@ if (btnSendReport) {
       btn.classList.toggle('active', btn.dataset.side === wizSide);
     });
 
-    // Map pills (Online & AI)
+    // Map pills (Online & AI) — Chiến Thần enabled on all 3 variants; Tử Chiến & Cờ Bịp on Hybrid only
     lobbyMapPicks?.querySelectorAll('.mini-map-btn').forEach((btn) => {
+      const isHybridOnly = btn.dataset.map === 'deathmatch' || btn.dataset.map === 'bluff';
+      btn.classList.toggle('is-disabled', isHybridOnly && wizVariant !== 'hybrid');
       btn.classList.toggle('active', btn.dataset.map === wizMap);
     });
     document.getElementById('lobby-ai-map-picks')?.querySelectorAll('[data-ai-map]').forEach((btn) => {
+      const isHybridOnly = btn.dataset.aiMap === 'deathmatch' || btn.dataset.aiMap === 'bluff';
+      btn.classList.toggle('is-disabled', isHybridOnly && wizVariant !== 'hybrid');
       btn.classList.toggle('active', btn.dataset.aiMap === wizAiMap);
     });
 
@@ -3995,7 +4167,7 @@ if (btnSendReport) {
 
       // 3. Apply Step 3 Specific Configs
       if (wizMode === 'ai') {
-        onlineMap = wizVariant === 'hybrid' ? wizAiMap : 'classic';
+        onlineMap = (wizVariant === 'hybrid' || wizAiMap === 'hero') ? wizAiMap : 'classic';
         const realSideSel = document.getElementById('sel-ai-side');
         const realLvSel = document.getElementById('sel-ai-level');
         if (realLvSel && lobbyAiLevel.value) {
@@ -4069,21 +4241,75 @@ if (btnSendReport) {
     });
   });
 
+  window.__enterArenaFromOnlineMatch = () => {
+    hasActiveSession = true;
+    document.getElementById('lobby-mm-overlay')?.classList.add('hidden');
+    document.getElementById('lobby-created-room-box')?.classList.add('hidden');
+    const vInfo = VARIANT_META[gameVariant] || VARIANT_META.hybrid;
+    if (arenaMatchTitle) arenaMatchTitle.textContent = vInfo.title;
+    if (arenaMatchSub) arenaMatchSub.textContent = onlineMap === 'hero' ? '⚡ Chiến Thần Online' : '🌐 Solo Online';
+    body.classList.remove('in-lobby');
+    body.classList.add('in-arena');
+    applyProfileUI();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   document.getElementById('btn-p5-close')?.addEventListener('click', () => {
     if (activeLobbyPanel === 'online') {
       if (lobbyRoomCode) lobbyRoomCode.value = '';
-      if (window.HeroArena) {
-        window.HeroArena.state.enabled = (wizVariant === 'hybrid' && wizMap === 'hero');
-        window.HeroArena.updateSkillHUD();
-      }
-      launchIntoArena();
-      document.getElementById('btn-create-room')?.click();
+      createLobbyRoomInline(wizVariant, wizMap, lobbyRoomPrivacy, profile.name);
       return;
     }
     closeLobbyPanel();
   });
   document.getElementById('btn-p5-close-top')?.addEventListener('click', closeLobbyPanel);
   lobbyRoomCode?.addEventListener('input', renderWizard);
+
+  document.getElementById('lobby-room-privacy')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-privacy]');
+    if (!btn) return;
+    lobbyRoomPrivacy = btn.dataset.privacy === 'private' ? 'private' : 'public';
+    document.querySelectorAll('#lobby-room-privacy .priv-pill').forEach((b) => {
+      b.classList.toggle('active', b.dataset.privacy === lobbyRoomPrivacy);
+    });
+  });
+
+  document.getElementById('btn-lobby-copy-code')?.addEventListener('click', () => {
+    const code = document.getElementById('lobby-created-code')?.textContent || '';
+    if (!code || code === '------') return;
+    navigator.clipboard?.writeText(code).then(() => {
+      const btn = document.getElementById('btn-lobby-copy-code');
+      if (btn) {
+        const old = btn.textContent;
+        btn.textContent = '✓ Đã Copy';
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      }
+    });
+  });
+
+  document.getElementById('btn-lobby-cancel-room')?.addEventListener('click', () => {
+    unregisterPublicRoom();
+    disconnectOnline();
+    document.getElementById('lobby-created-room-box')?.classList.add('hidden');
+  });
+
+  document.getElementById('btn-refresh-public-rooms')?.addEventListener('click', renderPublicRoomsList);
+
+  document.getElementById('lobby-public-rooms-list')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-join-pub-code]');
+    if (!btn) return;
+    const code = btn.dataset.joinPubCode;
+    const rVar = btn.dataset.joinPubVar || 'hybrid';
+    const rMap = btn.dataset.joinPubMap || 'classic';
+    wizVariant = rVar;
+    wizMap = rMap;
+    gameMode = 'online';
+    document.body.classList.add('mode-online');
+    setVariant(rVar, true);
+    onlineMap = rMap;
+    if (window.HeroArena) window.HeroArena.state.enabled = (onlineMap === 'hero');
+    joinRoomByCode(code);
+  });
 
   document.getElementById('btn-quick-play')?.addEventListener('click', () => {
     wizVariant = 'hybrid';
@@ -4207,8 +4433,8 @@ if (btnSendReport) {
   });
 
   btnEnterArena.addEventListener('click', () => {
-    // AI Mode with Chiến Thần map -> Ban/Pick before entering arena!
-    if (wizMode === 'ai' && wizVariant === 'hybrid' && wizAiMap === 'hero' && window.HeroArena) {
+    // AI Mode with Chiến Thần map (works on ALL 3 variants!) -> Ban/Pick before entering arena!
+    if (wizMode === 'ai' && wizAiMap === 'hero' && window.HeroArena) {
       window.HeroArena.openBanPickModal(() => {
         launchIntoArena();
         if (arenaMatchSub) arenaMatchSub.textContent = '⚡ Chiến Thần';
@@ -4217,16 +4443,28 @@ if (btnSendReport) {
       });
       return;
     }
+    // Solo Online stays in Lobby for Matchmaking (1 min overlay) or joins room code directly!
+    if (wizMode === 'online') {
+      const typedCode = (lobbyRoomCode?.value || '').trim().toUpperCase();
+      if (typedCode) {
+        gameMode = 'online';
+        document.body.classList.add('mode-online');
+        setVariant(wizVariant, true);
+        onlineMap = wizMap;
+        if (window.HeroArena) window.HeroArena.state.enabled = (onlineMap === 'hero');
+        joinRoomByCode(typedCode);
+        return;
+      }
+      if (wizMap === 'classic' || wizMap === 'hero') {
+        startMatchmaking60s(wizVariant, wizMap);
+      }
+      return;
+    }
     if (window.HeroArena) {
-      window.HeroArena.state.enabled = (wizMode === 'online' && wizVariant === 'hybrid' && wizMap === 'hero');
+      window.HeroArena.state.enabled = false;
       window.HeroArena.updateSkillHUD();
     }
-    const typedCode = (lobbyRoomCode?.value || '').trim();
     launchIntoArena();
-    // In Solo Online, clicking primary CTA ("⚡ GHÉP TRẬN 20s") without a room code starts 20s matchmaking immediately!
-    if (wizMode === 'online' && !typedCode) {
-      startMatchmaking20s();
-    }
   });
 
   // Wire ⚡ CHIẾN THẦN (Hero Arena 16 Heroes Ban/Pick + Dynamic Terrain + Skill 2 Copy!)
@@ -5932,15 +6170,17 @@ if (btnSendReport) {
     postBox.classList.toggle('hidden', !isOnline);
     if (!isOnline) return;
 
-    const canChangeMap = Boolean(typeof isHost !== 'undefined' && isHost && gameVariant === 'hybrid');
+    const canChangeMap = Boolean(typeof isHost !== 'undefined' && isHost);
     if (hostMapBar) {
       hostMapBar.classList.toggle('hidden', !canChangeMap);
       hostMapBar.querySelectorAll('[data-p3-map]').forEach((btn) => {
+        const isHybridOnly = btn.dataset.p3Map === 'deathmatch' || btn.dataset.p3Map === 'bluff';
+        btn.classList.toggle('hidden', isHybridOnly && gameVariant !== 'hybrid');
         btn.classList.toggle('active', btn.dataset.p3Map === onlineMap);
       });
     }
     if (guestMapNote) {
-      guestMapNote.classList.toggle('hidden', canChangeMap || gameVariant !== 'hybrid');
+      guestMapNote.classList.toggle('hidden', canChangeMap);
       guestMapNote.innerHTML = `🗺️ Bản đồ ván sau (Chủ phòng chọn): <strong>${P3_MAP_NAMES[onlineMap] || 'Cổ Điển'}</strong>`;
     }
     if (rematchBanner && !rematchBanner.dataset.keepOpen) {

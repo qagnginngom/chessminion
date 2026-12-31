@@ -8096,6 +8096,300 @@ body.mode-online .dock-inline-actions {
   flex-shrink: 0;
 }
 
+/* ==================== V10.0.0: 6s BAN/PICK TIMER, FLOATING SETTINGS LOBBY BTN, 60s LOBBY MATCHMAKING & PUBLIC ROOMS ==================== */
+
+/* 1. Permanently remove #online-bar inside Arena (all matchmaking & room creation happens in Lobby!) */
+.arena-screen #online-bar {
+  display: none !important;
+}
+
+/* 2. Ban/Pick 6-Second Turn Countdown Badge */
+.bp-timer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.22);
+  border: 1.5px solid #38bdf8;
+  color: #e0f2fe;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.bp-timer-badge.is-urgent {
+  background: rgba(239, 68, 68, 0.35);
+  border-color: #f87171;
+  color: #fef08a;
+  animation: bpTimerPulse 0.45s ease-in-out infinite alternate;
+}
+@keyframes bpTimerPulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.1); }
+}
+
+/* 3. Single Merged "QUAY VỀ SẢNH CHÍNH" Button Floating Top-Left inside #settings-modal */
+.p5-settings-float-lobby {
+  position: fixed;
+  top: clamp(18px, 4vh, 42px);
+  left: clamp(18px, 3vw, 44px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px;
+  min-width: 245px;
+  border-radius: 14px;
+  border: 2px solid rgba(250, 204, 21, 0.78);
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.82), rgba(15, 23, 42, 0.94));
+  color: #fef3c7;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 24px rgba(250, 204, 21, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.p5-settings-float-lobby:hover {
+  transform: translateY(-2px) scale(1.02);
+  border-color: #fde047;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.8), 0 0 32px rgba(250, 204, 21, 0.5);
+}
+.psfl-icon { font-size: 1.55rem; }
+.psfl-text { display: flex; flex-direction: column; gap: 2px; }
+.psfl-text strong { font-size: 0.92rem; letter-spacing: 0.8px; color: #fde047; }
+.psfl-text small { font-size: 0.7rem; color: #cbd5e1; }
+@media (max-width: 820px) {
+  .p5-settings-float-lobby {
+    top: 10px;
+    left: 10px;
+    padding: 8px 14px;
+    min-width: auto;
+  }
+  .psfl-text small { display: none; }
+}
+
+/* 4. Giant Centered Lobby Matchmaking Overlay (Counts UP 00:01 -> 01:00) */
+.lobby-mm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.84) 0%, rgba(4, 7, 18, 0.92) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.lobby-mm-overlay.hidden { display: none !important; }
+.lmm-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 28px 36px;
+  min-width: min(440px, 92vw);
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(17, 24, 52, 0.96), rgba(9, 13, 28, 0.98));
+  border: 2px solid rgba(56, 189, 248, 0.65);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82), 0 0 42px rgba(56, 189, 248, 0.3);
+}
+.lmm-kicker {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #bae6fd;
+  letter-spacing: 0.8px;
+}
+.lmm-title {
+  font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+  font-weight: 900;
+  color: #fef08a;
+  letter-spacing: 1px;
+}
+.lmm-timer-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  border: 4px solid #38bdf8;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.22), rgba(15, 23, 42, 0.9));
+  box-shadow: 0 0 36px rgba(56, 189, 248, 0.45), inset 0 0 20px rgba(56, 189, 248, 0.2);
+}
+.lmm-timer {
+  font-size: 2.35rem;
+  font-weight: 900;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.lmm-timer-ring small {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+.lmm-status {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  max-width: 380px;
+}
+.lmm-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+.lmm-actions .btn {
+  padding: 10px 24px;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+/* 5. Lobby Room Privacy, Inline Created Room Card & Public Rooms List */
+.privacy-toggle-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.priv-pill {
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.78);
+  color: #cbd5e1;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.priv-pill.active {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.22);
+  color: #e0f2fe;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+}
+
+.lobby-created-room-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(30, 27, 75, 0.88));
+  border: 1.5px solid #38bdf8;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.lcr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lcr-label {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #93c5fd;
+  letter-spacing: 0.8px;
+}
+.lcr-code {
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #fef08a;
+}
+.lcr-priv-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #bae6fd;
+}
+.lcr-status {
+  font-size: 0.76rem;
+  color: #e2e8f0;
+}
+.lcr-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.lobby-public-rooms-box {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(10, 15, 32, 0.76);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.lpr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lpr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+.lpr-empty {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  text-align: center;
+  padding: 8px 4px;
+}
+.lpr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+.lpr-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.lpr-meta strong {
+  font-size: 0.78rem;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lpr-meta small {
+  font-size: 0.68rem;
+  color: #93c5fd;
+}
+
+.mini-map-btn.is-disabled {
+  opacity: 0.36;
+  pointer-events: none;
+}
+.btn-launch-game:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+
 
 
 

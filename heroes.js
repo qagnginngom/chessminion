@@ -1834,8 +1834,57 @@
     if (topName) topName.textContent = `${oppHero.name} (AI)`;
   }
 
-  // ==================== BAN / PICK DRAFT MODAL CONTROLLER ====================
+  // ==================== BAN / PICK DRAFT MODAL CONTROLLER (WITH 6s AUTO-RANDOM TIMER!) ====================
   let onDraftLaunchCallback = null;
+  let bpTurnTimer = null;
+  let bpSecondsLeft = 6;
+
+  function clearBanPickTimer() {
+    if (bpTurnTimer) {
+      clearInterval(bpTurnTimer);
+      bpTurnTimer = null;
+    }
+  }
+
+  function updateBpTimerBadge() {
+    const el = document.getElementById('bp-timer-badge');
+    if (!el) return;
+    el.textContent = `⏱️ ${bpSecondsLeft}s`;
+    el.classList.toggle('is-urgent', bpSecondsLeft <= 2);
+  }
+
+  function shouldRunBpTimer() {
+    if (state.draftPhase !== 'ban' && state.draftPhase !== 'pick') return false;
+    if (state.onlineMode) {
+      if (state.draftPhase === 'ban' && state.onlineMyBanDone) return false;
+      if (state.draftPhase === 'pick' && state.onlineMyPickDone) return false;
+    }
+    return true;
+  }
+
+  function startBanPickTurnTimer() {
+    clearBanPickTimer();
+    if (!shouldRunBpTimer()) return;
+    bpSecondsLeft = 6;
+    updateBpTimerBadge();
+    bpTurnTimer = setInterval(() => {
+      if (!shouldRunBpTimer()) {
+        clearBanPickTimer();
+        return;
+      }
+      bpSecondsLeft--;
+      updateBpTimerBadge();
+      if (bpSecondsLeft <= 0) {
+        clearBanPickTimer();
+        const avail = HERO_ROSTER.filter((h) => !state.bannedIds.includes(h.id) && (state.draftPhase !== 'pick' || h.id !== state.oppHeroId));
+        if (avail.length > 0) {
+          const randHero = avail[Math.floor(Math.random() * avail.length)];
+          state.previewHeroId = randHero.id;
+          executeBanPickConfirm();
+        }
+      }
+    }, 1000);
+  }
 
   function openBanPickModal(onLaunch) {
     onDraftLaunchCallback = onLaunch;
@@ -1847,9 +1896,11 @@
     state.previewHeroId = HERO_ROSTER[0].id;
     renderDraftUI();
     document.getElementById('banpick-modal')?.classList.remove('hidden');
+    startBanPickTurnTimer();
   }
 
   function closeBanPickModal() {
+    clearBanPickTimer();
     document.getElementById('banpick-modal')?.classList.add('hidden');
   }
 
@@ -1865,13 +1916,15 @@
     if (!grid) return;
 
     if (state.draftPhase === 'ban') {
-      phaseBanner.innerHTML = `🚫 BƯỚC 1/2: <strong>CẤM TƯỚNG (BAN)</strong> — Chọn 1 tướng muốn cấm (Max 120 NL • Chiêu 1: 35–60 NL • Sát Chiêu: 80–120 NL)!`;
+      const timerHtml = shouldRunBpTimer() ? ` <span id="bp-timer-badge" class="bp-timer-badge ${bpSecondsLeft <= 2 ? 'is-urgent' : ''}">⏱️ ${bpSecondsLeft}s</span>` : '';
+      phaseBanner.innerHTML = `🚫 BƯỚC 1/2: <strong>CẤM TƯỚNG (BAN)</strong> — 6 giây mỗi lượt (hết giờ tự chọn ngẫu nhiên)!${timerHtml}`;
       phaseBanner.dataset.phase = 'ban';
     } else if (state.draftPhase === 'pick') {
-      phaseBanner.innerHTML = `⚔️ BƯỚC 2/2: <strong>CHỌN CHIẾN THẦN (PICK)</strong> — Chọn 1 trong ${HERO_ROSTER.length - state.bannedIds.length} tướng còn lại để xuất trận!`;
+      const timerHtml = shouldRunBpTimer() ? ` <span id="bp-timer-badge" class="bp-timer-badge ${bpSecondsLeft <= 2 ? 'is-urgent' : ''}">⏱️ ${bpSecondsLeft}s</span>` : '';
+      phaseBanner.innerHTML = `⚔️ BƯỚC 2/2: <strong>CHỌN CHIẾN THẦN (PICK)</strong> — 6 giây chọn 1 trong ${HERO_ROSTER.length - state.bannedIds.length} tướng!${timerHtml}`;
       phaseBanner.dataset.phase = 'pick';
     } else {
-      phaseBanner.innerHTML = `🔥 <strong>ĐỘI HÌNH SẴN SÀNG!</strong> Kiểm tra 2 Chiêu & Địa Hình Biến Dị rồi bấm <strong>KHAI TRẬN CHIẾN THẦN</strong>!`;
+      phaseBanner.innerHTML = `🔥 <strong>ĐỘI HÌNH SẴN SÀNG!</strong> Kiểm tra 3 Chiêu & Địa Hình Biến Dị rồi bấm <strong>KHAI TRẬN CHIẾN THẦN</strong>!`;
       phaseBanner.dataset.phase = 'ready';
     }
 
@@ -1982,6 +2035,7 @@
     state.previewHeroId = HERO_ROSTER[0].id;
     renderDraftUI();
     document.getElementById('banpick-modal')?.classList.remove('hidden');
+    startBanPickTurnTimer();
   }
 
   function handleRemoteBanPick(msg) {
@@ -1993,6 +2047,9 @@
         state.draftPhase = 'pick';
         const avail = HERO_ROSTER.find((h) => !state.bannedIds.includes(h.id));
         if (avail) state.previewHeroId = avail.id;
+        renderDraftUI();
+        startBanPickTurnTimer();
+        return;
       }
       renderDraftUI();
     } else if (msg.action === 'pick' && msg.heroId) {
@@ -2000,9 +2057,11 @@
       state.onlineOppPickDone = true;
       if (state.onlineMyPickDone && state.onlineOppPickDone) {
         state.draftPhase = 'ready';
+        clearBanPickTimer();
       }
       renderDraftUI();
     } else if (msg.action === 'launch') {
+      clearBanPickTimer();
       state.enablePortals = msg.enablePortals !== false;
       state.enablePowerTiles = msg.enablePowerTiles !== false;
       state.enablePieceHp = msg.enablePieceHp !== false;
@@ -2010,6 +2069,62 @@
       state.enabled = true;
       closeBanPickModal();
       onDraftLaunchCallback?.();
+    }
+  }
+
+  function executeBanPickConfirm() {
+    if (state.bannedIds.includes(state.previewHeroId)) return;
+
+    if (state.onlineMode) {
+      if (state.draftPhase === 'ban' && !state.onlineMyBanDone) {
+        clearBanPickTimer();
+        if (!state.bannedIds.includes(state.previewHeroId)) state.bannedIds.push(state.previewHeroId);
+        state.onlineMyBanDone = true;
+        state.onlineSendFn?.({ type: 'bp_sync', action: 'ban', heroId: state.previewHeroId });
+        if (state.onlineMyBanDone && state.onlineOppBanDone) {
+          state.draftPhase = 'pick';
+          const avail = HERO_ROSTER.find((h) => !state.bannedIds.includes(h.id));
+          if (avail) state.previewHeroId = avail.id;
+          renderDraftUI();
+          startBanPickTurnTimer();
+          return;
+        }
+        renderDraftUI();
+      } else if (state.draftPhase === 'pick' && !state.onlineMyPickDone) {
+        if (state.oppHeroId === state.previewHeroId) return;
+        clearBanPickTimer();
+        state.myHeroId = state.previewHeroId;
+        state.onlineMyPickDone = true;
+        state.onlineSendFn?.({ type: 'bp_sync', action: 'pick', heroId: state.previewHeroId });
+        if (state.onlineMyPickDone && state.onlineOppPickDone) {
+          state.draftPhase = 'ready';
+        }
+        renderDraftUI();
+      }
+      return;
+    }
+
+    if (state.draftPhase === 'ban') {
+      clearBanPickTimer();
+      state.bannedIds.push(state.previewHeroId);
+      const rem = HERO_ROSTER.filter((h) => !state.bannedIds.includes(h.id));
+      if (rem.length > 2) {
+        const aiBan = rem[Math.floor(Math.random() * rem.length)];
+        state.bannedIds.push(aiBan.id);
+      }
+      state.draftPhase = 'pick';
+      const firstAvail = HERO_ROSTER.find((h) => !state.bannedIds.includes(h.id));
+      if (firstAvail) state.previewHeroId = firstAvail.id;
+      renderDraftUI();
+      startBanPickTurnTimer();
+    } else if (state.draftPhase === 'pick') {
+      clearBanPickTimer();
+      state.myHeroId = state.previewHeroId;
+      const rem = HERO_ROSTER.filter((h) => !state.bannedIds.includes(h.id) && h.id !== state.myHeroId);
+      const aiPick = rem[Math.floor(Math.random() * rem.length)] || HERO_ROSTER[0];
+      state.oppHeroId = aiPick.id;
+      state.draftPhase = 'ready';
+      renderDraftUI();
     }
   }
 
@@ -2021,53 +2136,7 @@
       renderDraftUI();
     });
 
-    document.getElementById('btn-bp-confirm')?.addEventListener('click', () => {
-      if (state.bannedIds.includes(state.previewHeroId)) return;
-
-      if (state.onlineMode) {
-        if (state.draftPhase === 'ban' && !state.onlineMyBanDone) {
-          if (!state.bannedIds.includes(state.previewHeroId)) state.bannedIds.push(state.previewHeroId);
-          state.onlineMyBanDone = true;
-          state.onlineSendFn?.({ type: 'bp_sync', action: 'ban', heroId: state.previewHeroId });
-          if (state.onlineMyBanDone && state.onlineOppBanDone) {
-            state.draftPhase = 'pick';
-            const avail = HERO_ROSTER.find((h) => !state.bannedIds.includes(h.id));
-            if (avail) state.previewHeroId = avail.id;
-          }
-          renderDraftUI();
-        } else if (state.draftPhase === 'pick' && !state.onlineMyPickDone) {
-          if (state.oppHeroId === state.previewHeroId) return;
-          state.myHeroId = state.previewHeroId;
-          state.onlineMyPickDone = true;
-          state.onlineSendFn?.({ type: 'bp_sync', action: 'pick', heroId: state.previewHeroId });
-          if (state.onlineMyPickDone && state.onlineOppPickDone) {
-            state.draftPhase = 'ready';
-          }
-          renderDraftUI();
-        }
-        return;
-      }
-
-      if (state.draftPhase === 'ban') {
-        state.bannedIds.push(state.previewHeroId);
-        const rem = HERO_ROSTER.filter((h) => !state.bannedIds.includes(h.id));
-        if (rem.length > 2) {
-          const aiBan = rem[Math.floor(Math.random() * rem.length)];
-          state.bannedIds.push(aiBan.id);
-        }
-        state.draftPhase = 'pick';
-        const firstAvail = HERO_ROSTER.find((h) => !state.bannedIds.includes(h.id));
-        if (firstAvail) state.previewHeroId = firstAvail.id;
-        renderDraftUI();
-      } else if (state.draftPhase === 'pick') {
-        state.myHeroId = state.previewHeroId;
-        const rem = HERO_ROSTER.filter((h) => !state.bannedIds.includes(h.id) && h.id !== state.myHeroId);
-        const aiPick = rem[Math.floor(Math.random() * rem.length)] || HERO_ROSTER[0];
-        state.oppHeroId = aiPick.id;
-        state.draftPhase = 'ready';
-        renderDraftUI();
-      }
-    });
+    document.getElementById('btn-bp-confirm')?.addEventListener('click', executeBanPickConfirm);
 
     document.getElementById('btn-bp-quick')?.addEventListener('click', () => {
       if (state.onlineMode) return;
