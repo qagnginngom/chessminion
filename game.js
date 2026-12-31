@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.5.1';
+const APP_VERSION = '12.5.2';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2389,12 +2389,13 @@ function clearOnlineBotTimers() {
   onlineBotTimers = [];
 }
 
-// ==================== V12.5.0: ONLINE 45s AFK TURN TIMER & 10s GENTLE REMINDER ====================
+// ==================== V12.5.2: ONLINE 45s TRUE-AFK INACTIVITY TIMER & 10s GENTLE REMINDER ====================
 const ONLINE_AFK_LIMIT_SEC = 45;
 const ONLINE_AFK_WARN_SEC = 10;
 let onlineAfkSeconds = ONLINE_AFK_LIMIT_SEC;
 let onlineAfkInterval = null;
 let onlineAfkWarnedTurn = false;
+let lastAfkPingSentAt = 0;
 
 function stopOnlineAfkTimer() {
   if (onlineAfkInterval) {
@@ -2426,7 +2427,7 @@ function renderOnlineAfkUI() {
   }
   if (toast) {
     if (isMyTurnNow && onlineAfkSeconds <= ONLINE_AFK_WARN_SEC && onlineAfkSeconds > 0) {
-      toast.textContent = `⏳ Còn ${onlineAfkSeconds} giây! Hãy đi quân kẻo bị xử thua do AFK nhé!`;
+      toast.textContent = `⏳ Còn ${onlineAfkSeconds} giây không thao tác! Chạm bàn cờ hoặc đi quân kẻo bị xử thua AFK nhé!`;
       toast.classList.remove('hidden');
       if (!onlineAfkWarnedTurn) {
         onlineAfkWarnedTurn = true;
@@ -2437,6 +2438,31 @@ function renderOnlineAfkUI() {
     }
   }
 }
+
+function touchOnlineAfkActivity(fromRemote = false) {
+  if (gameMode !== 'online' || !onlineConnected || !sidesAgreed || gameOver) return;
+  if (!fromRemote && (!mySide || turn !== mySide)) return;
+  if (fromRemote && mySide && turn === mySide) return;
+  onlineAfkSeconds = ONLINE_AFK_LIMIT_SEC;
+  onlineAfkWarnedTurn = false;
+  renderOnlineAfkUI();
+  if (!fromRemote && conn && conn.open) {
+    const now = Date.now();
+    if (now - lastAfkPingSentAt >= 4500) {
+      lastAfkPingSentAt = now;
+      conn.send({ type: 'afk_ping' });
+    }
+  }
+}
+
+// Reset AFK inactivity countdown whenever the active player touches/clicks/interacts with the game!
+['pointerdown', 'touchstart', 'keydown'].forEach((evName) => {
+  window.addEventListener(evName, () => {
+    if (document.body.classList.contains('in-arena')) {
+      touchOnlineAfkActivity(false);
+    }
+  }, { passive: true });
+});
 
 function handleOnlineAfkTimeout(loserSide, fromRemote = false) {
   if (gameOver) return;
@@ -2942,6 +2968,8 @@ function setupConnection(connection) {
       window.__onOpponentLeftOnline?.(data.fromName || 'Đối thủ');
     } else if (data.type === 'afk_forfeit') {
       handleOnlineAfkTimeout(data.loserSide || (mySide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS), true);
+    } else if (data.type === 'afk_ping') {
+      touchOnlineAfkActivity(true);
     } else if (data.type === 'hover_select') {
       if (data.r !== null && data.c !== null) {
         oppHoverCell = { r: data.r, c: data.c };

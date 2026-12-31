@@ -1,6 +1,6 @@
 {
-  "version": "12.5.1",
+  "version": "12.5.2",
   "releasedAt": "2026-12-31",
-  "notes": "v12.5.1: Thêm thẻ thông báo rõ ràng (hiển thị 7 giây kèm thanh đếm ngược & nút đóng) chỉ hiện khi bạn vừa dính chiêu hoặc bẫy của Chiến Thần đối thủ, cùng đồng hồ chống AFK 45s/lượt Online.",
+  "notes": "v12.5.2: Sửa bộ đếm chống AFK 45s chuẩn tương tác thật — cứ chạm/bấm quân cờ để suy nghĩ hay đổi quân sẽ tự động reset về 45s (chỉ xử thua khi đứng yên hoàn toàn không thao tác quá 45s).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
