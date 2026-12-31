@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.6.1';
+const APP_VERSION = '12.6.2';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -83,7 +83,7 @@ let onlineConnected = false;
 let myPref = null;
 let oppPref = null;
 let sidesAgreed = false;
-let onlineMap = 'classic'; // 'classic' | 'deathmatch' | 'bluff'
+let onlineMap = 'hero'; // 'hero' | 'classic' | 'deathmatch' | 'bluff'
 let royalRevealed = { chess: false, xiangqi: false };
 
 // Deathmatch (Bản đồ Tử Chiến Online) & FX state
@@ -4526,8 +4526,8 @@ if (btnSendReport) {
   let wizVariant = 'hybrid';
   let wizMode = 'ai';
   let wizSide = profile.prefSide || 'chess';
-  let wizMap = 'classic';
-  let wizAiMap = 'classic';
+  let wizMap = 'hero';
+  let wizAiMap = 'hero';
   let hasActiveSession = false;
 
   // DOM References

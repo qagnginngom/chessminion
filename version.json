@@ -1,6 +1,6 @@
 {
-  "version": "12.6.1",
+  "version": "12.6.2",
   "releasedAt": "2026-12-31",
-  "notes": "v12.6.1: Nâng cấp hệ thống Ghép Trận Online chống gặp trùng đối thủ liên tục (tối đa 3 trận liên tiếp, sau đó cách 1 giờ 15 phút mới ghép lại nhau) và tự động cập nhật danh sách Phòng Công Khai theo thời gian thực.",
+  "notes": "v12.6.2: Đặt ⚡ Chiến Thần lên vị trí đầu tiên và làm bản đồ mặc định cho cả Đấu Máy lẫn Solo Online.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
