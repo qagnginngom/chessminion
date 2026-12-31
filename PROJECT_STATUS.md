@@ -1,4 +1,4 @@
-# Đông Tây Đối Quyết (`chessminion`) — Trạng Thái Dự Án (`v12.3.2`)
+# Đông Tây Đối Quyết (`chessminion`) — Trạng Thái Dự Án (`v12.4.0`)
 
 - **Thư mục dự án:** `c:\Users\bohie\.gemini\antigravity\scratch\chess-xiangqi-hybrid`
 - **GitHub Repo:** `https://github.com/qagnginngom/chessminion` (nhánh `main`, commit mới nhất `8700b2a`)
@@ -33,7 +33,7 @@
   - Max `120 NL`, Máu Sáng/Tối theo `% HP` (`⚔️ ATK / ❤️ HP`), tự hồi `+15 HP/lượt` (bị chặn bởi Độc/Lửa), ẩn năng lượng & phí chiêu của đối thủ, Hoàn tác (Undo) khôi phục đủ chiêu/NL.
   - **Ban/Pick 6 giây** mỗi bước (hết 6s tự chọn ngẫu nhiên).
 - **Solo Online (PeerJS WebRTC):**
-  - **Ghép trận 1 phút (`00:01` → `01:00`)** nổi giữa Sảnh Chính (gộp chung hàng chờ theo thể loại + bản đồ, không giới hạn khoảng cách GATO, chống kẹt slot ghost).
+  - **Ghép trận 1 phút (`00:01` → `01:00`)** nổi giữa Sảnh Chính (gộp chung hàng chờ theo thể loại + bản đồ, không giới hạn khoảng cách GATO, chống kẹt slot ghost, hỗ trợ ghép nhanh cân trình sau `13–20s + 3–7s` khi hàng chờ vắng và đồng bộ tên/avatar/GATO đối thủ).
   - **Tạo phòng tại Sảnh** với quyền riêng tư (`🌍 Mọi người` hiện trong bảng Phòng Công Khai liên trình duyệt / `🔒 Riêng tư` chỉ vào bằng mã), ẩn hoàn toàn thanh Online khi vào trận.
   - Luồng vào trận: Lớp phủ **`✅ SẴN SÀNG`** siêu to giữa màn hình → Ban/Pick (nếu map Chiến Thần) → Chọn màu cờ (trùng màu tự Random) → Khai trận (ẩn Hoàn tác & Ván mới).
   - **Tổng kết trận Online:** Chủ phòng đổi bản đồ ván sau + **Mời Tái Đấu** (tự hiện thông báo nổi trên Sảnh đối thủ nếu đối thủ đã thoát ra sảnh).

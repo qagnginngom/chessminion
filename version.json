@@ -1,6 +1,6 @@
 {
-  "version": "12.3.2",
+  "version": "12.4.0",
   "releasedAt": "2026-12-31",
-  "notes": "v12.3.2: Chỉ cho đổi bản đồ sau trận ở phòng Tạo Phòng (Ghép Trận Online tái đấu đúng chế độ đã ghép), thay quân Cận Vệ sang biểu tượng SVG Khiên+Thập Tự sắc nét trên iPhone 7 Plus/iOS 15, và sửa lỗi đè chữ màn hình kết trận P3R trên điện thoại dọc.",
+  "notes": "v12.4.0: Nâng cấp hệ thống Ghép Trận Online nhanh và ổn định hơn, tối ưu cân bằng trình độ theo GATO, cải thiện hiển thị tên & avatar đối thủ trong phòng đấu.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

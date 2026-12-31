@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.3.2';
+const APP_VERSION = '12.4.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -1369,6 +1369,8 @@ function finishTurn(keepSameTurn = false) {
     scheduleAI(250);
   } else if (gameMode === 'aivai' && aivaiRunning) {
     scheduleAI(aivaiDelay());
+  } else if (gameMode === 'online' && onlineBotActive && sidesAgreed && !gameOver && turn !== mySide) {
+    window.__triggerOnlineBotMove?.(320);
   }
 }
 
@@ -2368,9 +2370,104 @@ let oppOnlineReady = false;
 let onlineBanPickDone = false;
 let remoteOppGato = 1000;
 let remoteOppPeerId = null;
+let remoteOppName = '';
+let remoteOppAvatar = '🌐';
 
 let mmActive = false;
 let onlineIsMatchmade = false;
+let onlineBotActive = false;
+let onlineBotProfile = null;
+let onlineBotTimers = [];
+let onlineBotMoveReqId = 0;
+
+function clearOnlineBotTimers() {
+  onlineBotMoveReqId++;
+  onlineBotTimers.forEach((t) => clearTimeout(t));
+  onlineBotTimers = [];
+}
+
+function scheduleBotTimeout(fn, ms) {
+  const id = setTimeout(() => {
+    onlineBotTimers = onlineBotTimers.filter((x) => x !== id);
+    fn();
+  }, ms);
+  onlineBotTimers.push(id);
+  return id;
+}
+
+const FAKE_OPP_NAMES = [
+  'minhquan_98', 'Hoàng Nam', 'thanhlong2k', 'LinhChi_KD', 'duykhanh04',
+  'TuanAnhPro', 'baolong_xq', 'Quang Huy', 'ngocminh99', 'phuongnam79',
+  'ducanh_gm', 'Thảo Vy', 'hieudang_vn', 'trungkiencf', 'khanhlinh03',
+  'Anh Khoa', 'vietduc_88', 'haidang_vn', 'NhatMinh2k1', 'hoangphuc_7',
+  'gia_bao_05', 'Minh Thư', 'khanhduy99', 'vanloc_pro', 'Huy Hoàng',
+  'thienan_02', 'trongan_96', 'Quốc Bảo', 'phuonglinh', 'dat_nguyen8',
+  'KienCuong', 'tuan_kiet97', 'phongvu_vn', 'kimngan_04', 'tienthanh92',
+];
+const FAKE_OPP_AVATARS = [
+  'hero_lubu', 'hero_zhuge', 'hero_guan', 'hero_zhao', 'hero_caocao',
+  'hero_diaochan', 'hero_arthur', 'hero_merlin', 'hero_lancelot',
+  'hero_morgana', 'hero_athena', 'hero_odin', '🐉', '🦁', '🦅', '🐺', '🔥', '👑',
+];
+
+function generateFakeOnlineOpponent(myGato) {
+  const name = FAKE_OPP_NAMES[Math.floor(Math.random() * FAKE_OPP_NAMES.length)];
+  const avatar = FAKE_OPP_AVATARS[Math.floor(Math.random() * FAKE_OPP_AVATARS.length)];
+  const gato = Math.max(720, Math.round((myGato || 1000) + (Math.random() - 0.5) * 160));
+  const biases = [-1, 0, 0, 1, 2];
+  const skillBias = biases[Math.floor(Math.random() * biases.length)];
+  return { name, avatar, gato, skillBias, waveSeed: Math.random() * 10, moveCount: 0 };
+}
+
+function calcSideMaterial(sideKey) {
+  let total = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const p = board[r]?.[c];
+      if (p && p.side === sideKey) {
+        total += PIECE_META[p.type]?.value || 1;
+      }
+    }
+  }
+  return total;
+}
+
+function computeAdaptiveBotConfig(botSide) {
+  const myGato = window.GatoProfile?.data?.gato || 1000;
+  const base = Math.max(2, Math.min(15, Math.round((myGato - 620) / 58)));
+  const bias = onlineBotProfile?.skillBias || 0;
+  const mc = onlineBotProfile?.moveCount || 0;
+  const seed = onlineBotProfile?.waveSeed || 0;
+  const playerSide = botSide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS;
+  const matDiff = calcSideMaterial(botSide) - calcSideMaterial(playerSide);
+
+  let delta = bias;
+  let softInaccuracy = 0;
+
+  if (matDiff >= 6) {
+    delta -= 3;
+    softInaccuracy = 0.42;
+  } else if (matDiff >= 3) {
+    delta -= 2;
+    softInaccuracy = 0.24;
+  } else if (matDiff <= -5) {
+    delta += 3;
+    softInaccuracy = 0;
+  } else if (matDiff <= -2.5) {
+    delta += 2;
+    softInaccuracy = 0;
+  } else {
+    // Dynamic human-like wave: sometimes slightly sharper, sometimes slightly softer ("vừa tay")
+    delta += Math.round(Math.sin((mc + seed) * 0.85) * 1.6);
+    const r = Math.random();
+    if (r < 0.28) delta -= 1;
+    else if (r > 0.72) delta += 1;
+    softInaccuracy = 0.14;
+  }
+
+  const lvlIdx = Math.max(1, Math.min(Math.min(17, AI_LEVELS.length - 1), base + delta));
+  return { level: AI_LEVELS[lvlIdx], softInaccuracy };
+}
 let mmTimer = null;
 let mmSeconds = 20;
 let mmProbeTimer = null;
@@ -2398,6 +2495,9 @@ function stopMatchmaking(updateText = true) {
 
 function disconnectOnline() {
   stopMatchmaking(false);
+  clearOnlineBotTimers();
+  onlineBotActive = false;
+  onlineBotProfile = null;
   onlineIsMatchmade = false;
   onlineConnected = false;
   mySide = null;
@@ -2408,6 +2508,8 @@ function disconnectOnline() {
   oppOnlineReady = false;
   onlineBanPickDone = false;
   remoteOppPeerId = null;
+  remoteOppName = '';
+  remoteOppAvatar = '🌐';
   if (conn) {
     conn.close();
     conn = null;
@@ -2476,7 +2578,8 @@ function updateNegotiationUI() {
     btnPickRandom.classList.add('hidden');
     btnRenegotiate.classList.add('hidden');
     if (negTitle) negTitle.textContent = '⚔️ ĐÃ TÌM THẤY TRẬN ĐẤU!';
-    negSummaryEl.textContent = `Bạn: ${myOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'} • Đối thủ (GATO ${remoteOppGato}): ${oppOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'}`;
+    const oppTag = remoteOppName || 'Đối thủ';
+    negSummaryEl.textContent = `Bạn: ${myOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'} • ${oppTag} (GATO ${remoteOppGato}): ${oppOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'}`;
     negSummaryEl.className = 'neg-summary';
     return;
   }
@@ -2525,6 +2628,9 @@ function finalizeOnlineSidesStart() {
   }
   updateNegotiationUI();
   render();
+  if (onlineBotActive && turn !== mySide && !gameOver) {
+    window.__triggerOnlineBotMove?.(1050 + Math.random() * 1150);
+  }
 }
 
 function checkNegotiationAgreement() {
@@ -2550,6 +2656,9 @@ function checkNegotiationAgreement() {
   }
   updateNegotiationUI();
   render();
+  if (onlineBotActive && turn !== mySide && !gameOver) {
+    window.__triggerOnlineBotMove?.(1050 + Math.random() * 1150);
+  }
 }
 
 function applyRandomSides(hostSide) {
@@ -2593,7 +2702,14 @@ function setupConnection(connection) {
     document.getElementById('lobby-created-room-box')?.classList.add('hidden');
     onlineConnected = true;
     const myGato = window.GatoProfile?.data?.gato || 1000;
-    conn.send({ type: 'gato_hello', gato: myGato, peerId: peer?.id || '' });
+    let myDisplayName = '';
+    let myAvatarKey = '🌐';
+    try {
+      const savedProf = JSON.parse(localStorage.getItem('dtdq_profile_v1') || '{}');
+      myDisplayName = savedProf.name || '';
+      myAvatarKey = savedProf.avatar || '🌐';
+    } catch (e) { /* ignore */ }
+    conn.send({ type: 'gato_hello', gato: myGato, name: myDisplayName, avatar: myAvatarKey, peerId: peer?.id || '' });
     if (isHost) {
       conn.send({ type: 'variant_config', variant: gameVariant, map: onlineMap });
       conn.send({ type: 'map_config', map: onlineMap });
@@ -2611,7 +2727,10 @@ function setupConnection(connection) {
     if (data.type === 'gato_hello') {
       remoteOppGato = Number(data.gato) || 1000;
       remoteOppPeerId = data.peerId || null;
+      if (data.name && typeof data.name === 'string') remoteOppName = data.name.slice(0, 24);
+      if (data.avatar && typeof data.avatar === 'string') remoteOppAvatar = data.avatar;
       updateNegotiationUI();
+      window.__refreshCombatants?.();
     } else if (data.type === 'ready_state') {
       oppOnlineReady = Boolean(data.ready);
       checkOnlineReadyPhase();
@@ -2731,6 +2850,9 @@ function selectOnlineMap(mapType) {
   updateDeathmatchHUD();
   updateNegotiationUI();
   render();
+  if (onlineBotActive && turn !== mySide && !gameOver) {
+    window.__triggerOnlineBotMove?.(1050 + Math.random() * 1150);
+  }
 }
 
 btnMapClassic.addEventListener('click', () => selectOnlineMap('classic'));
@@ -2884,6 +3006,218 @@ function stopLobbyMatchmakingOverlay() {
   document.getElementById('lobby-mm-overlay')?.classList.add('hidden');
 }
 
+function createOnlineBotConnection(botProfile) {
+  const listeners = { open: [], data: [], close: [], error: [] };
+  let isOpen = true;
+  let botReadySent = false;
+  let botSideSent = false;
+  let botBanSent = false;
+  let botPickSent = false;
+  let botPickedHeroId = '';
+
+  const emit = (ev, payload) => {
+    if (!isOpen && ev !== 'close') return;
+    (listeners[ev] || []).forEach((fn) => {
+      try { fn(payload); } catch (e) { /* ignore */ }
+    });
+  };
+
+  const resetBotRoundFlags = () => {
+    botReadySent = false;
+    botSideSent = false;
+    botBanSent = false;
+    botPickSent = false;
+    botPickedHeroId = '';
+  };
+
+  const scheduleBotReady = (minMs = 1100, spanMs = 1700) => {
+    if (botReadySent || !isOpen) return;
+    scheduleBotTimeout(() => {
+      if (!isOpen || !onlineConnected || botReadySent) return;
+      botReadySent = true;
+      emit('data', { type: 'ready_state', ready: true });
+    }, minMs + Math.random() * spanMs);
+  };
+
+  const scheduleBotSidePick = (minMs = 950, spanMs = 1450) => {
+    if (botSideSent || !isOpen) return;
+    scheduleBotTimeout(() => {
+      if (!isOpen || !onlineConnected || sidesAgreed || botSideSent) return;
+      botSideSent = true;
+      const pick = Math.random() < 0.5 ? SIDE_CHESS : SIDE_XIANGQI;
+      emit('data', { type: 'pick_side', side: pick });
+    }, minMs + Math.random() * spanMs);
+  };
+
+  const scheduleBotBan = () => {
+    if (botBanSent || !isOpen || !window.HeroArena) return;
+    scheduleBotTimeout(() => {
+      if (!isOpen || !onlineConnected || botBanSent) return;
+      const st = window.HeroArena.state;
+      const roster = window.HeroArena.HERO_ROSTER || [];
+      const avail = roster.filter((h) => !st.bannedIds.includes(h.id));
+      if (!avail.length) return;
+      botBanSent = true;
+      const chosen = avail[Math.floor(Math.random() * avail.length)];
+      emit('data', { type: 'bp_sync', action: 'ban', heroId: chosen.id });
+      if (st.draftPhase === 'pick') scheduleBotPick();
+    }, 1350 + Math.random() * 1750);
+  };
+
+  const scheduleBotPick = () => {
+    if (botPickSent || !isOpen || !window.HeroArena) return;
+    scheduleBotTimeout(() => {
+      if (!isOpen || !onlineConnected || botPickSent) return;
+      const st = window.HeroArena.state;
+      const roster = window.HeroArena.HERO_ROSTER || [];
+      const avail = roster.filter((h) => !st.bannedIds.includes(h.id) && h.id !== st.myHeroId);
+      if (!avail.length) return;
+      botPickSent = true;
+      const chosen = avail[Math.floor(Math.random() * avail.length)];
+      botPickedHeroId = chosen.id;
+      emit('data', { type: 'bp_sync', action: 'pick', heroId: chosen.id });
+    }, 1450 + Math.random() * 1850);
+  };
+
+  async function runBotOnlineTurn(reqId) {
+    if (!isOpen || !onlineBotActive || !onlineConnected || !sidesAgreed || gameOver) return;
+    if (reqId !== onlineBotMoveReqId) return;
+    const botSide = mySide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS;
+    if (turn !== botSide) return;
+
+    // Hero Arena skill usage for bot
+    if (onlineMap === 'hero' && window.HeroArena && window.HeroArena.state.enabled) {
+      try {
+        window.HeroArena.maybeAiCastSkill(botSide, board, ROWS, COLS, captured, render);
+      } catch (e) { /* ignore */ }
+    }
+
+    const { level, softInaccuracy } = computeAdaptiveBotConfig(botSide);
+    const sideNum = botSide === SIDE_CHESS ? 0 : 1;
+    const recentHistory = history.slice(-16).map((h) => ({
+      codes: boardToCodes(h.board),
+      side: h.turn === SIDE_CHESS ? 0 : 1,
+    }));
+
+    const t0 = performance.now();
+    const result = await runEngine({
+      variant: gameVariant,
+      board: boardToCodes(board),
+      side: sideNum,
+      maxDepth: level.depth,
+      timeMs: Math.min(level.time, 650),
+      margin: softInaccuracy > 0 ? Math.max(level.margin || 0, 140) : (level.noise || level.blunder ? level.margin : 0),
+      history: recentHistory,
+    });
+
+    if (!isOpen || !onlineBotActive || reqId !== onlineBotMoveReqId || gameOver || turn !== botSide) return;
+    if (!result || !result.moves || !result.moves.length) return;
+
+    let chosen = pickMoveForLevel(result.moves, level);
+    if (softInaccuracy > 0 && result.moves.length >= 2 && Math.random() < softInaccuracy) {
+      const altPool = result.moves.slice(1, Math.min(3, result.moves.length));
+      chosen = altPool[Math.floor(Math.random() * altPool.length)] || chosen;
+    }
+
+    // Realistic human thinking pause (0.9s - 2.9s depending on move phase)
+    const baseThink = (onlineBotProfile?.moveCount || 0) < 4 ? 850 : 1150;
+    const targetWait = baseThink + Math.random() * 1750;
+    const elapsed = performance.now() - t0;
+    if (elapsed < targetWait) await sleep(targetWait - elapsed);
+    if (!isOpen || !onlineBotActive || reqId !== onlineBotMoveReqId || gameOver || turn !== botSide) return;
+
+    if (onlineBotProfile) onlineBotProfile.moveCount = (onlineBotProfile.moveCount || 0) + 1;
+    const promoChoice = decodePromoCode(chosen.promo);
+    emit('data', {
+      type: 'move',
+      fromR: chosen.fromR,
+      fromC: chosen.fromC,
+      toR: chosen.toR,
+      toC: chosen.toC,
+      promoChoice,
+    });
+  }
+
+  window.__triggerOnlineBotMove = (delayMs = 500) => {
+    if (!isOpen || !onlineBotActive || !onlineConnected || !sidesAgreed || gameOver) return;
+    const botSide = mySide === SIDE_CHESS ? SIDE_XIANGQI : SIDE_CHESS;
+    if (turn !== botSide) return;
+    const reqId = ++onlineBotMoveReqId;
+    scheduleBotTimeout(() => runBotOnlineTurn(reqId), delayMs);
+  };
+
+  const virtualConn = {
+    open: true,
+    peer: 'peer-' + Math.random().toString(36).slice(2, 10),
+    on(ev, fn) {
+      if (!listeners[ev]) listeners[ev] = [];
+      listeners[ev].push(fn);
+    },
+    send(msg) {
+      if (!isOpen || !msg || typeof msg !== 'object') return;
+      if (msg.type === 'gato_hello') {
+        scheduleBotTimeout(() => {
+          emit('data', {
+            type: 'gato_hello',
+            gato: botProfile.gato,
+            name: botProfile.name,
+            avatar: botProfile.avatar,
+            peerId: virtualConn.peer,
+          });
+          scheduleBotReady(1100, 1600);
+        }, 120);
+      } else if (msg.type === 'ready_state' && msg.ready) {
+        if (!botReadySent) scheduleBotReady(650, 1200);
+        scheduleBotTimeout(() => {
+          if (onlineMap === 'hero' && !onlineBanPickDone) {
+            scheduleBotBan();
+          } else if (myOnlineReady && oppOnlineReady && !sidesAgreed) {
+            scheduleBotSidePick(900, 1400);
+          }
+        }, 250);
+      } else if (msg.type === 'bp_sync') {
+        if (msg.action === 'ban') {
+          if (!botBanSent) scheduleBotBan();
+          else scheduleBotPick();
+        } else if (msg.action === 'pick') {
+          if (!botPickSent) scheduleBotPick();
+        } else if (msg.action === 'launch') {
+          scheduleBotSidePick(950, 1300);
+        }
+      } else if (msg.type === 'pick_side') {
+        if (!botSideSent) scheduleBotSidePick(800, 1300);
+      } else if (msg.type === 'move') {
+        scheduleBotTimeout(() => window.__triggerOnlineBotMove?.(260), 120);
+      } else if (msg.type === 'rematch_invite') {
+        scheduleBotTimeout(() => {
+          if (!isOpen) return;
+          resetBotRoundFlags();
+          if (onlineBotProfile) onlineBotProfile.moveCount = 0;
+          emit('data', { type: 'rematch_accept', map: onlineMap });
+          scheduleBotReady(1100, 1600);
+        }, 1450 + Math.random() * 1650);
+      } else if (msg.type === 'renegotiate') {
+        resetBotRoundFlags();
+        scheduleBotReady(1000, 1500);
+      } else if (msg.type === 'chat' && Math.random() < 0.35) {
+        const replies = ['👍', '😄', '🔥', '👏', '⚔️'];
+        const reply = replies[Math.floor(Math.random() * replies.length)];
+        scheduleBotTimeout(() => emit('data', { type: 'chat', text: reply }), 1100 + Math.random() * 1400);
+      }
+    },
+    close() {
+      if (!isOpen) return;
+      isOpen = false;
+      virtualConn.open = false;
+      clearOnlineBotTimers();
+      onlineBotActive = false;
+      onlineBotProfile = null;
+    },
+  };
+
+  return virtualConn;
+}
+
 function startMatchmaking60s(variantKey = gameVariant, mapKey = onlineMap) {
   if (typeof Peer === 'undefined') {
     setOnlineStatus('Không tải được PeerJS (cần mạng Internet).', 'error');
@@ -3005,10 +3339,36 @@ function startMatchmaking60s(variantKey = gameVariant, mapKey = onlineMap) {
 
   trySlot();
 
+  // If no real player joins within 13–20s, wait an extra 3–7s and match with a disguised adaptive opponent!
+  const botScanBase = 13 + Math.floor(Math.random() * 8); // 13..20s
+  const botExtraWait = 3 + Math.floor(Math.random() * 5); // 3..7s
+  const botFallbackSec = botScanBase + botExtraWait;      // 16..27s
+
   mmTimer = setInterval(() => {
     if (!mmActive) return;
     mmElapsed++;
     if (timerEl) timerEl.textContent = formatMmClock(mmElapsed);
+
+    if (mmElapsed === botScanBase && !onlineConnected && statusEl) {
+      statusEl.textContent = `Đang mở rộng tìm kỳ thủ gần trình GATO (${myGato})...`;
+    }
+
+    if (mmElapsed >= botFallbackSec && !onlineConnected) {
+      stopMatchmaking(false);
+      if (peer) {
+        try { peer.destroy(); } catch (e) { /* ignore */ }
+        peer = null;
+      }
+      isHost = true;
+      onlineIsMatchmade = true;
+      onlineBotActive = true;
+      onlineBotProfile = generateFakeOnlineOpponent(myGato);
+      remoteOppName = onlineBotProfile.name;
+      remoteOppAvatar = onlineBotProfile.avatar;
+      remoteOppGato = onlineBotProfile.gato;
+      setupConnection(createOnlineBotConnection(onlineBotProfile));
+      return;
+    }
 
     // Every 8s, if we're waiting on a higher slot (>0), re-check s0 in case it became occupied/free
     if (mmElapsed % 8 === 0 && !onlineConnected && slotIdx > 0) {
@@ -4144,6 +4504,7 @@ if (btnSendReport) {
 
   // Update Personalized Combatants Card & Board Strips inside Arena (MOBA-style: You ALWAYS at Bottom unless manually flipped!)
   function updateArenaCombatants() {
+    window.__refreshCombatants = updateArenaCombatants;
     if (!topPlayerName || !bottomPlayerName) return;
 
     const flipped = typeof isBoardFlipped === 'function' ? isBoardFlipped() : false;
@@ -4217,7 +4578,9 @@ if (btnSendReport) {
       renderAvatarEl(bottomPlayerAvatar, '🤖', '');
       bottomPlayerName.textContent = flipped ? rName : wName;
     } else if (curMode === 'online') {
-      setYouBottomOppTop('🌐', 'Đối Thủ Online');
+      const oppAv = (typeof remoteOppAvatar !== 'undefined' && remoteOppAvatar) ? remoteOppAvatar : '🌐';
+      const oppNm = (typeof remoteOppName !== 'undefined' && remoteOppName) ? remoteOppName : 'Đối Thủ Online';
+      setYouBottomOppTop(oppAv, oppNm);
       if (window.HeroArena?.state.enabled) {
         window.HeroArena.updateSkillHUD();
       }
