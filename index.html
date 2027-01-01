@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=13.0.0" />
+  <link rel="stylesheet" href="style.css?v=13.1.0" />
 </head>
 <body class="in-lobby" data-board-skin="wood" data-space-fx="spirit" data-cursor-fx="gold">
   <!-- Dual-Realm Atmospheric Nebulas & Rotating Yin-Yang Bagua (Bát Quái Âm Dương) -->
@@ -1930,13 +1930,55 @@
     </div>
   </div>
 
+  <!-- SKILL VIDEO DEMO PLAYER MODAL (v13.1.0: Minh họa trực quan 32 kỹ năng & hiệu ứng VFX) -->
+  <div id="skill-demo-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content skill-demo-content">
+      <div class="modal-header sdm-header">
+        <div class="sdm-hero-info">
+          <img id="sdm-avatar" class="sdm-avatar" src="assets/avatars/lubu.jpg" alt="" />
+          <div>
+            <div class="sdm-meta-row">
+              <span id="sdm-slot-badge" class="hc-sk-tag">CHIÊU 1</span>
+              <span id="sdm-cost-badge" class="hc-sk-cost">⚡ 55 NL</span>
+            </div>
+            <h2 id="sdm-skill-name">Phương Thiên Họa Kích</h2>
+            <small id="sdm-hero-name">Lữ Bố • Chiến Thần Vô Song</small>
+          </div>
+        </div>
+        <button type="button" id="btn-close-skill-demo" class="btn-close" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="sdm-player" id="sdm-player">
+        <div class="sdm-player-top">
+          <span class="sdm-live-pill">● MINH HỌA KỸ NĂNG</span>
+          <span id="sdm-caption" class="sdm-caption">Chuẩn bị kích hoạt...</span>
+        </div>
+
+        <div class="sdm-stage">
+          <div id="sdm-board" class="sdm-board" aria-label="Bàn cờ minh họa kỹ năng"></div>
+        </div>
+
+        <div class="sdm-controls">
+          <button type="button" id="sdm-btn-playpause" class="sdm-ctrl-btn" title="Tạm dừng / Tiếp tục">⏸ Tạm dừng</button>
+          <button type="button" id="sdm-btn-replay" class="sdm-ctrl-btn" title="Phát lại từ đầu">↻ Phát lại</button>
+          <div class="sdm-progress-wrap">
+            <div id="sdm-progress-fill" class="sdm-progress-fill"></div>
+          </div>
+          <span id="sdm-timecode" class="sdm-timecode">00:00 / 00:04</span>
+        </div>
+      </div>
+
+      <p id="sdm-skill-desc" class="sdm-skill-desc"></p>
+    </div>
+  </div>
+
   <!-- FLOATING HERO SKILL & TERRAIN TOAST -->
   <div id="hero-toast-banner" class="hero-toast-banner hidden" role="status"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="engine.js?v=13.0.0"></script>
-  <script src="heroes.js?v=13.0.0"></script>
-  <script src="game.js?v=13.0.0"></script>
-  <script src="chess4p.js?v=13.0.0"></script>
+  <script src="engine.js?v=13.1.0"></script>
+  <script src="heroes.js?v=13.1.0"></script>
+  <script src="game.js?v=13.1.0"></script>
+  <script src="chess4p.js?v=13.1.0"></script>
 </body>
 </html>

@@ -2429,6 +2429,9 @@
               </div>
               <strong>${h.skill1.name}</strong>
               <p>${h.skill1.desc}</p>
+              <div class="hc-skill-foot">
+                <button type="button" class="hc-demo-btn" data-demo-hero="${h.id}" data-demo-slot="skill1">▶ Xem minh họa</button>
+              </div>
             </div>
             <div class="hc-skill is-ult">
               <div class="hc-skill-head">
@@ -2437,11 +2440,346 @@
               </div>
               <strong>${h.ult.name}</strong>
               <p>${h.ult.desc}</p>
+              <div class="hc-skill-foot">
+                <button type="button" class="hc-demo-btn" data-demo-hero="${h.id}" data-demo-slot="ult">▶ Xem minh họa</button>
+              </div>
             </div>
           </article>
         `;
       }).join('');
     }
+
+    // ==================== V13.1.0: INTERACTIVE SKILL VIDEO DEMO PLAYER (32 SKILLS) ====================
+    const DEMO_DURATION = 4200;
+    const WEB_SVG_HTML = `<svg class="fx-web-overlay" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="rgba(241,245,249,0.92)" stroke-width="2.1" stroke-linecap="round"><line x1="50" y1="50" x2="50" y2="4"/><line x1="50" y1="50" x2="86" y2="18"/><line x1="50" y1="50" x2="96" y2="54"/><line x1="50" y1="50" x2="80" y2="88"/><line x1="50" y1="50" x2="46" y2="96"/><line x1="50" y1="50" x2="14" y2="82"/><line x1="50" y1="50" x2="4" y2="46"/><line x1="50" y1="50" x2="20" y2="14"/><polygon points="50,33 63,38 68,51 60,64 48,67 36,61 32,48 39,36" stroke-width="1.6" stroke="rgba(226,232,240,0.82)"/><polygon points="50,18 74,27 83,52 70,76 47,82 25,72 17,47 29,24" stroke-width="1.4" stroke="rgba(203,213,225,0.72)"/></g></svg>`;
+
+    // Helper to build 3-frame scripted storyboard for every hero × skill
+    function getSkillDemoFrames(heroId, slot) {
+      const k = `${heroId}:${slot}`;
+      const P = (r, c, sym, side, extra = {}) => ({ r, c, sym, side, ...extra });
+      const T = (r, c, kind) => ({ r, c, kind });
+      const F = (caption, pieces, tiles = []) => ({ caption, pieces, tiles });
+
+      const map = {
+        'lubu:skill1': [
+          F('1/3 • Chọn 1 quân đồng minh bọc Chiến Hồn', [P(2, 1, '♖', 'ally', { hun: true, tag: 'CHIẾN HỒN', tagType: 'buff' }), P(0, 1, '兵', 'enemy'), P(0, 3, '馬', 'enemy')]),
+          F('2/3 • Quân bọc Chiến Hồn ăn quân địch!', [P(0, 1, '♖', 'ally', { hun: true, burst: '⚔️', tag: 'ĂN QUÂN!', tagType: 'dmg' }), P(0, 3, '馬', 'enemy')]),
+          F('3/3 • Kích hoạt +1 Lượt đi liên tiếp!', [P(0, 3, '♖', 'ally', { burst: '💥', tag: '+1 LƯỢT!', tagType: 'buff' })]),
+        ],
+        'lubu:ult': [
+          F('1/3 • Kích hoạt Vô Song Loạn Vũ (120 NL)', [P(2, 1, '♖', 'ally', { hun: true }), P(2, 3, '♘', 'ally', { hun: true }), P(0, 1, '炮', 'enemy'), P(0, 4, '兵', 'enemy')]),
+          F('2/3 • Nước đi thứ 1: Xe tiêu diệt Pháo địch!', [P(0, 1, '♖', 'ally', { burst: '⚔️', tag: 'NƯỚC 1/2', tagType: 'buff' }), P(2, 3, '♘', 'ally', { hun: true }), P(0, 4, '兵', 'enemy')]),
+          F('3/3 • Nước đi thứ 2 liên tiếp: Mã nhảy ăn Tốt!', [P(0, 1, '♖', 'ally'), P(0, 4, '♘', 'ally', { burst: '💥', tag: 'NƯỚC 2/2!', tagType: 'buff' })]),
+        ],
+        'wukong:skill1': [
+          F('1/3 • Chọn Mã (70 NL) — phạm vi dịch chuyển 2 ô', [P(2, 1, '♘', 'ally', { hp: 100 }), P(0, 3, '車', 'enemy')], [T(1, 3, 'highlight')]),
+          F('2/3 • Tốn -50 HP & mở Xoáy Cân Đẩu Vân!', [P(2, 1, '♘', 'ally', { fx: 'teleport', hp: 66, tag: '-50 HP', tagType: 'dmg' }), P(0, 3, '車', 'enemy')], [T(1, 3, 'highlight')]),
+          F('3/3 • Dịch chuyển tức thì qua ô đích!', [P(1, 3, '♘', 'ally', { fx: 'teleport', hp: 66, tag: 'DỊCH CHUYỂN!', tagType: 'cc' }), P(0, 3, '車', 'enemy')]),
+        ],
+        'wukong:ult': [
+          F('1/3 • Chọn 1 quân Tốt (♙) đồng minh', [P(1, 2, '♙', 'ally', { tag: 'TỐT', tagType: 'buff' }), P(0, 4, '炮', 'enemy')], [T(1, 2, 'highlight')]),
+          F('2/3 • 72 Phép Biến Hóa bùng sáng!', [P(1, 2, '♖', 'ally', { hun: true, burst: '✨', tag: 'HÓA XE!', tagType: 'buff' }), P(0, 4, '炮', 'enemy')]),
+          F('3/3 • Chiến đấu như Xe trong 3 lượt rồi hoàn nguyên!', [P(1, 2, '♖', 'ally', { hun: true, tag: 'CÒN 3 LƯỢT', tagType: 'buff' }), P(0, 4, '炮', 'enemy')]),
+        ],
+        'shadow:skill1': [
+          F('1/3 • Gài Bẫy Hắc Ám ẩn trên ô trống (45 NL)', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(1, 2, 'trap')]),
+          F('2/3 • Xe địch bước vào ô có bẫy ẩn!', [P(1, 2, '車', 'enemy', { burst: '🕸️' }), P(2, 2, '♖', 'ally')], [T(1, 2, 'trap')]),
+          F('3/3 • Màng nhện giăng kín — Trói Chân 1 lượt!', [P(1, 2, '車', 'enemy', { fx: 'web', tag: 'TRÓI CHÂN 1L', tagType: 'cc' }), P(2, 2, '♖', 'ally')]),
+        ],
+        'shadow:ult': [
+          F('1/3 • Chọn 1 quân địch bất kỳ (trừ Vua/Tướng)', [P(0, 2, '車', 'enemy'), P(2, 2, '♘', 'ally')], [T(0, 2, 'highlight')]),
+          F('2/3 • Ảnh Bộ Xuyên Tâm lao vào ám sát!', [P(0, 2, '車', 'enemy', { burst: '🗡️', tag: 'ÁM SÁT!', tagType: 'dmg' }), P(2, 2, '♘', 'ally')]),
+          F('3/3 • Tiêu diệt mục tiêu ngay lập tức!', [P(0, 2, '車', 'enemy', { dead: true }), P(2, 2, '♘', 'ally')]),
+        ],
+        'valkyrie:skill1': [
+          F('1/3 • Bọc Khiên Thánh Quang cho quân Hậu', [P(1, 2, '♕', 'ally', { shield: true, tag: '+KHIÊN', tagType: 'cc' }), P(0, 2, '車', 'enemy')]),
+          F('2/3 • Xe địch lao xuống tấn công Hậu!', [P(1, 2, '♕', 'ally', { shield: true, burst: '🛡️', tag: 'ĐỠ ĐÒN!', tagType: 'cc' }), P(0, 2, '車', 'enemy')]),
+          F('3/3 • Miễn nhiễm 1 lần bị ăn — Hậu bình an!', [P(1, 2, '♕', 'ally', { tag: 'AN TOÀN!', tagType: 'heal' }), P(0, 2, '車', 'enemy')]),
+        ],
+        'valkyrie:ult': [
+          F('1/3 • Chọn mục tiêu địch nguy hiểm nhất', [P(0, 2, '車', 'enemy'), P(2, 1, '♘', 'ally'), P(2, 3, '♗', 'ally')], [T(0, 2, 'highlight')]),
+          F('2/3 • Thánh Kiếm giáng xuống đóng băng cục băng!', [P(0, 2, '車', 'enemy', { fx: 'ice', burst: '❄️', tag: 'ĐÓNG BĂNG 2L', tagType: 'cc' }), P(2, 1, '♘', 'ally', { shield: true }), P(2, 3, '♗', 'ally', { shield: true })]),
+          F('3/3 • Địch bị đóng băng 2 lượt + 2 đồng minh bọc Khiên!', [P(0, 2, '車', 'enemy', { fx: 'ice', tag: '2 LƯỢT', tagType: 'cc' }), P(2, 1, '♘', 'ally', { shield: true, tag: '+KHIÊN', tagType: 'cc' }), P(2, 3, '♗', 'ally', { shield: true, tag: '+KHIÊN', tagType: 'cc' })]),
+        ],
+        'ronin:skill1': [
+          F('1/3 • Chọn 2 quân đồng minh cần hoán đổi vị trí', [P(2, 1, '♖', 'ally'), P(0, 3, '♙', 'ally')], [T(2, 1, 'highlight'), T(0, 3, 'highlight')]),
+          F('2/3 • Kích hoạt Xoáy Gió Hoán Ảnh!', [P(2, 1, '♖', 'ally', { fx: 'teleport' }), P(0, 3, '♙', 'ally', { fx: 'teleport' })]),
+          F('3/3 • Hai quân đổi chỗ tức thì trong chớp mắt!', [P(2, 1, '♙', 'ally', { fx: 'teleport', tag: 'ĐỔI VỊ!', tagType: 'cc' }), P(0, 3, '♖', 'ally', { fx: 'teleport', tag: 'ĐỔI VỊ!', tagType: 'cc' })]),
+        ],
+        'ronin:ult': [
+          F('1/3 • Mã đồng minh đang bị cản chân không thể nhảy', [P(2, 1, '♘', 'ally'), P(1, 1, '兵', 'enemy'), P(0, 2, '炮', 'enemy')]),
+          F('2/3 • Kích hoạt Trảm Phong Nhất Kích (2 lượt)!', [P(2, 1, '♘', 'ally', { hun: true, burst: '🌪️', tag: 'BỎ CẢN CHÂN!', tagType: 'buff' }), P(1, 1, '兵', 'enemy'), P(0, 2, '炮', 'enemy')]),
+          F('3/3 • Mã xuyên qua quân cản, ăn thẳng Pháo địch!', [P(0, 2, '♘', 'ally', { hun: true, burst: '⚔️', tag: 'XUYÊN CẢN!', tagType: 'buff' }), P(1, 1, '兵', 'enemy')]),
+        ],
+        'cultivator:skill1': [
+          F('1/3 • Chọn 1 quân địch cần khóa chân', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(0, 2, 'highlight')]),
+          F('2/3 • Tung Cấm Chế Ấn giăng lưới khóa chân!', [P(0, 2, '車', 'enemy', { fx: 'web', burst: '🕸️', tag: 'CẤM CHẾ!', tagType: 'cc' }), P(2, 2, '♖', 'ally')]),
+          F('3/3 • Quân địch bị trói cứng 1 lượt không thể đi!', [P(0, 2, '車', 'enemy', { fx: 'web', tag: 'KHÓA 1 LƯỢT', tagType: 'cc' }), P(2, 2, '♖', 'ally')]),
+        ],
+        'cultivator:ult': [
+          F('1/3 • Kích hoạt Hô Phong Hoán Vũ (120 NL)', [P(0, 1, '車', 'enemy'), P(0, 3, '炮', 'enemy'), P(2, 2, '♕', 'ally')]),
+          F('2/3 • Màng nhện trói 2 quân địch mạnh nhất!', [P(0, 1, '車', 'enemy', { fx: 'web', tag: 'TRÓI 1L', tagType: 'cc' }), P(0, 3, '炮', 'enemy', { fx: 'web', tag: 'TRÓI 1L', tagType: 'cc' }), P(2, 2, '♕', 'ally')], [T(2, 2, 'power')]),
+          F('3/3 • Tạo Ô Tăng Lực ×2 ngay dưới quân mạnh nhất của bạn!', [P(0, 1, '車', 'enemy', { fx: 'web' }), P(0, 3, '炮', 'enemy', { fx: 'web' }), P(2, 2, '♕', 'ally', { hun: true, tag: 'Ô ×2 LỰC!', tagType: 'buff' })], [T(2, 2, 'power')]),
+        ],
+        'empress:skill1': [
+          F('1/3 • Chọn 1 ô trống trên đường tiến của địch', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(1, 2, 'highlight')]),
+          F('2/3 • Đốt cháy ô thành Địa Ngục Hỏa Ấn (3 lượt)!', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(1, 2, 'fire')]),
+          F('3/3 • Phong tỏa đường đi — địch không thể tiến vào!', [P(0, 2, '車', 'enemy', { tag: 'BỊ CHẶN!', tagType: 'dmg' }), P(2, 2, '♖', 'ally')], [T(1, 2, 'fire')]),
+        ],
+        'empress:ult': [
+          F('1/3 • Chọn tối đa 2 quân địch gần sông', [P(1, 1, '車', 'enemy', { hp: 100 }), P(1, 3, '馬', 'enemy', { hp: 100 })], [T(1, 1, 'highlight'), T(1, 3, 'highlight')]),
+          F('2/3 • Phượng Hoàng Liêu Nguyên đốt -45 HP & tạo Vệt Lửa!', [P(1, 1, '車', 'enemy', { fx: 'burn', hp: 72, burst: '🔥', tag: '-45 HP', tagType: 'dmg' }), P(1, 3, '馬', 'enemy', { fx: 'burn', hp: 65, burst: '🔥', tag: '-45 HP', tagType: 'dmg' })], [T(1, 1, 'fire'), T(1, 3, 'fire')]),
+          F('3/3 • Đứng trong lửa cháy liên tục -40 HP mỗi lượt!', [P(1, 1, '車', 'enemy', { fx: 'burn', hp: 45, wounded: true, tag: '-40 HP/LƯỢT', tagType: 'dmg' }), P(1, 3, '馬', 'enemy', { fx: 'burn', hp: 35, wounded: true, tag: '-40 HP/LƯỢT', tagType: 'dmg' })], [T(1, 1, 'fire'), T(1, 3, 'fire')]),
+        ],
+        'dragonlord:skill1': [
+          F('1/3 • Chọn quân địch đang áp sát sân mình', [P(1, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(1, 2, 'highlight')]),
+          F('2/3 • Long Uy Trấn Áp đẩy lùi quân địch về 1 ô!', [P(0, 2, '車', 'enemy', { burst: '🐉', tag: 'ĐẨY LÙI!', tagType: 'dmg' }), P(2, 2, '♖', 'ally')]),
+          F('3/3 • Gây Choáng 1 lượt — mất thế tiến công!', [P(0, 2, '車', 'enemy', { fx: 'ice', tag: 'CHOÁNG 1L', tagType: 'cc' }), P(2, 2, '♖', 'ally')]),
+        ],
+        'dragonlord:ult': [
+          F('1/3 • Quân địch xâm nhập nửa sân của bạn', [P(2, 2, '車', 'enemy'), P(2, 0, '♔', 'ally')], [T(2, 2, 'highlight')]),
+          F('2/3 • Triệu hồi Hắc Long Thôn Thiên giáng đòn!', [P(2, 2, '車', 'enemy', { burst: '🐉', tag: 'THÔN THIÊN!', tagType: 'dmg' }), P(2, 0, '♔', 'ally')]),
+          F('3/3 • Nuốt chửng tiêu diệt mục tiêu tức thì!', [P(2, 2, '車', 'enemy', { dead: true }), P(2, 0, '♔', 'ally')]),
+        ],
+        'frostqueen:skill1': [
+          F('1/3 • Đặt Bẫy Băng ẩn trên 1 ô trống', [P(0, 2, '馬', 'enemy'), P(2, 2, '♗', 'ally')], [T(1, 2, 'trap')]),
+          F('2/3 • Mã địch dẫm phải Bẫy Băng ẩn!', [P(1, 2, '馬', 'enemy', { burst: '❄️' }), P(2, 2, '♗', 'ally')], [T(1, 2, 'trap')]),
+          F('3/3 • Đóng cục băng cứng ngắc 1 lượt!', [P(1, 2, '馬', 'enemy', { fx: 'ice', tag: 'ĐÓNG BĂNG 1L', tagType: 'cc' }), P(2, 2, '♗', 'ally')]),
+        ],
+        'frostqueen:ult': [
+          F('1/3 • Địch áp sát Vua/Tướng của bạn!', [P(1, 1, '車', 'enemy'), P(1, 3, '炮', 'enemy'), P(2, 2, '♔', 'ally'), P(2, 0, '♘', 'ally')]),
+          F('2/3 • Vĩnh Hằng Băng Giới đóng băng 2 địch gần nhất!', [P(1, 1, '車', 'enemy', { fx: 'ice', burst: '❄️', tag: 'ĐÓNG BĂNG', tagType: 'cc' }), P(1, 3, '炮', 'enemy', { fx: 'ice', burst: '❄️', tag: 'ĐÓNG BĂNG', tagType: 'cc' }), P(2, 2, '♔', 'ally'), P(2, 0, '♘', 'ally', { shield: true })]),
+          F('3/3 • Địch bị đóng băng + đồng minh nhận Khiên Thánh!', [P(1, 1, '車', 'enemy', { fx: 'ice' }), P(1, 3, '炮', 'enemy', { fx: 'ice' }), P(2, 2, '♔', 'ally'), P(2, 0, '♘', 'ally', { shield: true, tag: '+KHIÊN', tagType: 'cc' })]),
+        ],
+        'thunderlord:skill1': [
+          F('1/3 • Gài Lôi Trì Biến Hình ẩn trên ô trống', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(1, 2, 'trap')]),
+          F('2/3 • Xe địch bước vào bị sét đánh suy yếu!', [P(1, 2, '車', 'enemy', { burst: '⚡', tag: 'SÉT ĐÁNH!', tagType: 'buff' }), P(2, 2, '♖', 'ally')]),
+          F('3/3 • Biến thành Tốt (兵) trong 3 lượt!', [P(1, 2, '兵', 'enemy', { tag: 'HÓA TỐT 3L', tagType: 'dmg' }), P(2, 2, '♖', 'ally')]),
+        ],
+        'thunderlord:ult': [
+          F('1/3 • Chọn mục tiêu địch (càng gần Vua tỉ lệ càng cao)', [P(1, 2, '車', 'enemy', { tag: 'TỈ LỆ 80%', tagType: 'buff' }), P(2, 2, '♔', 'ally')], [T(1, 2, 'highlight')]),
+          F('2/3 • Cửu Thiên Thần Lôi giáng thẳng xuống!', [P(1, 2, '車', 'enemy', { burst: '⚡', tag: 'THIÊN LÔI!', tagType: 'buff' }), P(2, 2, '♔', 'ally')]),
+          F('3/3 • Tiêu diệt mục tiêu (nếu trượt vẫn Choáng 1 lượt)!', [P(1, 2, '車', 'enemy', { dead: true }), P(2, 2, '♔', 'ally')]),
+        ],
+        'archmage:skill1': [
+          F('1/3 • Tái tạo cặp Cổng Dịch Chuyển A ↔ B mới!', [P(2, 0, '♘', 'ally')], [T(2, 1, 'portal'), T(0, 4, 'portal')]),
+          F('2/3 • Quân cờ đi vào Cổng A!', [P(2, 1, '♘', 'ally', { fx: 'teleport' })], [T(2, 1, 'portal'), T(0, 4, 'portal')]),
+          F('3/3 • Xuyên không gian xuất hiện ngay tại Cổng B!', [P(0, 4, '♘', 'ally', { fx: 'teleport', tag: 'XUYÊN CỔNG!', tagType: 'cc' })], [T(2, 1, 'portal'), T(0, 4, 'portal')]),
+        ],
+        'archmage:ult': [
+          F('1/3 • Kích hoạt Ngưng Đọng Thời Không (120 NL)', [P(2, 1, '♕', 'ally', { hun: true }), P(0, 3, '車', 'enemy')]),
+          F('2/3 • Đóng băng thời gian đối thủ — đi nước 1!', [P(1, 2, '♕', 'ally', { burst: '⏳', tag: 'LƯỢT 1', tagType: 'cc' }), P(0, 3, '車', 'enemy', { fx: 'ice' })]),
+          F('3/3 • Nhận ngay thêm 1 lượt đi liên tiếp ăn Xe!', [P(0, 3, '♕', 'ally', { burst: '💥', tag: '+1 LƯỢT!', tagType: 'buff' })]),
+        ],
+        'paladin:skill1': [
+          F('1/3 • Chọn đồng minh bọc Hộ Thể Quang Minh', [P(1, 2, '♘', 'ally', { shield: true, tag: '+KHIÊN', tagType: 'cc' }), P(0, 2, '炮', 'enemy')]),
+          F('2/3 • Pháo địch bắn trúng nhưng Khiên chặn hoàn toàn!', [P(1, 2, '♘', 'ally', { shield: true, burst: '🛡️', tag: 'MIỄN NHIỄM!', tagType: 'cc' }), P(0, 2, '炮', 'enemy')]),
+          F('3/3 • Bảo toàn quân chủ lực an toàn!', [P(1, 2, '♘', 'ally', { tag: 'SỐNG SÓT', tagType: 'heal' }), P(0, 2, '炮', 'enemy')]),
+        ],
+        'paladin:ult': [
+          F('1/3 • Hậu (♕) đã tử trận — kích hoạt Phục Sinh!', [P(2, 2, '♔', 'ally')], [T(2, 3, 'highlight')]),
+          F('2/3 • Ánh sáng Quang Minh chiếu xuống cạnh Vua!', [P(2, 2, '♔', 'ally'), P(2, 3, '♕', 'ally', { fx: 'heal', burst: '✨', tag: 'PHỤC SINH!', tagType: 'buff' })]),
+          F('3/3 • Quân mạnh nhất đã bị ăn quay lại chiến trường!', [P(2, 2, '♔', 'ally'), P(2, 3, '♕', 'ally', { hun: true, tag: 'TRỞ LẠI!', tagType: 'heal' })]),
+        ],
+        'vampire:skill1': [
+          F('1/3 • Chọn quân địch để hút sinh lực (45 NL)', [P(0, 3, '車', 'enemy', { hp: 100 }), P(2, 1, '♘', 'ally', { hp: 40, wounded: true })], [T(0, 3, 'highlight')]),
+          F('2/3 • Gây -60 HP lên địch & truyền máu về đồng minh!', [P(0, 3, '車', 'enemy', { hp: 65, wounded: true, burst: '🩸', tag: '-60 HP', tagType: 'dmg' }), P(2, 1, '♘', 'ally', { hp: 85, fx: 'heal', tag: '+60 HP', tagType: 'heal' })]),
+          F('3/3 • Đồng minh hồi máu sáng rực trở lại!', [P(0, 3, '車', 'enemy', { hp: 65, wounded: true }), P(2, 1, '♘', 'ally', { hp: 85, fx: 'heal' })]),
+        ],
+        'vampire:ult': [
+          F('1/3 • Kích hoạt Huyết Nguyệt Trận (120 NL)', [P(0, 1, '車', 'enemy', { hp: 100 }), P(0, 2, '馬', 'enemy', { hp: 100 }), P(0, 3, '炮', 'enemy', { hp: 100 }), P(2, 1, '♖', 'ally', { hp: 45, wounded: true }), P(2, 3, '♕', 'ally', { hp: 50, wounded: true })]),
+          F('2/3 • Rút -55 HP từ 3 quân địch gần sông!', [P(0, 1, '車', 'enemy', { hp: 65, wounded: true, burst: '🩸', tag: '-55 HP', tagType: 'dmg' }), P(0, 2, '馬', 'enemy', { hp: 55, wounded: true, burst: '🩸', tag: '-55 HP', tagType: 'dmg' }), P(0, 3, '炮', 'enemy', { hp: 55, wounded: true, burst: '🩸', tag: '-55 HP', tagType: 'dmg' }), P(2, 1, '♖', 'ally', { hp: 90, fx: 'heal', tag: '+HP', tagType: 'heal' }), P(2, 3, '♕', 'ally', { hp: 95, fx: 'heal', tag: '+HP', tagType: 'heal' })]),
+          F('3/3 • Toàn quân đồng minh bị thương hồi phục mạnh mẽ!', [P(0, 1, '車', 'enemy', { hp: 65, wounded: true }), P(0, 2, '馬', 'enemy', { hp: 55, wounded: true }), P(0, 3, '炮', 'enemy', { hp: 55, wounded: true }), P(2, 1, '♖', 'ally', { hp: 100, fx: 'heal' }), P(2, 3, '♕', 'ally', { hp: 100, fx: 'heal' })]),
+        ],
+        'healer:skill1': [
+          F('1/3 • Xe đồng minh đang bị thương & dính độc', [P(1, 2, '♖', 'ally', { hp: 35, wounded: true, fx: 'poison' })], [T(1, 2, 'highlight')]),
+          F('2/3 • Cam Lộ Hồi Xuân hồi đầy 100% HP & giải độc!', [P(1, 2, '♖', 'ally', { hp: 100, fx: 'heal', tag: '+100% HP & GIẢI ĐỘC', tagType: 'heal' })]),
+          F('3/3 • Quân đồng minh sáng rực hoàn hảo như mới!', [P(1, 2, '♖', 'ally', { hp: 100, fx: 'heal' })]),
+        ],
+        'healer:ult': [
+          F('1/3 • Nhiều quân đồng minh bị mất máu nặng', [P(2, 1, '♖', 'ally', { hp: 35, wounded: true, fx: 'poison' }), P(2, 2, '♕', 'ally', { hp: 45, wounded: true }), P(2, 3, '♘', 'ally', { hp: 40, wounded: true })]),
+          F('2/3 • Thánh Tuyền Phổ Độ hồi 100% HP toàn quân!', [P(2, 1, '♖', 'ally', { hp: 100, fx: 'heal', tag: '+50 MAX HP', tagType: 'heal' }), P(2, 2, '♕', 'ally', { hp: 100, fx: 'heal', tag: '+50 MAX HP', tagType: 'heal' }), P(2, 3, '♘', 'ally', { hp: 100, fx: 'heal', tag: '100% HP', tagType: 'heal' })]),
+          F('3/3 • Toàn bộ quân hồi đầy máu & sạch độc!', [P(2, 1, '♖', 'ally', { hp: 100, fx: 'heal' }), P(2, 2, '♕', 'ally', { hp: 100, fx: 'heal' }), P(2, 3, '♘', 'ally', { hp: 100, fx: 'heal' })]),
+        ],
+        'berserker:skill1': [
+          F('1/3 • Chọn 1 quân đồng minh kích hoạt Cuồng Nộ', [P(2, 2, '♖', 'ally', { hp: 100 }), P(0, 2, '車', 'enemy')], [T(2, 2, 'highlight')]),
+          F('2/3 • Tự hiến -40% HP → bùng nổ hào quang Super Saiyan!', [P(2, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', tag: 'CUỒNG NỘ!', tagType: 'buff' }), P(0, 2, '車', 'enemy')]),
+          F('3/3 • Khí vàng rực cháy bao quanh sẵn sàng tung đòn chí mạng!', [P(2, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', tag: 'SUPER SAIYAN', tagType: 'buff' }), P(0, 2, '車', 'enemy')]),
+        ],
+        'berserker:ult': [
+          F('1/3 • Địch đang có các quân bị mất máu (tối màu)', [P(0, 1, '馬', 'enemy', { hp: 45, wounded: true }), P(0, 3, '炮', 'enemy', { hp: 35, wounded: true }), P(0, 2, '車', 'enemy', { hp: 100 })]),
+          F('2/3 • Địa Chấn Hủy Diệt giáng -100 HP chuẩn lên địch bị thương!', [P(0, 1, '馬', 'enemy', { hp: 0, burst: '💥', tag: '-100 HP!', tagType: 'dmg' }), P(0, 3, '炮', 'enemy', { hp: 0, burst: '💥', tag: '-100 HP!', tagType: 'dmg' }), P(0, 2, '車', 'enemy', { hp: 100, tag: 'ĐẦY MÁU', tagType: 'cc' })]),
+          F('3/3 • Quét sạch toàn bộ quân địch yếu máu trên bàn cờ!', [P(0, 1, '馬', 'enemy', { dead: true }), P(0, 3, '炮', 'enemy', { dead: true }), P(0, 2, '車', 'enemy', { hp: 100 })]),
+        ],
+        'venom:skill1': [
+          F('1/3 • Chọn 1 quân địch để gieo Cổ Độc (45 NL)', [P(0, 2, '車', 'enemy', { hp: 100 }), P(2, 2, '♘', 'ally')], [T(0, 2, 'highlight')]),
+          F('2/3 • Khí độc tím-lục huyền bí bao phủ quân địch!', [P(0, 2, '車', 'enemy', { hp: 82, fx: 'poison', tag: 'TRÚNG ĐỘC 3L', tagType: 'dmg' }), P(2, 2, '♘', 'ally')]),
+          F('3/3 • Mất dần -35 HP mỗi lượt trong 3 lượt liên tiếp!', [P(0, 2, '車', 'enemy', { hp: 48, wounded: true, fx: 'poison', tag: '-35 HP/LƯỢT', tagType: 'dmg' }), P(2, 2, '♘', 'ally')]),
+        ],
+        'venom:ult': [
+          F('1/3 • Kích hoạt Vạn Độc Phệ Tâm (120 NL)', [P(0, 1, '車', 'enemy', { hp: 100 }), P(0, 2, '馬', 'enemy', { hp: 100 }), P(0, 3, '炮', 'enemy', { hp: 100 })]),
+          F('2/3 • Gieo Cổ Độc lên 3 quân địch nhiều máu nhất!', [P(0, 1, '車', 'enemy', { hp: 80, fx: 'poison', tag: '-35 HP', tagType: 'dmg' }), P(0, 2, '馬', 'enemy', { hp: 75, fx: 'poison', tag: '-35 HP', tagType: 'dmg' }), P(0, 3, '炮', 'enemy', { hp: 75, fx: 'poison', tag: '-35 HP', tagType: 'dmg' })]),
+          F('3/3 • Khí độc rút máu liên tục 3 lượt trên cả 3 mục tiêu!', [P(0, 1, '車', 'enemy', { hp: 48, wounded: true, fx: 'poison' }), P(0, 2, '馬', 'enemy', { hp: 42, wounded: true, fx: 'poison' }), P(0, 3, '炮', 'enemy', { hp: 42, wounded: true, fx: 'poison' })]),
+        ],
+      };
+      return map[k] || map['lubu:skill1'];
+    }
+
+    let demoRafId = null;
+    let demoPaused = false;
+    let demoElapsed = 0;
+    let demoLastTs = 0;
+    let demoActiveFrames = [];
+    let demoLastFrameIdx = -1;
+
+    function renderDemoFrame(frame) {
+      const boardEl = document.getElementById('sdm-board');
+      const capEl = document.getElementById('sdm-caption');
+      if (!boardEl || !frame) return;
+      if (capEl) capEl.textContent = frame.caption || '';
+
+      const tileMap = new Map();
+      (frame.tiles || []).forEach((t) => tileMap.set(`${t.r},${t.c}`, t.kind));
+      const pieceMap = new Map();
+      (frame.pieces || []).forEach((p) => pieceMap.set(`${p.r},${p.c}`, p));
+
+      let html = '';
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 5; c++) {
+          const isDark = (r + c) % 2 === 1;
+          const tk = tileMap.get(`${r},${c}`);
+          const tileCls = tk ? ` sdm-tile-${tk}` : '';
+          const p = pieceMap.get(`${r},${c}`);
+          let inner = '';
+          if (p) {
+            const pCls = [
+              'sdm-piece',
+              p.side === 'enemy' ? 'enemy' : 'ally',
+              p.wounded ? 'is-wounded' : '',
+              p.dead ? 'is-dead' : '',
+              p.shield ? 'has-shield' : '',
+              p.hun ? 'has-hun' : '',
+              p.fx === 'burn' ? 'piece-burning' : '',
+              p.fx === 'web' ? 'piece-webbed' : '',
+              p.fx === 'ice' ? 'piece-frozen' : '',
+              p.fx === 'poison' ? 'piece-poisoned' : '',
+              p.fx === 'saiyan' ? 'piece-crit-buff' : '',
+            ].filter(Boolean).join(' ');
+
+            let fxOverlay = '';
+            if (p.fx === 'burn') fxOverlay += '<div class="fx-burn-flames" aria-hidden="true"><span></span><span></span><span></span></div>';
+            if (p.fx === 'web') fxOverlay += WEB_SVG_HTML;
+            if (p.fx === 'ice') fxOverlay += '<div class="fx-ice-cube" aria-hidden="true"></div>';
+            if (p.fx === 'poison') fxOverlay += '<div class="fx-poison-aura" aria-hidden="true"><span></span><span></span></div>';
+            if (p.fx === 'saiyan') fxOverlay += '<div class="fx-saiyan-aura" aria-hidden="true"><span></span><span></span><span></span></div>';
+            if (p.fx === 'heal') fxOverlay += '<div class="fx-heal-burst" aria-hidden="true"><span>+</span><span>+</span><span>+</span></div>';
+            if (p.fx === 'teleport') fxOverlay += '<div class="fx-teleport-vortex" aria-hidden="true"></div>';
+
+            const hpHtml = typeof p.hp === 'number'
+              ? `<div class="sdm-hp-bar"><div class="sdm-hp-fill ${p.hp <= 45 ? 'low' : ''}" style="width:${Math.max(0, Math.min(100, p.hp))}%"></div></div>`
+              : '';
+            const burstHtml = p.burst ? `<div class="sdm-burst-icon">${p.burst}</div>` : '';
+            const tagHtml = p.tag ? `<div class="sdm-float-tag ${p.tagType || ''}">${p.tag}</div>` : '';
+
+            inner = `<div class="${pCls}">${p.sym}${fxOverlay}</div>${hpHtml}${burstHtml}${tagHtml}`;
+          }
+          html += `<div class="sdm-cell${isDark ? ' is-dark' : ''}${tileCls}">${inner}</div>`;
+        }
+      }
+      boardEl.innerHTML = html;
+    }
+
+    function stopSkillDemo() {
+      if (demoRafId) {
+        cancelAnimationFrame(demoRafId);
+        demoRafId = null;
+      }
+    }
+
+    function tickSkillDemo(ts) {
+      if (!demoLastTs) demoLastTs = ts;
+      const dt = Math.min(100, ts - demoLastTs);
+      demoLastTs = ts;
+      if (!demoPaused) {
+        demoElapsed = (demoElapsed + dt) % DEMO_DURATION;
+      }
+      const pct = (demoElapsed / DEMO_DURATION) * 100;
+      const fillEl = document.getElementById('sdm-progress-fill');
+      const timeEl = document.getElementById('sdm-timecode');
+      if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
+      if (timeEl) {
+        const sec = Math.floor(demoElapsed / 1000);
+        timeEl.textContent = `00:0${sec} / 00:04`;
+      }
+      const idx = demoElapsed < 1300 ? 0 : (demoElapsed < 2700 ? 1 : 2);
+      if (idx !== demoLastFrameIdx && demoActiveFrames[idx]) {
+        demoLastFrameIdx = idx;
+        renderDemoFrame(demoActiveFrames[idx]);
+      }
+      demoRafId = requestAnimationFrame(tickSkillDemo);
+    }
+
+    function openSkillDemo(heroId, slot) {
+      const hero = HERO_MAP[heroId];
+      if (!hero) return;
+      const sk = slot === 'ult' ? hero.ult : hero.skill1;
+      const modal = document.getElementById('skill-demo-modal');
+      if (!modal || !sk) return;
+
+      const avatarEl = document.getElementById('sdm-avatar');
+      const slotEl = document.getElementById('sdm-slot-badge');
+      const costEl = document.getElementById('sdm-cost-badge');
+      const nameEl = document.getElementById('sdm-skill-name');
+      const heroNameEl = document.getElementById('sdm-hero-name');
+      const descEl = document.getElementById('sdm-skill-desc');
+      const ppBtn = document.getElementById('sdm-btn-playpause');
+
+      if (avatarEl) {
+        avatarEl.src = hero.avatar;
+        avatarEl.style.setProperty('--sdm-accent', hero.accent);
+      }
+      if (slotEl) slotEl.textContent = slot === 'ult' ? '💥 SÁT CHIÊU' : `CHIÊU 1 • ${sk.type}`;
+      if (costEl) costEl.textContent = `⚡ ${sk.costLabel || `${sk.cost} NL`}${slot === 'skill1' ? ` • Hồi ${sk.cd || 3} lượt` : ''}`;
+      if (nameEl) nameEl.textContent = sk.name;
+      if (heroNameEl) heroNameEl.textContent = `${hero.name} • ${hero.title}`;
+      if (descEl) descEl.textContent = sk.desc;
+      if (ppBtn) ppBtn.textContent = '⏸ Tạm dừng';
+
+      stopSkillDemo();
+      demoActiveFrames = getSkillDemoFrames(heroId, slot);
+      demoPaused = false;
+      demoElapsed = 0;
+      demoLastTs = 0;
+      demoLastFrameIdx = -1;
+      modal.classList.remove('hidden');
+      demoRafId = requestAnimationFrame(tickSkillDemo);
+    }
+
+    function closeSkillDemo() {
+      stopSkillDemo();
+      document.getElementById('skill-demo-modal')?.classList.add('hidden');
+    }
+
+    document.getElementById('hc-hero-grid')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.hc-demo-btn');
+      if (!btn) return;
+      openSkillDemo(btn.dataset.demoHero, btn.dataset.demoSlot);
+    });
+    document.getElementById('btn-close-skill-demo')?.addEventListener('click', closeSkillDemo);
+    document.getElementById('skill-demo-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'skill-demo-modal') closeSkillDemo();
+    });
+    document.getElementById('sdm-btn-playpause')?.addEventListener('click', (e) => {
+      demoPaused = !demoPaused;
+      e.currentTarget.textContent = demoPaused ? '▶ Tiếp tục' : '⏸ Tạm dừng';
+    });
+    document.getElementById('sdm-btn-replay')?.addEventListener('click', () => {
+      demoElapsed = 0;
+      demoLastFrameIdx = -1;
+      demoPaused = false;
+      const ppBtn = document.getElementById('sdm-btn-playpause');
+      if (ppBtn) ppBtn.textContent = '⏸ Tạm dừng';
+    });
 
     function openHeroCodexModal() {
       const modal = document.getElementById('hero-codex-modal');

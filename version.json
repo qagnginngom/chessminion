@@ -1,6 +1,6 @@
 {
-  "version": "13.0.0",
+  "version": "13.1.0",
   "releasedAt": "2027-01-01",
-  "notes": "v13.0.0: Cảnh báo lặp thế 2/3 (nhắc trước khi hòa cờ) + Bộ 7 hiệu ứng trạng thái quân cờ siêu mãn nhãn (Lửa thiêu đốt, Màng nhện trói chân, Cục băng đóng băng, Độc tím-lục huyền bí, Dấu cộng hồi máu, Hào quang Super Saiyan Cuồng Chiến & Vòng xoáy Dịch Chuyển).",
+  "notes": "v13.1.0: Thêm trình phát Video Minh Họa Kỹ Năng trực tiếp trong Bách Khoa 16 Chiến Thần — bấm '▶ Xem minh họa' ở bất kỳ Chiêu 1 hay Sát Chiêu nào để xem hoạt ảnh thực chiến đầy đủ hiệu ứng VFX (Lửa thiêu đốt, Màng nhện, Cục băng, Độc tím-lục, Hồi máu +, Super Saiyan, Xoáy dịch chuyển...).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
