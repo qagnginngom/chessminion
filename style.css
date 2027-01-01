@@ -9970,202 +9970,463 @@ body.is-mobile-perf .p5-ingame-slash-edge {
   font-size: 0.86rem;
 }
 
-/* ==================== V13.0.0: RICH PIECE STATUS & SKILL VFX (FIRE, WEB, POISON, ICE, HEAL, SAIYAN, TELEPORT) ==================== */
+/* ==================== V13.2.0: CINEMATIC PIECE STATUS VFX + 7 WEATHER BACKGROUND EFFECTS ==================== */
 
-/* 1. Thiêu Đốt (Burning Flames around piece) */
-.cell.piece-burning .piece {
-  box-shadow: 0 0 12px rgba(249, 115, 22, 0.9), 0 0 22px rgba(239, 68, 68, 0.75) !important;
+/* 1. Thiêu Đốt (Intense Multi-Layered Blazing Flames + Embers) */
+.cell.piece-burning .piece,
+.sdm-piece.piece-burning {
+  box-shadow: 0 0 16px rgba(251, 146, 60, 0.98), 0 0 30px rgba(239, 68, 68, 0.92), inset 0 0 14px rgba(254, 240, 138, 0.75) !important;
 }
 .fx-burn-flames {
   position: absolute;
-  inset: 2px;
+  inset: -4px;
   pointer-events: none;
   z-index: 8;
   border-radius: 50%;
-  box-shadow: inset 0 0 10px rgba(251, 146, 60, 0.85), 0 0 12px rgba(239, 68, 68, 0.7);
-  animation: fxBurnPulse 0.65s ease-in-out infinite alternate;
+  background: radial-gradient(circle at 50% 72%, rgba(254, 240, 138, 0.35) 15%, rgba(249, 115, 22, 0.55) 55%, rgba(220, 38, 38, 0) 78%);
+  box-shadow: inset 0 0 14px rgba(254, 215, 170, 0.9), 0 0 18px rgba(239, 68, 68, 0.85);
+  animation: fxBurnPulse 0.45s ease-in-out infinite alternate;
 }
 .fx-burn-flames i {
   position: absolute;
-  bottom: 2px;
-  width: 7px;
-  height: 12px;
-  border-radius: 50% 50% 25% 25%;
-  background: radial-gradient(circle at 50% 70%, #fef08a 0%, #f97316 55%, rgba(239, 68, 68, 0) 100%);
-  animation: fxFlameRise 0.7s ease-in-out infinite;
+  bottom: 0;
+  width: 10px;
+  height: 22px;
+  border-radius: 50% 50% 35% 35%;
+  background: radial-gradient(circle at 50% 72%, #ffffff 0%, #fef08a 28%, #f97316 62%, rgba(220, 38, 38, 0) 100%);
+  filter: drop-shadow(0 0 6px #f97316);
+  animation: fxFlameRise 0.65s ease-in-out infinite;
 }
-.fx-burn-flames i:nth-child(1) { left: 14%; animation-delay: 0s; }
-.fx-burn-flames i:nth-child(2) { left: 46%; animation-delay: 0.22s; height: 15px; }
-.fx-burn-flames i:nth-child(3) { right: 14%; animation-delay: 0.42s; }
+.fx-burn-flames i:nth-child(1) { left: 4%;  height: 20px; animation-delay: 0s; }
+.fx-burn-flames i:nth-child(2) { left: 24%; height: 26px; animation-delay: 0.14s; }
+.fx-burn-flames i:nth-child(3) { left: 44%; height: 30px; animation-delay: 0.28s; }
+.fx-burn-flames i:nth-child(4) { right: 22%; height: 25px; animation-delay: 0.4s; }
+.fx-burn-flames i:nth-child(5) { right: 4%;  height: 19px; animation-delay: 0.52s; }
 @keyframes fxBurnPulse {
-  from { opacity: 0.78; transform: scale(0.97); }
-  to   { opacity: 1; transform: scale(1.04); }
+  from { opacity: 0.85; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1.08); }
 }
 @keyframes fxFlameRise {
-  0%   { transform: translateY(2px) scaleY(0.8); opacity: 0.95; }
-  60%  { transform: translateY(-9px) scaleY(1.2); opacity: 0.85; }
-  100% { transform: translateY(-16px) scaleY(0.6); opacity: 0; }
+  0%   { transform: translateY(4px) scaleX(0.9) scaleY(0.8); opacity: 1; }
+  55%  { transform: translateY(-12px) scaleX(1.15) scaleY(1.25); opacity: 0.92; }
+  100% { transform: translateY(-24px) scaleX(0.5) scaleY(0.7); opacity: 0; }
 }
 
-/* 2. Trói Chân (Spiderweb / Màng Nhện draped across piece) */
-.cell.piece-webbed .piece {
-  filter: saturate(0.65) brightness(0.9);
+/* 2. Trói Chân (Glowing Multi-Strand Spiderweb Cocoon + Shadow Bind Ring) */
+.cell.piece-webbed .piece,
+.sdm-piece.piece-webbed {
+  filter: saturate(0.45) brightness(0.82);
+  box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.72), 0 0 18px rgba(126, 34, 206, 0.82) !important;
 }
 .fx-web-overlay {
   position: absolute;
-  inset: 2px;
+  inset: -4px;
   pointer-events: none;
   z-index: 9;
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 0 4px rgba(226, 232, 240, 0.75));
-  animation: fxWebBreath 2.2s ease-in-out infinite alternate;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(241, 245, 249, 0.14) 20%, rgba(139, 92, 246, 0.28) 72%, transparent 100%);
+  filter: drop-shadow(0 0 6px rgba(248, 250, 252, 0.95)) drop-shadow(0 0 12px rgba(168, 85, 247, 0.8));
+  animation: fxWebBreath 1.8s ease-in-out infinite alternate;
 }
 .fx-web-overlay svg {
-  width: 92%;
-  height: 92%;
+  width: 100%;
+  height: 100%;
 }
 @keyframes fxWebBreath {
-  from { opacity: 0.82; transform: scale(0.98); }
-  to   { opacity: 1; transform: scale(1.02); }
+  from { opacity: 0.86; transform: scale(0.97) rotate(-2deg); }
+  to   { opacity: 1; transform: scale(1.04) rotate(2deg); }
 }
 
-/* 3. Đóng Băng (Crystalline Frozen Ice Block encasing piece) */
+/* 3. Đóng Băng (Faceted Crystalline Ice Prism + Frost Glare) */
+.cell.piece-frozen .piece,
+.sdm-piece.piece-frozen {
+  filter: hue-rotate(15deg) saturate(1.15) brightness(1.08);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.95), 0 0 30px rgba(14, 165, 233, 0.8) !important;
+}
 .fx-ice-cube {
   position: absolute;
-  inset: 2px;
+  inset: -4px;
   pointer-events: none;
   z-index: 9;
-  border-radius: 7px;
+  border-radius: 10px;
+  clip-path: polygon(12% 0%, 88% 0%, 100% 18%, 96% 88%, 84% 100%, 14% 100%, 2% 84%, 0% 16%);
   background:
-    linear-gradient(135deg, rgba(224, 242, 254, 0.56) 0%, rgba(56, 189, 248, 0.34) 45%, rgba(14, 165, 233, 0.45) 100%),
-    linear-gradient(45deg, transparent 42%, rgba(255, 255, 255, 0.65) 50%, transparent 58%);
-  border: 2px solid rgba(186, 230, 253, 0.92);
-  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.65), 0 0 14px rgba(56, 189, 248, 0.75);
-  animation: fxIceShimmer 1.8s ease-in-out infinite alternate;
+    linear-gradient(128deg, rgba(255, 255, 255, 0.72) 0%, rgba(186, 230, 253, 0.44) 26%, rgba(56, 189, 248, 0.34) 55%, rgba(14, 116, 144, 0.56) 100%),
+    linear-gradient(45deg, transparent 36%, rgba(255, 255, 255, 0.85) 48%, transparent 56%);
+  border: 2.5px solid rgba(224, 242, 254, 0.98);
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.88), 0 0 20px rgba(56, 189, 248, 0.95);
+  animation: fxIceShimmer 1.5s ease-in-out infinite alternate;
+}
+.fx-ice-cube::after {
+  content: '❄';
+  position: absolute;
+  top: -3px;
+  right: 1px;
+  font-size: 0.9rem;
+  color: #e0f2fe;
+  text-shadow: 0 0 8px #38bdf8, 0 0 14px #fff;
 }
 @keyframes fxIceShimmer {
-  from { opacity: 0.86; box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.55), 0 0 10px rgba(56, 189, 248, 0.65); }
-  to   { opacity: 1; box-shadow: inset 0 0 16px rgba(255, 255, 255, 0.85), 0 0 18px rgba(125, 211, 252, 0.95); }
+  from { opacity: 0.88; transform: scale(0.98); }
+  to   { opacity: 1; transform: scale(1.03); }
 }
 
-/* 4. Độc Huyền Bí (Mystical Violet-Emerald Cursed Flame Aura) */
-.cell.piece-poisoned .piece {
-  box-shadow: 0 0 12px rgba(168, 85, 247, 0.88), 0 0 20px rgba(132, 204, 22, 0.72) !important;
+/* 4. Độc Huyền Bí (Swirling Violet-Emerald Cursed Miasma + Toxic Bubbles) */
+.cell.piece-poisoned .piece,
+.sdm-piece.piece-poisoned {
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.98), 0 0 28px rgba(132, 204, 22, 0.88), inset 0 0 12px rgba(190, 242, 100, 0.55) !important;
 }
 .fx-poison-aura {
   position: absolute;
-  inset: 2px;
+  inset: -5px;
   pointer-events: none;
   z-index: 8;
   border-radius: 50%;
-  background: radial-gradient(circle, transparent 45%, rgba(168, 85, 247, 0.34) 76%, rgba(132, 204, 22, 0.42) 100%);
-  animation: fxPoisonPulse 1.1s ease-in-out infinite alternate;
+  background: radial-gradient(circle, transparent 36%, rgba(168, 85, 247, 0.48) 68%, rgba(132, 204, 22, 0.55) 100%);
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.85), inset 0 0 12px rgba(132, 204, 22, 0.72);
+  animation: fxPoisonPulse 0.95s ease-in-out infinite alternate;
 }
 .fx-poison-aura i {
   position: absolute;
-  bottom: 4px;
-  width: 6px;
-  height: 10px;
+  bottom: 2px;
+  width: 9px;
+  height: 15px;
   border-radius: 50%;
-  background: radial-gradient(circle, #bef264 0%, #a855f7 65%, transparent 100%);
-  animation: fxPoisonWisp 1.15s ease-out infinite;
+  background: radial-gradient(circle at 40% 35%, #ecfccb 0%, #a3e635 35%, #9333ea 78%, transparent 100%);
+  filter: drop-shadow(0 0 6px #a855f7);
+  animation: fxPoisonWisp 1.05s ease-out infinite;
 }
-.fx-poison-aura i:nth-child(1) { left: 16%; animation-delay: 0s; }
-.fx-poison-aura i:nth-child(2) { left: 48%; animation-delay: 0.38s; }
-.fx-poison-aura i:nth-child(3) { right: 16%; animation-delay: 0.72s; }
+.fx-poison-aura i:nth-child(1) { left: 8%;  animation-delay: 0s; }
+.fx-poison-aura i:nth-child(2) { left: 26%; animation-delay: 0.22s; width: 11px; height: 18px; }
+.fx-poison-aura i:nth-child(3) { left: 48%; animation-delay: 0.44s; }
+.fx-poison-aura i:nth-child(4) { right: 24%; animation-delay: 0.66s; width: 10px; height: 16px; }
+.fx-poison-aura i:nth-child(5) { right: 8%;  animation-delay: 0.84s; }
 @keyframes fxPoisonPulse {
-  from { opacity: 0.75; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1.05); }
+  from { opacity: 0.82; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1.08); }
 }
 @keyframes fxPoisonWisp {
-  0%   { transform: translateY(0) scale(0.7); opacity: 0.95; }
-  100% { transform: translateY(-16px) scale(1.25); opacity: 0; }
+  0%   { transform: translateY(2px) scale(0.7); opacity: 1; }
+  100% { transform: translateY(-24px) scale(1.35); opacity: 0; }
 }
 
-/* 5. Cuồng Chiến — Super Saiyan Blazing Golden Ki Aura! */
-.cell.piece-crit-buff .piece {
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.98), 0 0 26px rgba(245, 158, 11, 0.85) !important;
+/* 5. Cuồng Chiến — Super Saiyan 2 Blazing Golden Ki Aura + Electric Lightning! */
+.cell.piece-crit-buff .piece,
+.sdm-piece.piece-crit-buff {
+  box-shadow: 0 0 18px rgba(254, 240, 138, 1), 0 0 34px rgba(245, 158, 11, 0.96), inset 0 0 14px rgba(255, 255, 255, 0.8) !important;
 }
 .fx-saiyan-aura {
   position: absolute;
-  inset: -2px;
+  inset: -7px;
   pointer-events: none;
   z-index: 8;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 60%, rgba(254, 240, 138, 0.25) 35%, rgba(250, 204, 21, 0.55) 72%, transparent 100%);
-  box-shadow: 0 0 16px rgba(250, 204, 21, 0.9), inset 0 0 10px rgba(254, 249, 195, 0.85);
-  animation: fxSaiyanFlare 0.42s ease-in-out infinite alternate;
+  background: radial-gradient(circle at 50% 62%, rgba(255, 255, 255, 0.35) 22%, rgba(250, 204, 21, 0.68) 62%, rgba(245, 158, 11, 0) 86%);
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.98), inset 0 0 16px rgba(254, 249, 195, 0.95);
+  animation: fxSaiyanFlare 0.32s ease-in-out infinite alternate;
+}
+.fx-saiyan-aura::before {
+  content: '⚡';
+  position: absolute;
+  top: -6px;
+  left: 0;
+  font-size: 0.95rem;
+  color: #38bdf8;
+  text-shadow: 0 0 10px #38bdf8, 0 0 16px #fef08a;
+  animation: fxSaiyanSpark 0.48s steps(2) infinite;
+}
+.fx-saiyan-aura::after {
+  content: '⚡';
+  position: absolute;
+  bottom: 2px;
+  right: -2px;
+  font-size: 0.88rem;
+  color: #fef08a;
+  text-shadow: 0 0 10px #38bdf8, 0 0 16px #f59e0b;
+  animation: fxSaiyanSpark 0.56s steps(2) infinite reverse;
 }
 .fx-saiyan-aura i {
   position: absolute;
-  bottom: 4px;
-  width: 6px;
-  height: 18px;
+  bottom: 2px;
+  width: 9px;
+  height: 26px;
   clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
-  background: linear-gradient(180deg, #ffffff 0%, #fef08a 45%, #f59e0b 100%);
-  animation: fxSaiyanSpike 0.55s ease-out infinite;
+  background: linear-gradient(180deg, #ffffff 0%, #fef08a 40%, #f59e0b 90%, transparent 100%);
+  filter: drop-shadow(0 0 7px #facc15);
+  animation: fxSaiyanSpike 0.46s ease-out infinite;
 }
-.fx-saiyan-aura i:nth-child(1) { left: 10%; animation-delay: 0s; }
-.fx-saiyan-aura i:nth-child(2) { left: 45%; height: 22px; animation-delay: 0.16s; }
-.fx-saiyan-aura i:nth-child(3) { right: 10%; animation-delay: 0.3s; }
+.fx-saiyan-aura i:nth-child(1) { left: 4%;  height: 24px; animation-delay: 0s; }
+.fx-saiyan-aura i:nth-child(2) { left: 24%; height: 30px; animation-delay: 0.1s; }
+.fx-saiyan-aura i:nth-child(3) { left: 44%; height: 34px; animation-delay: 0.2s; }
+.fx-saiyan-aura i:nth-child(4) { right: 22%; height: 28px; animation-delay: 0.3s; }
+.fx-saiyan-aura i:nth-child(5) { right: 4%;  height: 22px; animation-delay: 0.38s; }
 @keyframes fxSaiyanFlare {
-  from { transform: scale(0.96); opacity: 0.85; }
-  to   { transform: scale(1.07); opacity: 1; }
+  from { transform: scale(0.95); opacity: 0.88; }
+  to   { transform: scale(1.12); opacity: 1; }
 }
 @keyframes fxSaiyanSpike {
-  0%   { transform: translateY(3px) scaleY(0.75); opacity: 1; }
-  100% { transform: translateY(-15px) scaleY(1.25); opacity: 0; }
+  0%   { transform: translateY(4px) scaleY(0.75); opacity: 1; }
+  100% { transform: translateY(-22px) scaleY(1.35); opacity: 0; }
+}
+@keyframes fxSaiyanSpark {
+  0%, 100% { opacity: 1; transform: scale(1.1) rotate(-8deg); }
+  50%      { opacity: 0.15; transform: scale(0.85) rotate(12deg); }
 }
 
-/* 6. Hồi Máu (RPG Floating Green +HP Crosses) */
+/* 6. Hồi Máu (Radiant Emerald Pillar + 5 Floating RPG Green +HP Crosses) */
 .fx-heal-burst {
   position: absolute;
-  inset: 0;
+  inset: -6px;
   pointer-events: none;
   z-index: 10;
   border-radius: 50%;
-  box-shadow: inset 0 0 14px rgba(52, 211, 153, 0.85), 0 0 16px rgba(16, 185, 129, 0.75);
-  animation: fxHealRing 1.35s ease-out forwards;
+  background: radial-gradient(circle, rgba(167, 243, 208, 0.55) 18%, rgba(16, 185, 129, 0.35) 60%, transparent 85%);
+  box-shadow: inset 0 0 18px rgba(110, 231, 183, 0.95), 0 0 24px rgba(16, 185, 129, 0.95);
+  animation: fxHealRing 1.25s ease-out infinite;
 }
 .fx-heal-burst b {
   position: absolute;
-  bottom: 8px;
-  font-size: 0.92rem;
+  bottom: 4px;
+  font-size: 1.08rem;
   font-weight: 900;
   color: #4ade80;
-  text-shadow: 0 0 8px #10b981, 0 1px 3px #022c22;
-  animation: fxHealFloat 1.3s ease-out forwards;
+  text-shadow: 0 0 10px #10b981, 0 0 18px #bbf7d0, 0 1px 3px #022c22;
+  animation: fxHealFloat 1.15s ease-out infinite;
 }
-.fx-heal-burst b:nth-child(1) { left: 14%; animation-delay: 0s; }
-.fx-heal-burst b:nth-child(2) { left: 44%; animation-delay: 0.15s; font-size: 1.08rem; }
-.fx-heal-burst b:nth-child(3) { right: 14%; animation-delay: 0.3s; }
+.fx-heal-burst b:nth-child(1) { left: 6%;  animation-delay: 0s; }
+.fx-heal-burst b:nth-child(2) { left: 26%; animation-delay: 0.18s; font-size: 1.2rem; }
+.fx-heal-burst b:nth-child(3) { left: 46%; animation-delay: 0.32s; font-size: 1.28rem; }
+.fx-heal-burst b:nth-child(4) { right: 24%; animation-delay: 0.48s; }
+.fx-heal-burst b:nth-child(5) { right: 6%;  animation-delay: 0.62s; }
 @keyframes fxHealRing {
-  0%   { opacity: 1; transform: scale(0.85); }
-  100% { opacity: 0; transform: scale(1.18); }
+  0%   { opacity: 1; transform: scale(0.84); }
+  70%  { opacity: 0.78; transform: scale(1.16); }
+  100% { opacity: 0; transform: scale(1.26); }
 }
 @keyframes fxHealFloat {
-  0%   { transform: translateY(0) scale(0.8); opacity: 1; }
-  100% { transform: translateY(-22px) scale(1.2); opacity: 0; }
+  0%   { transform: translateY(2px) scale(0.75); opacity: 1; }
+  100% { transform: translateY(-28px) scale(1.3); opacity: 0; }
 }
 
-/* 7. Dịch Chuyển (Swirling Spatial Vortex Flash) */
+/* 7. Dịch Chuyển (Dual Counter-Rotating Dimensional Rift Vortex) */
 .fx-teleport-vortex {
   position: absolute;
-  inset: -2px;
+  inset: -7px;
   pointer-events: none;
   z-index: 10;
   border-radius: 50%;
-  border: 2.5px dashed #38bdf8;
-  background: radial-gradient(circle, rgba(254, 240, 138, 0.75) 0%, rgba(56, 189, 248, 0.45) 48%, transparent 78%);
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.95), 0 0 26px rgba(168, 85, 247, 0.75);
-  animation: fxTeleportSpin 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  border: 3px dashed #38bdf8;
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.85) 0%, rgba(56, 189, 248, 0.55) 42%, rgba(168, 85, 247, 0.35) 70%, transparent 90%);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 1), 0 0 36px rgba(168, 85, 247, 0.9);
+  animation: fxTeleportSpin 0.95s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.fx-teleport-vortex::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 2.5px dotted #f0abfc;
+  animation: fxTeleportSpinRev 0.75s linear infinite;
 }
 @keyframes fxTeleportSpin {
-  0%   { transform: scale(0.45) rotate(0deg); opacity: 1; }
+  0%   { transform: scale(0.55) rotate(0deg); opacity: 1; }
   55%  { transform: scale(1.18) rotate(220deg); opacity: 0.95; }
-  100% { transform: scale(1.35) rotate(360deg); opacity: 0; }
+  100% { transform: scale(1.32) rotate(360deg); opacity: 0.15; }
+}
+@keyframes fxTeleportSpinRev {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+
+/* ==================== V13.2.0: 7 WEATHER & ATMOSPHERIC BACKGROUND EFFECTS ==================== */
+.weather-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 14;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.weather-fx-layer.is-active {
+  opacity: 1;
+}
+.wfx-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wfx-p {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Weather 1: FIRE — Bão Lửa & Mưa Tàn Tro */
+.weather-fire .wfx-vignette {
+  background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(234, 88, 12, 0.32) 82%, rgba(185, 28, 28, 0.56) 100%);
+  animation: wfxPulse 1.4s ease-in-out infinite alternate;
+}
+.wfx-ember {
+  bottom: -12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fef08a 0%, #f97316 65%, transparent 100%);
+  box-shadow: 0 0 10px #f97316, 0 0 18px #ef4444;
+  animation: wfxEmberRise 2s linear infinite;
+}
+@keyframes wfxEmberRise {
+  0%   { transform: translate(0, 0) scale(0.7); opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 0.9; }
+  100% { transform: translate(26px, -260px) scale(1.25); opacity: 0; }
+}
+
+/* Weather 2: ICE — Bão Tuyết Băng Giá */
+.weather-ice .wfx-vignette {
+  background: radial-gradient(circle at 50% 50%, transparent 46%, rgba(56, 189, 248, 0.28) 80%, rgba(186, 230, 253, 0.52) 100%);
+  box-shadow: inset 0 0 36px rgba(186, 230, 253, 0.55);
+}
+.wfx-snow {
+  top: -18px;
+  font-size: 0.95rem;
+  color: #e0f2fe;
+  text-shadow: 0 0 8px #38bdf8, 0 0 14px #fff;
+  animation: wfxSnowFall 2.6s linear infinite;
+}
+@keyframes wfxSnowFall {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  15%  { opacity: 0.95; }
+  100% { transform: translate(-34px, 280px) rotate(220deg); opacity: 0; }
+}
+
+/* Weather 3: POISON — Sương Độc Huyền Bí */
+.weather-poison .wfx-vignette {
+  background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(147, 51, 234, 0.34) 78%, rgba(101, 163, 13, 0.48) 100%);
+}
+.wfx-fog-band {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -14px;
+  height: 46%;
+  background: radial-gradient(ellipse at 50% 100%, rgba(168, 85, 247, 0.42), rgba(132, 204, 22, 0.28) 55%, transparent 80%);
+  filter: blur(8px);
+  animation: wfxFogDrift 3.2s ease-in-out infinite alternate;
+}
+.wfx-spore {
+  bottom: -10px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #bef264 0%, #a855f7 70%, transparent 100%);
+  box-shadow: 0 0 10px #a855f7;
+  animation: wfxEmberRise 2.4s ease-out infinite;
+}
+@keyframes wfxFogDrift {
+  from { transform: translateX(-4%); opacity: 0.72; }
+  to   { transform: translateX(4%); opacity: 1; }
+}
+
+/* Weather 4: WEB — Màn Đêm Ám Ảnh */
+.weather-web .wfx-vignette {
+  background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(59, 7, 100, 0.52) 84%, rgba(15, 23, 42, 0.76) 100%);
+}
+.wfx-shadow-mist {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(125deg, transparent 0 28px, rgba(192, 132, 252, 0.08) 28px 30px);
+}
+.wfx-wisp {
+  bottom: 0;
+  width: 7px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(233, 213, 255, 0.85), rgba(139, 92, 246, 0));
+  filter: blur(1px);
+  animation: wfxEmberRise 2.6s ease-in-out infinite;
+}
+
+/* Weather 5: SAIYAN / THUNDER — Bão Khí Super Saiyan & Thiên Lôi */
+.weather-saiyan .wfx-vignette {
+  background: radial-gradient(circle at 50% 50%, transparent 44%, rgba(250, 204, 21, 0.34) 80%, rgba(234, 88, 12, 0.52) 100%);
+}
+.wfx-lightning-flash {
+  position: absolute;
+  inset: 0;
+  background: rgba(254, 249, 195, 0.22);
+  animation: wfxFlash 1.7s steps(2) infinite;
+}
+.wfx-ki-beam {
+  bottom: -20px;
+  width: 3px;
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff, #facc15 55%, transparent);
+  box-shadow: 0 0 10px #facc15, 0 0 16px #38bdf8;
+  animation: wfxKiRise 1.05s linear infinite;
+}
+@keyframes wfxKiRise {
+  0%   { transform: translateY(0) scaleY(0.7); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: translateY(-280px) scaleY(1.4); opacity: 0; }
+}
+@keyframes wfxFlash {
+  0%, 88%, 100% { opacity: 0; }
+  90%, 94%      { opacity: 0.75; }
+}
+
+/* Weather 6: HEAL — Mưa Cam Lộ Quang Minh */
+.weather-heal .wfx-vignette {
+  background: radial-gradient(circle at 50% 20%, rgba(167, 243, 208, 0.26) 0%, transparent 55%, rgba(16, 185, 129, 0.34) 100%);
+}
+.wfx-sunbeams {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(254, 249, 195, 0.24) 0%, transparent 45%, rgba(52, 211, 153, 0.18) 100%);
+  animation: wfxPulse 1.8s ease-in-out infinite alternate;
+}
+.wfx-heal-mote {
+  bottom: -10px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #6ee7b7;
+  text-shadow: 0 0 10px #10b981, 0 0 14px #fef08a;
+  animation: wfxEmberRise 2.4s ease-out infinite;
+}
+
+/* Weather 7: TELEPORT — Loạn Không Gian Thời Không */
+.weather-teleport .wfx-vignette {
+  background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(56, 189, 248, 0.34) 76%, rgba(139, 92, 246, 0.56) 100%);
+}
+.wfx-rift-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  margin: -120px 0 0 -120px;
+  border-radius: 50%;
+  border: 2px dashed rgba(125, 211, 252, 0.55);
+  box-shadow: 0 0 30px rgba(168, 85, 247, 0.45);
+  animation: fxTeleportSpinRev 7s linear infinite;
+}
+.wfx-star {
+  font-size: 0.85rem;
+  color: #bae6fd;
+  text-shadow: 0 0 10px #38bdf8, 0 0 16px #c084fc;
+  animation: wfxTwinkle 1.4s ease-in-out infinite alternate;
+}
+@keyframes wfxTwinkle {
+  from { opacity: 0.25; transform: scale(0.7); }
+  to   { opacity: 1; transform: scale(1.25); }
+}
+@keyframes wfxPulse {
+  from { opacity: 0.65; }
+  to   { opacity: 1; }
 }
 
 /* ==================== V13.1.0: SKILL VIDEO DEMO PLAYER IN HERO CODEX ==================== */

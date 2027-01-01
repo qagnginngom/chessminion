@@ -410,7 +410,7 @@
         cost: 50,
         cd: 3,
         target: 'ally',
-        desc: 'Tốn 50 NL. Tự hiến 40% HP của 1 quân mình để nhận trạng thái Cuồng Nộ cho đòn đánh tiếp theo!',
+        desc: 'Tốn 50 NL. Tự hiến 40% HP của 1 quân mình để hóa Super Saiyan Cuồng Nộ (2 lượt): lập tức bùng nổ sóng xung kích gây -45 HP lên toàn bộ quân địch xung quanh (1 ô), đồng thời khi ăn quân địch sẽ đánh lan -50 HP sang các địch kề bên!',
       },
       ult: {
         name: 'Địa Chấn Hủy Diệt',
@@ -786,11 +786,37 @@
       state.transformed = state.transformed.filter((tr) => !(tr.r === toR && tr.c === toC));
       state.poisoned = state.poisoned.filter((po) => !(po.r === toR && po.c === toC));
       state.shields = state.shields.filter((s) => !(s.r === toR && s.c === toC));
+      state.critBuff = state.critBuff.filter((cb) => !(cb.r === toR && cb.c === toC));
     }
     moveStatusMarkers(fromR, fromC, toR, toC);
 
     let finalR = toR;
     let finalC = toC;
+
+    // Berserker Super Saiyan Splash (-50 HP AoE to adjacent enemies on capture!)
+    if (capturedPiece && state.critBuff.some((cb) => cb.r === toR && cb.c === toC && cb.side === moverSide)) {
+      let splashHits = 0;
+      let splashKills = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = toR + dr;
+          const nc = toC + dc;
+          const np = board[nr]?.[nc];
+          if (np && np.side !== moverSide && np.type !== 'K' && np.type !== 'k') {
+            splashHits++;
+            if (applyDirectDamage(board, nr, nc, 50)) splashKills++;
+          }
+        }
+      }
+      if (splashHits > 0) {
+        triggerBoardWeather('saiyan', 4200);
+        showToastBanner(
+          '⚡ CUỒNG NỘ ĐÁNH LAN (-50 HP)!',
+          `Sóng khí Super Saiyan quét trúng ${splashHits} quân địch kề bên${splashKills ? ` (hạ gục ${splashKills})` : ''}!`
+        );
+      }
+    }
 
     // 1. Gain Energy (0 .. 120): +12 per move, +24 on capture, +14 when losing a piece
     const oppSide = moverSide === 'chess' ? 'xiangqi' : 'chess';
@@ -933,6 +959,15 @@
           if (killed) {
             showToastBanner('🔥 THIÊU CHÁY TRONG BIỂN LỬA!', 'Một quân cờ không rời khỏi Vệt Lửa đã bị đốt tới chết!');
           }
+        }
+      }
+
+      // Tick Berserker Super Saiyan Buff (2 own turns)
+      for (let i = state.critBuff.length - 1; i >= 0; i--) {
+        const cb = state.critBuff[i];
+        if (cb.side === moverSide && typeof cb.ttl === 'number') {
+          cb.ttl -= 1;
+          if (cb.ttl <= 0) state.critBuff.splice(i, 1);
         }
       }
 
@@ -1152,6 +1187,7 @@
     }
 
     playSkillCutIn(hero, skObj.name, slot === 'ult');
+    triggerBoardWeather(getHeroWeatherKind(hero.id, slot), 4500);
     updateSkillHUD();
     window.__syncOnlineHeroState?.();
   }
@@ -1575,8 +1611,28 @@
       const sac = Math.max(20, Math.round(targetPiece.maxHp * 0.4));
       targetPiece.hp = Math.max(10, targetPiece.hp - sac);
       state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
-      state.critBuff.push({ r, c, side: tgt.side });
-      showToastBanner('💢 HUYẾT CHIẾN CUỒNG NỘ (-50 NL)!', 'Hiến 40% HP nhận X2 Sát Thương (Chí Mạng) cho đòn đánh tới!');
+      state.critBuff.push({ r, c, side: tgt.side, ttl: 2 });
+      let shockHits = 0;
+      let shockKills = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr;
+          const nc = c + dc;
+          const np = board[nr]?.[nc];
+          if (np && np.side !== tgt.side && np.type !== 'K' && np.type !== 'k') {
+            shockHits++;
+            if (applyDirectDamage(board, nr, nc, 45)) shockKills++;
+          }
+        }
+      }
+      triggerBoardWeather('saiyan', 4800);
+      showToastBanner(
+        '⚡ HUYẾT CHIẾN CUỒNG NỘ (-50 NL)!',
+        shockHits
+          ? `Hóa Super Saiyan 2 lượt — sóng khí nổ -45 HP lên ${shockHits} địch xung quanh${shockKills ? ` (${shockKills} hạ gục)` : ''} & đánh lan -50 HP khi ăn quân!`
+          : 'Hiến 40% HP hóa Super Saiyan 2 lượt — đánh lan -50 HP sang địch kề bên khi ăn quân!'
+      );
     } else if (hero.id === 'venom' && tgt.slot === 'skill1') {
       state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
       state.poisoned.push({ r, c, side: targetPiece.side, dmg: 35, ttl: 3 });
@@ -1832,21 +1888,21 @@
             if (hasFireTile) {
               const fl = document.createElement('span');
               fl.className = 'fx-burn-flames';
-              fl.innerHTML = '<i></i><i></i><i></i>';
+              fl.innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
               cell.appendChild(fl);
             }
             // 4. Mystical Violet-Emerald Cursed Flame Aura for Độc (Poisoned)
             if (isPoisonedCell) {
               const ps = document.createElement('span');
               ps.className = 'fx-poison-aura';
-              ps.innerHTML = '<i></i><i></i><i></i>';
+              ps.innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
               cell.appendChild(ps);
             }
             // 5. Super Saiyan Golden Ki Aura for Cuồng Chiến (Berserker Crit Buff)
             if (isCritCell) {
               const ss = document.createElement('span');
               ss.className = 'fx-saiyan-aura';
-              ss.innerHTML = '<i></i><i></i><i></i>';
+              ss.innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
               cell.appendChild(ss);
             }
           }
@@ -1860,7 +1916,7 @@
               const fxEl = document.createElement('span');
               if (fx.kind === 'heal') {
                 fxEl.className = 'fx-heal-burst';
-                fxEl.innerHTML = '<b>+</b><b>+</b><b>+</b>';
+                fxEl.innerHTML = '<b>+</b><b>+</b><b>+</b><b>+</b><b>+</b>';
               } else if (fx.kind === 'teleport') {
                 fxEl.className = 'fx-teleport-vortex';
               }
@@ -1896,6 +1952,124 @@
         if (visible && !visible[r][c]) cell.classList.add('tile-fog');
       }
     }
+    syncBoardWeather();
+  }
+
+  // ==================== V13.2.0: DYNAMIC WEATHER & ATMOSPHERIC BACKGROUND VFX ENGINE ====================
+  let boardWeatherOverride = null; // { kind, until }
+  let boardWeatherTimer = null;
+
+  function getHeroWeatherKind(heroId, slot) {
+    if (heroId === 'empress' || heroId === 'dragonlord') return 'fire';
+    if (heroId === 'frostqueen' || (heroId === 'valkyrie' && slot === 'ult')) return 'ice';
+    if (heroId === 'venom') return 'poison';
+    if (heroId === 'shadow' || heroId === 'cultivator') return 'web';
+    if (heroId === 'berserker' || heroId === 'thunderlord' || heroId === 'lubu') return 'saiyan';
+    if (heroId === 'healer' || heroId === 'paladin' || heroId === 'vampire' || heroId === 'valkyrie') return 'heal';
+    if (heroId === 'wukong' || heroId === 'ronin' || heroId === 'archmage') return 'teleport';
+    return 'saiyan';
+  }
+
+  function renderWeatherFx(el, kind) {
+    if (!el) return;
+    if (!kind) {
+      if (el.dataset.weatherKind) {
+        el.dataset.weatherKind = '';
+        el.className = 'weather-fx-layer';
+        el.innerHTML = '';
+      }
+      return;
+    }
+    if (el.dataset.weatherKind === kind) return;
+    el.dataset.weatherKind = kind;
+    el.className = `weather-fx-layer is-active weather-${kind}`;
+
+    let particles = '<div class="wfx-vignette"></div>';
+    if (kind === 'fire') {
+      for (let i = 0; i < 14; i++) {
+        const left = (i * 7.2 + 3) % 96;
+        const delay = (i * 0.23).toFixed(2);
+        const dur = (1.6 + (i % 4) * 0.45).toFixed(2);
+        particles += `<span class="wfx-p wfx-ember" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s"></span>`;
+      }
+    } else if (kind === 'ice') {
+      for (let i = 0; i < 16; i++) {
+        const left = (i * 6.3 + 2) % 97;
+        const delay = (i * 0.26).toFixed(2);
+        const dur = (2.1 + (i % 4) * 0.55).toFixed(2);
+        const glyph = i % 3 === 0 ? '❄' : '•';
+        particles += `<span class="wfx-p wfx-snow" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s">${glyph}</span>`;
+      }
+    } else if (kind === 'poison') {
+      particles += '<div class="wfx-fog-band"></div>';
+      for (let i = 0; i < 12; i++) {
+        const left = (i * 8.4 + 4) % 95;
+        const delay = (i * 0.28).toFixed(2);
+        const dur = (2.0 + (i % 3) * 0.5).toFixed(2);
+        particles += `<span class="wfx-p wfx-spore" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s"></span>`;
+      }
+    } else if (kind === 'web') {
+      particles += '<div class="wfx-shadow-mist"></div>';
+      for (let i = 0; i < 10; i++) {
+        const left = (i * 9.8 + 4) % 94;
+        const delay = (i * 0.34).toFixed(2);
+        particles += `<span class="wfx-p wfx-wisp" style="left:${left}%;animation-delay:${delay}s"></span>`;
+      }
+    } else if (kind === 'saiyan') {
+      particles += '<div class="wfx-lightning-flash"></div>';
+      for (let i = 0; i < 12; i++) {
+        const left = (i * 8.2 + 4) % 95;
+        const delay = (i * 0.14).toFixed(2);
+        particles += `<span class="wfx-p wfx-ki-beam" style="left:${left}%;animation-delay:${delay}s"></span>`;
+      }
+    } else if (kind === 'heal') {
+      particles += '<div class="wfx-sunbeams"></div>';
+      for (let i = 0; i < 12; i++) {
+        const left = (i * 8.3 + 4) % 95;
+        const delay = (i * 0.25).toFixed(2);
+        const glyph = i % 2 === 0 ? '+' : '✦';
+        particles += `<span class="wfx-p wfx-heal-mote" style="left:${left}%;animation-delay:${delay}s">${glyph}</span>`;
+      }
+    } else if (kind === 'teleport') {
+      particles += '<div class="wfx-rift-ring"></div>';
+      for (let i = 0; i < 12; i++) {
+        const left = (i * 8.3 + 3) % 95;
+        const top = (i * 19 + 8) % 88;
+        const delay = (i * 0.2).toFixed(2);
+        particles += `<span class="wfx-p wfx-star" style="left:${left}%;top:${top}%;animation-delay:${delay}s">✦</span>`;
+      }
+    }
+    el.innerHTML = particles;
+  }
+
+  function triggerBoardWeather(kind, durationMs = 4500) {
+    boardWeatherOverride = { kind, until: Date.now() + durationMs };
+    renderWeatherFx(document.getElementById('board-weather-fx'), kind);
+    if (boardWeatherTimer) clearTimeout(boardWeatherTimer);
+    boardWeatherTimer = setTimeout(() => {
+      boardWeatherOverride = null;
+      syncBoardWeather();
+    }, durationMs + 50);
+  }
+
+  function syncBoardWeather() {
+    const el = document.getElementById('board-weather-fx');
+    if (!el) return;
+    if (!state.enabled) {
+      renderWeatherFx(el, null);
+      return;
+    }
+    if (boardWeatherOverride && boardWeatherOverride.until > Date.now()) {
+      renderWeatherFx(el, boardWeatherOverride.kind);
+      return;
+    }
+    let ambient = null;
+    if (state.critBuff && state.critBuff.length) ambient = 'saiyan';
+    else if (state.fireTiles && state.fireTiles.some((f) => f.ttl > 0)) ambient = 'fire';
+    else if (state.poisoned && state.poisoned.length) ambient = 'poison';
+    else if (state.frozen && state.frozen.some((f) => f.kind !== 'web')) ambient = 'ice';
+    else if (state.frozen && state.frozen.some((f) => f.kind === 'web')) ambient = 'web';
+    renderWeatherFx(el, ambient);
   }
 
   function stripCostText(desc) {
@@ -2602,9 +2776,9 @@
           F('3/3 • Toàn bộ quân hồi đầy máu & sạch độc!', [P(2, 1, '♖', 'ally', { hp: 100, fx: 'heal' }), P(2, 2, '♕', 'ally', { hp: 100, fx: 'heal' }), P(2, 3, '♘', 'ally', { hp: 100, fx: 'heal' })]),
         ],
         'berserker:skill1': [
-          F('1/3 • Chọn 1 quân đồng minh kích hoạt Cuồng Nộ', [P(2, 2, '♖', 'ally', { hp: 100 }), P(0, 2, '車', 'enemy')], [T(2, 2, 'highlight')]),
-          F('2/3 • Tự hiến -40% HP → bùng nổ hào quang Super Saiyan!', [P(2, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', tag: 'CUỒNG NỘ!', tagType: 'buff' }), P(0, 2, '車', 'enemy')]),
-          F('3/3 • Khí vàng rực cháy bao quanh sẵn sàng tung đòn chí mạng!', [P(2, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', tag: 'SUPER SAIYAN', tagType: 'buff' }), P(0, 2, '車', 'enemy')]),
+          F('1/3 • Chọn 1 quân mình hóa Cuồng Nộ (-40% HP)', [P(1, 2, '♖', 'ally', { hp: 100 }), P(0, 2, '車', 'enemy', { hp: 100 }), P(1, 3, '馬', 'enemy', { hp: 100 })], [T(1, 2, 'highlight')]),
+          F('2/3 • Hóa Super Saiyan — sóng xung kích nổ -45 HP quanh bản thân!', [P(1, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', tag: 'SUPER SAIYAN 2L', tagType: 'buff' }), P(0, 2, '車', 'enemy', { hp: 78, wounded: true, burst: '⚡', tag: '-45 HP', tagType: 'dmg' }), P(1, 3, '馬', 'enemy', { hp: 70, wounded: true, burst: '⚡', tag: '-45 HP', tagType: 'dmg' })]),
+          F('3/3 • Khi ăn quân địch sẽ đánh lan thêm -50 HP sang địch kề bên!', [P(0, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', burst: '💥', tag: 'ĐÁNH LAN!', tagType: 'buff' }), P(1, 3, '馬', 'enemy', { hp: 36, wounded: true, burst: '⚡', tag: '-50 HP LAN!', tagType: 'dmg' })]),
         ],
         'berserker:ult': [
           F('1/3 • Địch đang có các quân bị mất máu (tối màu)', [P(0, 1, '馬', 'enemy', { hp: 45, wounded: true }), P(0, 3, '炮', 'enemy', { hp: 35, wounded: true }), P(0, 2, '車', 'enemy', { hp: 100 })]),
@@ -2667,13 +2841,13 @@
             ].filter(Boolean).join(' ');
 
             let fxOverlay = '';
-            if (p.fx === 'burn') fxOverlay += '<div class="fx-burn-flames" aria-hidden="true"><span></span><span></span><span></span></div>';
-            if (p.fx === 'web') fxOverlay += WEB_SVG_HTML;
-            if (p.fx === 'ice') fxOverlay += '<div class="fx-ice-cube" aria-hidden="true"></div>';
-            if (p.fx === 'poison') fxOverlay += '<div class="fx-poison-aura" aria-hidden="true"><span></span><span></span></div>';
-            if (p.fx === 'saiyan') fxOverlay += '<div class="fx-saiyan-aura" aria-hidden="true"><span></span><span></span><span></span></div>';
-            if (p.fx === 'heal') fxOverlay += '<div class="fx-heal-burst" aria-hidden="true"><span>+</span><span>+</span><span>+</span></div>';
-            if (p.fx === 'teleport') fxOverlay += '<div class="fx-teleport-vortex" aria-hidden="true"></div>';
+            if (p.fx === 'burn') fxOverlay += '<span class="fx-burn-flames" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+            if (p.fx === 'web') fxOverlay += `<span class="fx-web-overlay" aria-hidden="true">${WEB_SVG_HTML}</span>`;
+            if (p.fx === 'ice') fxOverlay += '<span class="fx-ice-cube" aria-hidden="true"></span>';
+            if (p.fx === 'poison') fxOverlay += '<span class="fx-poison-aura" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+            if (p.fx === 'saiyan') fxOverlay += '<span class="fx-saiyan-aura" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+            if (p.fx === 'heal') fxOverlay += '<span class="fx-heal-burst" aria-hidden="true"><b>+</b><b>+</b><b>+</b><b>+</b><b>+</b></span>';
+            if (p.fx === 'teleport') fxOverlay += '<span class="fx-teleport-vortex" aria-hidden="true"></span>';
 
             const hpHtml = typeof p.hp === 'number'
               ? `<div class="sdm-hp-bar"><div class="sdm-hp-fill ${p.hp <= 45 ? 'low' : ''}" style="width:${Math.max(0, Math.min(100, p.hp))}%"></div></div>`
@@ -2751,12 +2925,14 @@
       demoElapsed = 0;
       demoLastTs = 0;
       demoLastFrameIdx = -1;
+      renderWeatherFx(document.getElementById('sdm-weather-fx'), getHeroWeatherKind(heroId, slot));
       modal.classList.remove('hidden');
       demoRafId = requestAnimationFrame(tickSkillDemo);
     }
 
     function closeSkillDemo() {
       stopSkillDemo();
+      renderWeatherFx(document.getElementById('sdm-weather-fx'), null);
       document.getElementById('skill-demo-modal')?.classList.add('hidden');
     }
 

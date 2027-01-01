@@ -1,6 +1,6 @@
 {
-  "version": "13.1.0",
+  "version": "13.2.0",
   "releasedAt": "2027-01-01",
-  "notes": "v13.1.0: Thêm trình phát Video Minh Họa Kỹ Năng trực tiếp trong Bách Khoa 16 Chiến Thần — bấm '▶ Xem minh họa' ở bất kỳ Chiêu 1 hay Sát Chiêu nào để xem hoạt ảnh thực chiến đầy đủ hiệu ứng VFX (Lửa thiêu đốt, Màng nhện, Cục băng, Độc tím-lục, Hồi máu +, Super Saiyan, Xoáy dịch chuyển...).",
+  "notes": "v13.2.0: Làm lại Chiêu 1 Cuồng Chiến Bạo Vương (bùng nổ sóng xung kích -45 HP quanh bản thân & đánh lan -50 HP khi ăn quân trong 2 lượt Super Saiyan, combo cực mạnh với Sát Chiêu!) + Đại trùng tu toàn bộ 7 hiệu ứng VFX quân cờ kết hợp 7 Hiệu Ứng Thời Tiết Nền toàn bàn (Bão Lửa, Bão Tuyết, Sương Độc, Màn Đêm, Bão Khí Super Saiyan, Mưa Cam Lộ, Loạn Không Gian).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
