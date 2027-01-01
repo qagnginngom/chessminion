@@ -410,7 +410,7 @@
         cost: 50,
         cd: 3,
         target: 'ally',
-        desc: 'Tốn 50 NL. Tự hiến 40% HP của 1 quân mình để hóa Super Saiyan Cuồng Nộ (2 lượt): lập tức bùng nổ sóng xung kích gây -45 HP lên toàn bộ quân địch xung quanh (1 ô), đồng thời khi ăn quân địch sẽ đánh lan -50 HP sang các địch kề bên!',
+        desc: 'Tốn 50 NL. Tự hiến 40% HP của 1 quân mình để hóa Super Saiyan Cuồng Nộ (2 lượt): lập tức nổ sóng xung kích -45 HP quanh bản thân (1 ô), đồng thời khi ăn quân địch sẽ đánh lan -50 HP (phạm vi 1 ô, tối đa 3 quân) và -20 HP (phạm vi 2 ô, tối đa 2 quân)!',
       },
       ult: {
         name: 'Địa Chấn Hủy Diệt',
@@ -793,27 +793,38 @@
     let finalR = toR;
     let finalC = toC;
 
-    // Berserker Super Saiyan Splash (-50 HP AoE to adjacent enemies on capture!)
+    // Berserker Super Saiyan Splash: -50 HP (range 1, max 3) & -20 HP (range 2, max 2) on capture!
     if (capturedPiece && state.critBuff.some((cb) => cb.r === toR && cb.c === toC && cb.side === moverSide)) {
-      let splashHits = 0;
-      let splashKills = 0;
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          if (dr === 0 && dc === 0) continue;
+      const r1Targets = [];
+      const r2Targets = [];
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const dist = Math.max(Math.abs(dr), Math.abs(dc));
+          if (dist === 0) continue;
           const nr = toR + dr;
           const nc = toC + dc;
           const np = board[nr]?.[nc];
           if (np && np.side !== moverSide && np.type !== 'K' && np.type !== 'k') {
-            splashHits++;
-            if (applyDirectDamage(board, nr, nc, 50)) splashKills++;
+            if (dist === 1) r1Targets.push({ r: nr, c: nc });
+            else if (dist === 2) r2Targets.push({ r: nr, c: nc });
           }
         }
       }
+      let splashHits = 0;
+      let splashKills = 0;
+      r1Targets.slice(0, 3).forEach((t) => {
+        splashHits++;
+        if (applyDirectDamage(board, t.r, t.c, 50)) splashKills++;
+      });
+      r2Targets.slice(0, 2).forEach((t) => {
+        splashHits++;
+        if (applyDirectDamage(board, t.r, t.c, 20)) splashKills++;
+      });
       if (splashHits > 0) {
-        triggerBoardWeather('saiyan', 4200);
+        triggerBoardWeather('saiyan', 3200);
         showToastBanner(
-          '⚡ CUỒNG NỘ ĐÁNH LAN (-50 HP)!',
-          `Sóng khí Super Saiyan quét trúng ${splashHits} quân địch kề bên${splashKills ? ` (hạ gục ${splashKills})` : ''}!`
+          '⚡ CUỒNG NỘ ĐÁNH LAN!',
+          `Sóng khí quét trúng ${splashHits} quân địch (-50 HP phạm vi 1 ô, -20 HP phạm vi 2 ô)${splashKills ? ` — hạ gục ${splashKills}` : ''}!`
         );
       }
     }
@@ -1187,7 +1198,7 @@
     }
 
     playSkillCutIn(hero, skObj.name, slot === 'ult');
-    triggerBoardWeather(getHeroWeatherKind(hero.id, slot), 4500);
+    triggerBoardWeather(getHeroWeatherKind(hero.id, slot), 3200);
     updateSkillHUD();
     window.__syncOnlineHeroState?.();
   }
@@ -2042,34 +2053,25 @@
     el.innerHTML = particles;
   }
 
-  function triggerBoardWeather(kind, durationMs = 4500) {
+  function triggerBoardWeather(kind, durationMs = 3200) {
     boardWeatherOverride = { kind, until: Date.now() + durationMs };
     renderWeatherFx(document.getElementById('board-weather-fx'), kind);
     if (boardWeatherTimer) clearTimeout(boardWeatherTimer);
     boardWeatherTimer = setTimeout(() => {
       boardWeatherOverride = null;
-      syncBoardWeather();
-    }, durationMs + 50);
+      renderWeatherFx(document.getElementById('board-weather-fx'), null);
+    }, durationMs);
   }
 
   function syncBoardWeather() {
     const el = document.getElementById('board-weather-fx');
     if (!el) return;
-    if (!state.enabled) {
-      renderWeatherFx(el, null);
-      return;
-    }
-    if (boardWeatherOverride && boardWeatherOverride.until > Date.now()) {
+    // Weather FX plays ONLY during the brief cast moment — never lingers persistently after!
+    if (state.enabled && boardWeatherOverride && boardWeatherOverride.until > Date.now()) {
       renderWeatherFx(el, boardWeatherOverride.kind);
-      return;
+    } else {
+      renderWeatherFx(el, null);
     }
-    let ambient = null;
-    if (state.critBuff && state.critBuff.length) ambient = 'saiyan';
-    else if (state.fireTiles && state.fireTiles.some((f) => f.ttl > 0)) ambient = 'fire';
-    else if (state.poisoned && state.poisoned.length) ambient = 'poison';
-    else if (state.frozen && state.frozen.some((f) => f.kind !== 'web')) ambient = 'ice';
-    else if (state.frozen && state.frozen.some((f) => f.kind === 'web')) ambient = 'web';
-    renderWeatherFx(el, ambient);
   }
 
   function stripCostText(desc) {
@@ -2776,9 +2778,9 @@
           F('3/3 • Toàn bộ quân hồi đầy máu & sạch độc!', [P(2, 1, '♖', 'ally', { hp: 100, fx: 'heal' }), P(2, 2, '♕', 'ally', { hp: 100, fx: 'heal' }), P(2, 3, '♘', 'ally', { hp: 100, fx: 'heal' })]),
         ],
         'berserker:skill1': [
-          F('1/3 • Chọn 1 quân mình hóa Cuồng Nộ (-40% HP)', [P(1, 2, '♖', 'ally', { hp: 100 }), P(0, 2, '車', 'enemy', { hp: 100 }), P(1, 3, '馬', 'enemy', { hp: 100 })], [T(1, 2, 'highlight')]),
-          F('2/3 • Hóa Super Saiyan — sóng xung kích nổ -45 HP quanh bản thân!', [P(1, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', tag: 'SUPER SAIYAN 2L', tagType: 'buff' }), P(0, 2, '車', 'enemy', { hp: 78, wounded: true, burst: '⚡', tag: '-45 HP', tagType: 'dmg' }), P(1, 3, '馬', 'enemy', { hp: 70, wounded: true, burst: '⚡', tag: '-45 HP', tagType: 'dmg' })]),
-          F('3/3 • Khi ăn quân địch sẽ đánh lan thêm -50 HP sang địch kề bên!', [P(0, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', burst: '💥', tag: 'ĐÁNH LAN!', tagType: 'buff' }), P(1, 3, '馬', 'enemy', { hp: 36, wounded: true, burst: '⚡', tag: '-50 HP LAN!', tagType: 'dmg' })]),
+          F('1/3 • Chọn 1 quân mình hóa Cuồng Nộ (-40% HP)', [P(1, 2, '♖', 'ally', { hp: 100 }), P(0, 2, '車', 'enemy', { hp: 100 }), P(1, 3, '馬', 'enemy', { hp: 100 }), P(0, 4, '炮', 'enemy', { hp: 100 })], [T(1, 2, 'highlight')]),
+          F('2/3 • Hóa Super Saiyan — sóng xung kích nổ -45 HP quanh 1 ô!', [P(1, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', tag: 'SUPER SAIYAN 2L', tagType: 'buff' }), P(0, 2, '車', 'enemy', { hp: 78, wounded: true, burst: '⚡', tag: '-45 HP', tagType: 'dmg' }), P(1, 3, '馬', 'enemy', { hp: 70, wounded: true, burst: '⚡', tag: '-45 HP', tagType: 'dmg' }), P(0, 4, '炮', 'enemy', { hp: 100 })]),
+          F('3/3 • Ăn địch đánh lan -50 HP (1 ô, max 3) & -20 HP (2 ô, max 2)!', [P(0, 2, '♖', 'ally', { hp: 60, fx: 'saiyan', burst: '💥', tag: 'ĐÁNH LAN!', tagType: 'buff' }), P(1, 3, '馬', 'enemy', { hp: 36, wounded: true, burst: '⚡', tag: '-50 HP (1 Ô)', tagType: 'dmg' }), P(0, 4, '炮', 'enemy', { hp: 86, wounded: true, burst: '⚡', tag: '-20 HP (2 Ô)', tagType: 'dmg' })]),
         ],
         'berserker:ult': [
           F('1/3 • Địch đang có các quân bị mất máu (tối màu)', [P(0, 1, '馬', 'enemy', { hp: 45, wounded: true }), P(0, 3, '炮', 'enemy', { hp: 35, wounded: true }), P(0, 2, '車', 'enemy', { hp: 100 })]),
@@ -2889,9 +2891,13 @@
       if (idx !== demoLastFrameIdx && demoActiveFrames[idx]) {
         demoLastFrameIdx = idx;
         renderDemoFrame(demoActiveFrames[idx]);
+        // Show weather burst ONLY during the cast moment (frame 2 / idx === 1)!
+        renderWeatherFx(document.getElementById('sdm-weather-fx'), idx === 1 ? demoWeatherKind : null);
       }
       demoRafId = requestAnimationFrame(tickSkillDemo);
     }
+
+    let demoWeatherKind = null;
 
     function openSkillDemo(heroId, slot) {
       const hero = HERO_MAP[heroId];
@@ -2921,11 +2927,12 @@
 
       stopSkillDemo();
       demoActiveFrames = getSkillDemoFrames(heroId, slot);
+      demoWeatherKind = getHeroWeatherKind(heroId, slot);
       demoPaused = false;
       demoElapsed = 0;
       demoLastTs = 0;
       demoLastFrameIdx = -1;
-      renderWeatherFx(document.getElementById('sdm-weather-fx'), getHeroWeatherKind(heroId, slot));
+      renderWeatherFx(document.getElementById('sdm-weather-fx'), null);
       modal.classList.remove('hidden');
       demoRafId = requestAnimationFrame(tickSkillDemo);
     }
