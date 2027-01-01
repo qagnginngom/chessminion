@@ -1,6 +1,6 @@
 {
-  "version": "12.9.0",
+  "version": "12.9.1",
   "releasedAt": "2027-01-01",
-  "notes": "v12.9.0: Sửa lỗi Sát Chiêu 72 Phép Biến Hóa của Ngộ Không không hoàn nguyên về Tốt khi ăn quân; trả lại Cân Đẩu Vân bán kính 2 ô kèm tiêu hao 50 HP; tối ưu ghép trình độ theo thang điểm 200 → 1500+ GATO.",
+  "notes": "v12.9.1: Thêm biểu tượng Favicon riêng (Vương Miện Vàng Đỏ-Xanh Đông Tây), Apple Touch Icon và ảnh xem trước khi chia sẻ link web.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
