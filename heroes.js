@@ -85,7 +85,7 @@
         costLabel: '50-80 NL',
         cd: 3,
         target: 'ally_then_empty_near2',
-        desc: 'Tốn 50–80 NL tùy quân dịch chuyển (Tốt/Sĩ: 50, Tượng: 60, Mã/Pháo: 70, Xe/Hậu: 80). Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn ô trống bán kính 2 ô để dịch chuyển. Sau khi dịch chuyển KHÔNG thể ăn Vua/Tướng địch trong nước đó!',
+        desc: 'Tốn 50–80 NL tùy quân dịch chuyển (Tốt/Sĩ: 50, Tượng: 60, Mã/Pháo: 70, Xe/Hậu: 80). Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn ô trống phạm vi 1 ô xung quanh để dịch chuyển. Sau khi dịch chuyển KHÔNG thể ăn Vua/Tướng địch trong nước đó!',
       },
       ult: {
         name: '72 Phép Biến Hóa',
@@ -1100,7 +1100,7 @@
       }
       if (tgt.step === 1 && tgt.firstCell) {
         const dist = Math.max(Math.abs(r - tgt.firstCell.r), Math.abs(c - tgt.firstCell.c));
-        return !p && dist >= 1 && dist <= 2;
+        return !p && dist === 1;
       }
     }
     return false;
@@ -1398,7 +1398,7 @@
       } else {
         tgt.step = 1;
         tgt.firstCell = { r, c };
-        showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' : 'Bấm vào ô trống bán kính 2 ô để dịch chuyển!');
+        showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' : 'Bấm vào ô trống phạm vi 1 ô xung quanh để dịch chuyển!');
         onRender?.();
         return true;
       }

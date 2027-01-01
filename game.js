@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.7.0';
+const APP_VERSION = '12.7.1';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -202,11 +202,12 @@ function createInitialBoard() {
     b[3][col] = { type: 'p', side: SIDE_XIANGQI };
   });
 
-  const cBack = ['R', 'N', 'Q', 'B', 'K', 'G', null, 'N', 'R'];
+  const cBack = ['R', 'N', null, 'B', 'K', 'Q', null, 'N', 'R'];
   cBack.forEach((type, col) => {
     if (type) b[9][col] = { type, side: SIDE_CHESS };
   });
-  [0, 2, 4, 5, 8].forEach((col) => {
+  b[8][4] = { type: 'G', side: SIDE_CHESS };
+  [0, 2, 3, 5, 6, 8].forEach((col) => {
     b[8][col] = { type: 'P', side: SIDE_CHESS };
   });
 
@@ -238,12 +239,12 @@ function createBluffBoard() {
   const allSlots = [
     [0,0,'r'],[0,1,'h'],[0,2,'e'],[0,3,'a'],[0,4,'k'],[0,5,'a'],[0,6,'e'],[0,7,'h'],[0,8,'r'],
     [2,1,'c'],[2,7,'c'],[3,0,'p'],[3,2,'p'],[3,4,'p'],[3,6,'p'],[3,8,'p'],
-    [9,0,'R'],[9,1,'N'],[9,2,'Q'],[9,3,'B'],[9,4,'K'],[9,5,'G'],[9,7,'N'],[9,8,'R'],
-    [8,0,'P'],[8,2,'P'],[8,4,'P'],[8,5,'P'],[8,8,'P'],
+    [9,0,'R'],[9,1,'N'],[9,3,'B'],[9,4,'K'],[9,5,'Q'],[9,7,'N'],[9,8,'R'],
+    [8,0,'P'],[8,2,'P'],[8,3,'P'],[8,4,'G'],[8,5,'P'],[8,6,'P'],[8,8,'P'],
   ];
   const allPieces = shuffleArr([
     ...['r','h','e','a','k','a','e','h','r','c','c','p','p','p','p','p'].map((type) => ({ type, side: SIDE_XIANGQI })),
-    ...['R','N','Q','B','K','G','N','R','P','P','P','P','P'].map((type) => ({ type, side: SIDE_CHESS })),
+    ...['R','N','B','K','Q','N','R','G','P','P','P','P','P','P'].map((type) => ({ type, side: SIDE_CHESS })),
   ]);
   allSlots.forEach(([r, c, slotType], idx) => {
     const piece = allPieces[idx];
@@ -7629,6 +7630,18 @@ if (btnSendReport) {
     if (!btn || !isHost || onlineIsMatchmade) return;
     selectOnlineMap(btn.dataset.p3Map);
     syncPostMatchOnlineUI();
+  });
+
+  document.getElementById('btn-p3-next-match')?.addEventListener('click', () => {
+    const nextVar = typeof gameVariant !== 'undefined' ? gameVariant : 'hybrid';
+    const nextMap = ['classic', 'hero'].includes(onlineMap) ? onlineMap : 'hero';
+    p3Overlay?.classList.add('hidden');
+    document.getElementById('lobby-rematch-toast')?.classList.add('hidden');
+    disconnectOnline();
+    body.classList.remove('in-arena');
+    body.classList.add('in-lobby');
+    applyProfileUI();
+    startMatchmaking60s(nextVar, nextMap);
   });
 
   function acceptOnlineRematchFlow() {
