@@ -10264,9 +10264,9 @@ body.is-mobile-perf .p5-ingame-slash-edge {
   pointer-events: none;
 }
 
-/* Weather 1: FIRE — Bão Lửa & Mưa Tàn Tro */
+/* Weather 1: FIRE — Bão Lửa & Mưa Tàn Tro (crisp particles, zero piece washout) */
 .weather-fire .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(234, 88, 12, 0.32) 82%, rgba(185, 28, 28, 0.56) 100%);
+  background: radial-gradient(circle at 50% 50%, transparent 74%, rgba(234, 88, 12, 0.16) 92%, rgba(185, 28, 28, 0.28) 100%);
   animation: wfxPulse 1.4s ease-in-out infinite alternate;
 }
 .wfx-ember {
@@ -10287,8 +10287,7 @@ body.is-mobile-perf .p5-ingame-slash-edge {
 
 /* Weather 2: ICE — Bão Tuyết Băng Giá */
 .weather-ice .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 46%, rgba(56, 189, 248, 0.28) 80%, rgba(186, 230, 253, 0.52) 100%);
-  box-shadow: inset 0 0 36px rgba(186, 230, 253, 0.55);
+  background: radial-gradient(circle at 50% 50%, transparent 75%, rgba(56, 189, 248, 0.14) 92%, rgba(186, 230, 253, 0.26) 100%);
 }
 .wfx-snow {
   top: -18px;
@@ -10305,59 +10304,57 @@ body.is-mobile-perf .p5-ingame-slash-edge {
 
 /* Weather 3: POISON — Sương Độc Huyền Bí */
 .weather-poison .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(147, 51, 234, 0.34) 78%, rgba(101, 163, 13, 0.48) 100%);
+  background: radial-gradient(circle at 50% 50%, transparent 76%, rgba(147, 51, 234, 0.16) 93%, rgba(101, 163, 13, 0.24) 100%);
 }
 .wfx-fog-band {
   position: absolute;
-  left: -10%;
-  right: -10%;
-  bottom: -14px;
-  height: 46%;
-  background: radial-gradient(ellipse at 50% 100%, rgba(168, 85, 247, 0.42), rgba(132, 204, 22, 0.28) 55%, transparent 80%);
-  filter: blur(8px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14%;
+  background: linear-gradient(0deg, rgba(168, 85, 247, 0.22), transparent);
   animation: wfxFogDrift 3.2s ease-in-out infinite alternate;
 }
 .wfx-spore {
   bottom: -10px;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: radial-gradient(circle, #bef264 0%, #a855f7 70%, transparent 100%);
   box-shadow: 0 0 10px #a855f7;
   animation: wfxEmberRise 2.4s ease-out infinite;
 }
 @keyframes wfxFogDrift {
-  from { transform: translateX(-4%); opacity: 0.72; }
-  to   { transform: translateX(4%); opacity: 1; }
+  from { opacity: 0.55; }
+  to   { opacity: 0.85; }
 }
 
 /* Weather 4: WEB — Màn Đêm Ám Ảnh */
 .weather-web .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(59, 7, 100, 0.52) 84%, rgba(15, 23, 42, 0.76) 100%);
+  background: radial-gradient(circle at 50% 50%, transparent 74%, rgba(59, 7, 100, 0.22) 92%, rgba(15, 23, 42, 0.36) 100%);
 }
 .wfx-shadow-mist {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(125deg, transparent 0 28px, rgba(192, 132, 252, 0.08) 28px 30px);
+  background: transparent;
 }
 .wfx-wisp {
   bottom: 0;
-  width: 7px;
-  height: 24px;
+  width: 6px;
+  height: 22px;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(233, 213, 255, 0.85), rgba(139, 92, 246, 0));
-  filter: blur(1px);
   animation: wfxEmberRise 2.6s ease-in-out infinite;
 }
 
 /* Weather 5: SAIYAN / THUNDER — Bão Khí Super Saiyan & Thiên Lôi */
 .weather-saiyan .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 44%, rgba(250, 204, 21, 0.34) 80%, rgba(234, 88, 12, 0.52) 100%);
+  background: radial-gradient(circle at 50% 50%, transparent 75%, rgba(250, 204, 21, 0.16) 92%, rgba(234, 88, 12, 0.26) 100%);
 }
 .wfx-lightning-flash {
   position: absolute;
   inset: 0;
-  background: rgba(254, 249, 195, 0.22);
+  background: rgba(254, 249, 195, 0.12);
   animation: wfxFlash 1.7s steps(2) infinite;
 }
 .wfx-ki-beam {
@@ -10376,17 +10373,17 @@ body.is-mobile-perf .p5-ingame-slash-edge {
 }
 @keyframes wfxFlash {
   0%, 88%, 100% { opacity: 0; }
-  90%, 94%      { opacity: 0.75; }
+  90%, 94%      { opacity: 0.65; }
 }
 
 /* Weather 6: HEAL — Mưa Cam Lộ Quang Minh */
 .weather-heal .wfx-vignette {
-  background: radial-gradient(circle at 50% 20%, rgba(167, 243, 208, 0.26) 0%, transparent 55%, rgba(16, 185, 129, 0.34) 100%);
+  background: radial-gradient(circle at 50% 50%, transparent 76%, rgba(16, 185, 129, 0.18) 100%);
 }
 .wfx-sunbeams {
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, rgba(254, 249, 195, 0.24) 0%, transparent 45%, rgba(52, 211, 153, 0.18) 100%);
+  background: linear-gradient(160deg, rgba(254, 249, 195, 0.1) 0%, transparent 45%);
   animation: wfxPulse 1.8s ease-in-out infinite alternate;
 }
 .wfx-heal-mote {
@@ -10400,7 +10397,7 @@ body.is-mobile-perf .p5-ingame-slash-edge {
 
 /* Weather 7: TELEPORT — Loạn Không Gian Thời Không */
 .weather-teleport .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(56, 189, 248, 0.34) 76%, rgba(139, 92, 246, 0.56) 100%);
+  background: radial-gradient(circle at 50% 50%, transparent 76%, rgba(56, 189, 248, 0.16) 92%, rgba(139, 92, 246, 0.24) 100%);
 }
 .wfx-rift-ring {
   position: absolute;

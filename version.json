@@ -1,6 +1,6 @@
 {
-  "version": "13.2.1",
+  "version": "13.2.2",
   "releasedAt": "2027-01-01",
-  "notes": "v13.2.1: Hiệu ứng thời tiết nền chỉ bùng nổ trong đúng khoảnh khắc tung chiêu (~3.2s) rồi tự tắt gọn gàng + Tinh chỉnh đánh lan Chiêu 1 Cuồng Chiến Bạo Vương (-50 HP phạm vi 1 ô tối đa 3 quân & -20 HP phạm vi 2 ô tối đa 2 quân).",
+  "notes": "v13.2.2: Gỡ lớp sương mờ che quân cờ ở hiệu ứng thời tiết (giữ hạt hiệu ứng sắc nét, quân cờ sáng rõ 100% ở mọi hàng).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
