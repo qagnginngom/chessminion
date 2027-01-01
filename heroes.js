@@ -811,6 +811,27 @@
     state.transformed = state.transformed.filter((tr) => !(tr.r === r && tr.c === c));
     state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
     state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
+    if (state.healBlock) state.healBlock = state.healBlock.filter((hb) => !(hb.r === r && hb.c === c));
+  }
+
+  function swapStatusMarkers(r1, c1, r2, c2) {
+    const swapArr = (arr) => {
+      if (!arr) return;
+      arr.forEach((item) => {
+        if (item.r === r1 && item.c === c1) { item.r = r2; item.c = c2; }
+        else if (item.r === r2 && item.c === c2) { item.r = r1; item.c = c1; }
+      });
+    };
+    swapArr(state.shields);
+    swapArr(state.frozen);
+    swapArr(state.transformed);
+    swapArr(state.poisoned);
+    swapArr(state.critBuff);
+    swapArr(state.healBlock);
+    if (state.hunBuffCell) {
+      if (state.hunBuffCell.r === r1 && state.hunBuffCell.c === c1) { state.hunBuffCell.r = r2; state.hunBuffCell.c = c2; }
+      else if (state.hunBuffCell.r === r2 && state.hunBuffCell.c === c2) { state.hunBuffCell.r = r1; state.hunBuffCell.c = c1; }
+    }
   }
 
   function isStoneWallAt(r, c) {
@@ -1583,52 +1604,50 @@
       showToastBanner('💥 VÔ SONG LOẠN VŨ (-120 NL)!', 'Lữ Bố kích hoạt Nhị Liên Kích — đi liên tiếp 2 nước!');
     } else if (hero.id === 'ronin' && slot === 'ult') {
       state.windBuffTurns[side] = 2;
-      showToastBanner('🌪️ TRẢM PHONG NHẤT KÍCH (-95 NL)!', 'Toàn phe mở khóa tầm đánh siêu tốc trong 2 lượt!');
+      showToastBanner('🌪️ TRẢM PHONG NHẤT KÍCH (-120 NL)!', 'Toàn phe mở khóa tầm đánh siêu tốc trong 2 lượt!');
     } else if (hero.id === 'cultivator' && slot === 'ult') {
       const enemies = [];
-      let bestAlly = null;
+      const allies = [];
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const p = board[r][c];
           if (!p || p.type === 'K' || p.type === 'k') continue;
-          if (p.side === oppSide) enemies.push({ r, c });
-          else if (!bestAlly || p.type === 'R' || p.type === 'r' || p.type === 'Q') bestAlly = { r, c };
+          const val = REVIVE_PIECE_INFO[p.type]?.val || 1;
+          if (p.side === oppSide) enemies.push({ r, c, val });
+          else allies.push({ r, c, val });
         }
       }
+      enemies.sort((a, b) => b.val - a.val);
+      allies.sort((a, b) => b.val - a.val);
+      const bestAlly = allies[0] || null;
       enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1, kind: 'web' }));
-      if (bestAlly) state.powerTiles.push(bestAlly);
-      showToastBanner('❄️ HÔ PHONG HOÁN VŨ (-105 NL)!', 'Khóa chân 2 quân địch 1 lượt & tạo Ô Tăng Lực ×2!');
-    } else if (hero.id === 'empress' && slot === 'ult') {
-      const pawns = [];
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const p = board[r][c];
-          if (p && p.side === oppSide && ['P', 'p', 'G', 'a'].includes(p.type)) {
-            pawns.push({ r, c, distMid: Math.abs(r - rows / 2) });
-          }
-        }
+      if (bestAlly && !state.powerTiles.some((pt) => pt.r === bestAlly.r && pt.c === bestAlly.c)) {
+        state.powerTiles.push({ r: bestAlly.r, c: bestAlly.c });
       }
-      pawns.sort((a, b) => a.distMid - b.distMid);
-      pawns.slice(0, 2).forEach((t) => {
-        board[t.r][t.c] = null;
-        removeStatusAt(t.r, t.c);
-        state.fireTiles.push({ r: t.r, c: t.c, side, ttl: 3 });
-      });
-      showToastBanner('🔥 PHƯỢNG HOÀNG LIÊU NGUYÊN (-95 NL)!', `Thiêu rụi ${Math.min(2, pawns.length)} quân địch & để lại Vùng Lửa!`);
+      showToastBanner('❄️ HÔ PHONG HOÁN VŨ (-120 NL)!', 'Khóa chân 2 quân địch mạnh nhất 1 lượt & tạo Ô Tăng Lực ×2 dưới quân mạnh nhất của bạn!');
     } else if (hero.id === 'frostqueen' && slot === 'ult') {
+      let kr = side === 'chess' ? rows - 1 : 0;
+      let kc = Math.floor(cols / 2);
       const enemies = [];
       let allyToShield = null;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const p = board[r][c];
+          if (p && p.side === side && (p.type === 'K' || p.type === 'k')) { kr = r; kc = c; }
+        }
+      }
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = board[r][c];
           if (!p || p.type === 'K' || p.type === 'k') continue;
-          if (p.side === oppSide) enemies.push({ r, c });
+          if (p.side === oppSide) enemies.push({ r, c, dist: Math.hypot(r - kr, c - kc) });
           else if (!allyToShield && !hasShieldAt(r, c)) allyToShield = { r, c };
         }
       }
+      enemies.sort((a, b) => a.dist - b.dist);
       enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1, kind: 'ice' }));
       if (allyToShield) state.shields.push({ r: allyToShield.r, c: allyToShield.c, side });
-      showToastBanner('❄️ VĨNH HẰNG BĂNG GIỚI (-120 NL)!', 'Đóng băng 2 quân địch 1 lượt & tạo Khiên Băng hộ thể!');
+      showToastBanner('❄️ VĨNH HẰNG BĂNG GIỚI (-120 NL)!', 'Đóng băng 2 quân địch gần Vua/Tướng nhất 1 lượt & bọc Khiên Băng!');
     } else if (hero.id === 'archmage' && slot === 'skill1') {
       spawnDynamicTerrain(board, rows, cols);
       showToastBanner('🌀 MỞ CỔNG THỜI KHÔNG (-35 NL)!', 'Cặp Cổng Dịch Chuyển vừa được tái định vị!');
@@ -1729,7 +1748,7 @@
           }
         }
       }
-      showToastBanner('💢 ĐỊA CHẤN HỦY DIỆT (-110 NL)!', hits ? `Gây 100 sát thương lên ${hits} quân địch mất máu (${kills} hạ gục)!` : 'Chưa có quân địch nào mất máu trên bàn cờ!');
+      showToastBanner('💢 ĐỊA CHẤN HỦY DIỆT (-120 NL)!', hits ? `Gây 100 sát thương chuẩn lên ${hits} quân địch mất máu (${kills} hạ gục)!` : 'Chưa có quân địch nào mất máu trên bàn cờ!');
     } else if (hero.id === 'venom' && slot === 'ult') {
       const enemies = [];
       for (let r = 0; r < rows; r++) {
@@ -1784,15 +1803,25 @@
   function handleSkillTargetClick(r, c, board, rows, cols, onRender) {
     const tgt = state.targeting;
     if (!tgt) return false;
+    const hero = getHero(tgt.heroId);
+    const skill = tgt.slot === 'ult' ? hero.ult : hero.skill1;
+
     if (!isValidSkillTarget(r, c, board, rows, cols)) {
+      // Helpful feedback for Wukong S1 dynamic cost (50-80 NL) instead of silently cancelling!
+      const clickedP = board[r]?.[c];
+      if (hero.id === 'wukong' && tgt.slot === 'skill1' && tgt.step === 0 && clickedP && clickedP.side === tgt.side && clickedP.type !== 'K' && clickedP.type !== 'k') {
+        const needed = getWukongTeleportCost(clickedP);
+        const curE = state.energy[tgt.side] || 0;
+        if (!tgt.fromCopySlot && curE < needed) {
+          showToastBanner(`⚡ CẦN ${needed} NL ĐỂ DỊCH CHUYỂN QUÂN NÀY!`, `Hiện có ${curE} NL (Tốt/Sĩ: 50, Tượng: 60, Mã/Pháo: 70, Xe/Hậu: 80 NL).`);
+          return true;
+        }
+      }
       state.targeting = null;
       updateSkillHUD();
       onRender?.();
       return true;
     }
-
-    const hero = getHero(tgt.heroId);
-    const skill = tgt.slot === 'ult' ? hero.ult : hero.skill1;
 
     if ((skill.target === 'two_allies' || skill.target === 'ally_then_empty_near2' || skill.target === 'two_river_enemies' || skill.target === 'two_enemies_near3') && tgt.step === 0) {
       if (skill.target === 'two_river_enemies') {
@@ -1836,6 +1865,7 @@
         : (skill.dynamicCost ? getDynamicPieceEnergyCost(targetPiece) : skill.cost));
     window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skill.name}${energySpent ? ` (-${energySpent} NL)` : ' (Sao Chép)'}`, tgt.side);
 
+    let vfxExtraP2 = null;
     if (hero.id === 'lubu' && tgt.slot === 'skill1') {
       state.hunBuffCell = { r, c, side: tgt.side };
       showToastBanner('🔥 CHIẾN HỒN LỮ BỐ (-55 NL)!', 'Quân được chọn ăn địch lượt này sẽ được đi thêm 1 nước!');
@@ -1891,6 +1921,7 @@
       const p2 = board[r][c];
       board[tgt.firstCell.r][tgt.firstCell.c] = p2;
       board[r][c] = p1;
+      swapStatusMarkers(tgt.firstCell.r, tgt.firstCell.c, r, c);
       pushTransientFx(tgt.firstCell.r, tgt.firstCell.c, 'teleport', 1050);
       pushTransientFx(r, c, 'teleport', 1050);
       showToastBanner('🌪️ HOÁN ẢNH PHONG BỘ (-45 NL)!', 'Hai quân cờ đã hoán đổi vị trí tức thì!');
@@ -1910,19 +1941,19 @@
         state.fireTiles.push({ r: pt.r, c: pt.c, side: tgt.side, kind: 'burn', dmg: 40, ttl: 4 });
       });
       showToastBanner(
-        '🔥 PHƯỢNG HOÀNG LIÊU NGUYÊN (-95 NL)!',
+        '🔥 PHƯỢNG HOÀNG LIÊU NGUYÊN (-120 NL)!',
         `Đốt -45 HP lên ${targets.length} quân gần sông${kills ? ` (${kills} hạ gục)` : ''} & để lại Vệt Lửa (-40 HP/lượt, phe ta -20 HP/lượt)!`
       );
     } else if (hero.id === 'dragonlord' && tgt.slot === 'skill1') {
       const pushDir = tgt.side === 'chess' ? -1 : 1;
       const nr = r + pushDir;
-      if (nr >= 0 && nr < rows && !board[nr][c]) {
+      if (nr >= 0 && nr < rows && !board[nr][c] && !isStoneWallAt(nr, c)) {
         board[nr][c] = board[r][c];
         board[r][c] = null;
         moveStatusMarkers(r, c, nr, c);
-        state.frozen.push({ r: nr, c, ttl: 1 });
+        state.frozen.push({ r: nr, c, ttl: 1, kind: 'ice' });
       } else {
-        state.frozen.push({ r, c, ttl: 1 });
+        state.frozen.push({ r, c, ttl: 1, kind: 'ice' });
       }
       showToastBanner('🐉 LONG UY TRẤN ÁP (-50 NL)!', 'Đẩy lùi & làm choáng quân địch 1 lượt!');
     } else if (hero.id === 'dragonlord' && tgt.slot === 'ult') {
@@ -1965,6 +1996,7 @@
     } else if (hero.id === 'vampire' && tgt.slot === 'skill1') {
       const killed = applyDirectDamage(board, r, c, 60);
       let weakest = null;
+      let weakestCell = null;
       for (let ar = 0; ar < rows; ar++) {
         for (let ac = 0; ac < cols; ac++) {
           const ap = board[ar][ac];
@@ -1972,11 +2004,16 @@
             ensurePieceHp(ap);
             if (ap.hp < ap.maxHp && (!weakest || ap.hp / ap.maxHp < weakest.hp / weakest.maxHp)) {
               weakest = ap;
+              weakestCell = { r: ar, c: ac };
             }
           }
         }
       }
-      if (weakest) weakest.hp = Math.min(weakest.maxHp, weakest.hp + 60);
+      if (weakest && weakestCell) {
+        weakest.hp = Math.min(weakest.maxHp, weakest.hp + 60);
+        pushTransientFx(weakestCell.r, weakestCell.c, 'heal', 1500);
+        vfxExtraP2 = weakestCell;
+      }
       showToastBanner('🩸 HUYẾT NHA HÚT HỒN (-45 NL)!', killed ? 'Hút cạn sinh lực hạ gục địch & hồi +60 HP đồng minh!' : 'Gây 60 sát thương & hồi +60 HP cho đồng minh bị thương!');
     } else if (hero.id === 'healer' && tgt.slot === 'skill1') {
       ensurePieceHp(targetPiece);
@@ -2051,6 +2088,7 @@
       const p2 = board[r][c];
       board[r1][c1] = p2;
       board[r][c] = p1;
+      swapStatusMarkers(r1, c1, r, c);
       pushTransientFx(r1, c1, 'teleport', 1050);
       pushTransientFx(r, c, 'teleport', 1050);
       let kills = 0;
@@ -2120,7 +2158,7 @@
       rows,
       cols,
       p1: tgt.firstCell || { r, c },
-      p2: tgt.firstCell ? { r, c } : (hero.id === 'ironcavalry' && tgt.slot === 'skill1' ? { r: r + (tgt.side === 'chess' ? -2 : 2), c } : null),
+      p2: vfxExtraP2 || (tgt.firstCell ? { r, c } : (hero.id === 'ironcavalry' && tgt.slot === 'skill1' ? { r: r + (tgt.side === 'chess' ? -2 : 2), c } : null)),
     });
     finishSkillCast(tgt.side, tgt.slot, hero, energySpent, Boolean(tgt.fromCopySlot));
     onRender?.();
@@ -2402,6 +2440,25 @@
     }
 
     state.targeting = { side, slot, heroId: hero.id, step: 0, firstCell: null };
+    // Pre-verify at least 1 valid target exists so player is never stuck in an empty targeting mode!
+    let validTargets = 0;
+    for (let rr = 0; rr < rows && !validTargets; rr++) {
+      for (let cc = 0; cc < cols; cc++) {
+        if (isValidSkillTarget(rr, cc, board, rows, cols)) { validTargets++; break; }
+      }
+    }
+    if (!validTargets) {
+      state.targeting = null;
+      const reason =
+        skill.target === 'ally_pawn' ? 'Bạn không còn quân Tốt nào trên bàn cờ để biến hóa!' :
+        skill.target === 'ally_charge' ? 'Không có Tốt/Mã/Tượng nào có đủ 2 ô trống phía trước để xung phong!' :
+        hero.id === 'dragonlord' && slot === 'ult' ? 'Chưa có quân địch nào đứng trên nửa sân của bạn!' :
+        hero.id === 'wukong' && slot === 'skill1' ? 'Chưa đủ NL cho quân hiện có (Tốt/Sĩ: 50, Tượng: 60, Mã/Pháo: 70, Xe/Hậu: 80 NL)!' :
+        'Hiện chưa có mục tiêu hợp lệ trên bàn cờ cho kỹ năng này!';
+      showToastBanner('⚠️ CHƯA CÓ MỤC TIÊU HỢP LỆ!', reason);
+      updateSkillHUD();
+      return;
+    }
     showToastBanner(`🎯 ${skill.name.toUpperCase()}`, skill.desc);
     updateSkillHUD();
     onRender?.();

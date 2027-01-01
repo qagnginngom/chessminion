@@ -1,6 +1,6 @@
 {
-  "version": "16.2.0",
+  "version": "16.3.0",
   "releasedAt": "2027-01-01",
-  "notes": "v16.2.0: Đồng bộ hướng xoay/lật hiệu ứng VFX theo đúng hướng đi & vị trí mục tiêu của quân cờ (Lữ Bố, Hắc Long, Thiết Kỵ, Ngộ Không, Huyết Ma, Phong Kiếm, Thiên Cơ, Hỏa Đế...) + Sửa đồng bộ mô tả & hiệu ứng Chiêu 1 Valkyrie (Khiên Phản Kiếm -40 HP), Paladin (+30 HP), Khóa Chiêu AI của Hắc Bạch Vô Thường và bộ lọc 20 tướng.",
+  "notes": "v16.3.0: Rà soát & sửa toàn bộ lỗi kỹ năng trên 20 Chiến Thần (40 chiêu) — báo rõ mốc NL 50–80 khi chọn quân nhảy Cân Đẩu Vân của Ngộ Không, sắp xếp đúng 2 địch mạnh nhất cho Tiên Tôn Vương Lâm & 2 địch gần Vua nhất cho Băng Hoàng, đồng bộ swap trạng thái cho Phong Kiếm & Thiên Cơ, đồng bộ tia hút máu Huyết Ma, chặn đẩy xuyên Thạch Bích cho Hắc Long, và kiểm tra mục tiêu hợp lệ trước khi bật ngắm chiêu!",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
