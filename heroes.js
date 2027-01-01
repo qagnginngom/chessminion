@@ -85,7 +85,7 @@
         costLabel: '50-80 NL',
         cd: 3,
         target: 'ally_then_empty_near2',
-        desc: 'Tốn 50–80 NL tùy quân dịch chuyển (Tốt/Sĩ: 50, Tượng: 60, Mã/Pháo: 70, Xe/Hậu: 80). Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn ô trống phạm vi 1 ô xung quanh để dịch chuyển. Sau khi dịch chuyển KHÔNG thể ăn Vua/Tướng địch trong nước đó!',
+        desc: 'Tốn 50–80 NL tùy quân dịch chuyển (Tốt/Sĩ: 50, Tượng: 60, Mã/Pháo: 70, Xe/Hậu: 80) và mất 50 HP của quân đó. Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn ô trống bán kính 2 ô để dịch chuyển. Sau khi dịch chuyển KHÔNG thể ăn Vua/Tướng địch trong nước đó!',
       },
       ult: {
         name: '72 Phép Biến Hóa',
@@ -771,12 +771,14 @@
     if (!state.enabled) return { extraTurn: false, finalR: toR, finalC: toC };
     if (state.noRoyalKillTurn) state.noRoyalKillTurn[moverSide] = false;
 
-    moveStatusMarkers(fromR, fromC, toR, toC);
+    // Remove captured victim's status markers at (toR, toC) FIRST, BEFORE moving the attacker's own markers there!
     if (capturedPiece) {
       state.frozen = state.frozen.filter((f) => !(f.r === toR && f.c === toC));
       state.transformed = state.transformed.filter((tr) => !(tr.r === toR && tr.c === toC));
       state.poisoned = state.poisoned.filter((po) => !(po.r === toR && po.c === toC));
+      state.shields = state.shields.filter((s) => !(s.r === toR && s.c === toC));
     }
+    moveStatusMarkers(fromR, fromC, toR, toC);
 
     let finalR = toR;
     let finalC = toC;
@@ -1100,7 +1102,7 @@
       }
       if (tgt.step === 1 && tgt.firstCell) {
         const dist = Math.max(Math.abs(r - tgt.firstCell.r), Math.abs(c - tgt.firstCell.c));
-        return !p && dist === 1;
+        return !p && dist >= 1 && dist <= 2;
       }
     }
     return false;
@@ -1398,7 +1400,7 @@
       } else {
         tgt.step = 1;
         tgt.firstCell = { r, c };
-        showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' : 'Bấm vào ô trống phạm vi 1 ô xung quanh để dịch chuyển!');
+        showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' : 'Bấm vào ô trống bán kính 2 ô để dịch chuyển (-50 HP quân dịch chuyển)!');
         onRender?.();
         return true;
       }
@@ -1418,12 +1420,16 @@
       showToastBanner('🔥 CHIẾN HỒN LỮ BỐ (-55 NL)!', 'Quân được chọn ăn địch lượt này sẽ được đi thêm 1 nước!');
     } else if (hero.id === 'wukong' && tgt.slot === 'skill1' && tgt.firstCell) {
       const moving = board[tgt.firstCell.r][tgt.firstCell.c];
+      if (moving) {
+        ensurePieceHp(moving);
+        moving.hp = Math.max(1, moving.hp - 50);
+      }
       board[r][c] = moving;
       board[tgt.firstCell.r][tgt.firstCell.c] = null;
       moveStatusMarkers(tgt.firstCell.r, tgt.firstCell.c, r, c);
       if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
       state.noRoyalKillTurn[tgt.side] = true;
-      showToastBanner(`☁️ CÂN ĐẨU VÂN (-${energySpent} NL)!`, 'Dịch chuyển thành công! (Không thể ăn Vua/Tướng địch trong nước này)');
+      showToastBanner(`☁️ CÂN ĐẨU VÂN (-${energySpent} NL, -50 HP)!`, 'Dịch chuyển thành công! (Không thể ăn Vua/Tướng địch trong nước này)');
     } else if (hero.id === 'wukong' && tgt.slot === 'ult') {
       // Rebalanced Wukong Ult: 3-turn temporary Rook transformation!
       const origType = targetPiece.type;

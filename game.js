@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.8.0';
+const APP_VERSION = '12.9.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2723,7 +2723,17 @@ function calcSideMaterial(sideKey) {
 
 function computeAdaptiveBotConfig(botSide) {
   const myGato = window.GatoProfile?.data?.gato || 1000;
-  const base = Math.max(2, Math.min(15, Math.round((myGato - 620) / 58)));
+  // Smooth skill curve across 200 GATO (beginner) -> 1000 GATO (strong mid) -> 1500+ GATO (peak grandmaster)
+  const clampedGato = Math.max(200, Math.min(1500, myGato));
+  const ratio = (clampedGato - 200) / 1300;
+  const maxIdx = AI_LEVELS.length - 1;
+  const base = Math.round(ratio * maxIdx);
+
+  // Peak tier (1450+ GATO): play at full grandmaster strength without artificial softening
+  if (myGato >= 1450) {
+    return { level: AI_LEVELS[maxIdx], softInaccuracy: 0, maxTimeMs: 1200 };
+  }
+
   const bias = onlineBotProfile?.skillBias || 0;
   const mc = onlineBotProfile?.moveCount || 0;
   const seed = onlineBotProfile?.waveSeed || 0;
@@ -2734,11 +2744,11 @@ function computeAdaptiveBotConfig(botSide) {
   let softInaccuracy = 0;
 
   if (matDiff >= 6) {
-    delta -= 3;
-    softInaccuracy = 0.42;
-  } else if (matDiff >= 3) {
     delta -= 2;
-    softInaccuracy = 0.24;
+    softInaccuracy = ratio > 0.75 ? 0.14 : 0.32;
+  } else if (matDiff >= 3) {
+    delta -= 1;
+    softInaccuracy = ratio > 0.75 ? 0.08 : 0.18;
   } else if (matDiff <= -5) {
     delta += 3;
     softInaccuracy = 0;
@@ -2746,16 +2756,17 @@ function computeAdaptiveBotConfig(botSide) {
     delta += 2;
     softInaccuracy = 0;
   } else {
-    // Dynamic human-like wave: sometimes slightly sharper, sometimes slightly softer ("vừa tay")
-    delta += Math.round(Math.sin((mc + seed) * 0.85) * 1.6);
+    // Dynamic human-like wave: slightly sharper or slightly softer around player's GATO tier
+    delta += Math.round(Math.sin((mc + seed) * 0.85) * 1.4);
     const r = Math.random();
-    if (r < 0.28) delta -= 1;
+    if (r < 0.25) delta -= 1;
     else if (r > 0.72) delta += 1;
-    softInaccuracy = 0.14;
+    softInaccuracy = ratio > 0.7 ? 0.05 : 0.12;
   }
 
-  const lvlIdx = Math.max(1, Math.min(Math.min(17, AI_LEVELS.length - 1), base + delta));
-  return { level: AI_LEVELS[lvlIdx], softInaccuracy };
+  const lvlIdx = Math.max(0, Math.min(maxIdx, base + delta));
+  const maxTimeMs = Math.round(520 + ratio * 650);
+  return { level: AI_LEVELS[lvlIdx], softInaccuracy, maxTimeMs };
 }
 let mmTimer = null;
 let mmSeconds = 20;
@@ -3613,7 +3624,7 @@ function createOnlineBotConnection(botProfile) {
       } catch (e) { /* ignore */ }
     }
 
-    const { level, softInaccuracy } = computeAdaptiveBotConfig(botSide);
+    const { level, softInaccuracy, maxTimeMs } = computeAdaptiveBotConfig(botSide);
     const sideNum = botSide === SIDE_CHESS ? 0 : 1;
     const recentHistory = history.slice(-16).map((h) => ({
       codes: boardToCodes(h.board),
@@ -3626,7 +3637,7 @@ function createOnlineBotConnection(botProfile) {
       board: boardToCodes(board),
       side: sideNum,
       maxDepth: level.depth,
-      timeMs: Math.min(level.time, 650),
+      timeMs: Math.min(level.time, maxTimeMs || 950),
       margin: softInaccuracy > 0 ? Math.max(level.margin || 0, 140) : (level.noise || level.blunder ? level.margin : 0),
       history: recentHistory,
     });
