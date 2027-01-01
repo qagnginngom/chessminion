@@ -494,6 +494,7 @@
     if (p.hp <= 0) {
       board[r][c] = null;
       removeStatusAt(r, c);
+      pushTransientFx(r, c, 'shatter', 1450);
       return true; // killed
     }
     return false;
@@ -1277,6 +1278,7 @@
 
     if (hero.id === 'lubu' && slot === 'ult') {
       state.extraTurns[side] += 1;
+      triggerCinemaClock();
       showToastBanner('💥 VÔ SONG LOẠN VŨ (-120 NL)!', 'Lữ Bố kích hoạt Nhị Liên Kích — đi liên tiếp 2 nước!');
     } else if (hero.id === 'ronin' && slot === 'ult') {
       state.windBuffTurns[side] = 2;
@@ -1331,6 +1333,7 @@
       showToastBanner('🌀 MỞ CỔNG THỜI KHÔNG (-35 NL)!', 'Cặp Cổng Dịch Chuyển vừa được tái định vị!');
     } else if (hero.id === 'archmage' && slot === 'ult') {
       state.extraTurns[side] += 1;
+      triggerCinemaClock();
       showToastBanner('⏳ NGƯNG ĐỌNG THỜI KHÔNG (-120 NL)!', 'Bạn nhận thêm 1 lượt đi liên tiếp!');
     } else if (hero.id === 'paladin' && slot === 'ult') {
       // AI / automatic fallback: pick the strongest fallen piece from EITHER side!
@@ -1525,6 +1528,7 @@
     } else if (hero.id === 'shadow' && tgt.slot === 'ult') {
       board[r][c] = null;
       removeStatusAt(r, c);
+      pushTransientFx(r, c, 'shatter', 1450);
       showToastBanner(`💥 ẢNH BỘ XUYÊN TÂM (-${energySpent} NL)!`, 'Ám sát mục tiêu thành công!');
     } else if (hero.id === 'valkyrie' && tgt.slot === 'skill1') {
       state.shields.push({ r, c, side: tgt.side });
@@ -1585,7 +1589,8 @@
     } else if (hero.id === 'dragonlord' && tgt.slot === 'ult') {
       board[r][c] = null;
       removeStatusAt(r, c);
-      showToastBanner('🐉 HẮC LONG THÔN THIÊN (-115 NL)!', 'Hắc Long đã hủy diệt kẻ xâm phạm sân nhà!');
+      pushTransientFx(r, c, 'shatter', 1450);
+      showToastBanner('🐉 HẮC LONG THÔN THIÊN (-120 NL)!', 'Hắc Long đã hủy diệt kẻ xâm phạm sân nhà!');
     } else if (hero.id === 'frostqueen' && tgt.slot === 'skill1') {
       state.traps.push({ r, c, side: tgt.side, kind: 'frost', ttl: 5 });
       showToastBanner('❄️ ĐẶT BẪY BĂNG (-45 NL)!', 'Bẫy Băng ẩn (trói 1 lượt) đã kích hoạt!');
@@ -1596,10 +1601,12 @@
       // Rebalanced Thunderlord Ult: 80% -> 40% distance-based kill chance!
       const chance = getThunderHitChance(board, rows, cols, tgt.side, r, c);
       const roll = Math.random() * 100;
+      triggerCinemaThunder(r, c, rows, cols);
       if (roll < chance) {
         board[r][c] = null;
         removeStatusAt(r, c);
-        showToastBanner(`⚡ THIÊN LÔI TRÚNG ĐÍCH (${chance}%)!`, 'Sét đánh hủy diệt hoàn toàn mục tiêu!');
+        pushTransientFx(r, c, 'shatter', 1450);
+        showToastBanner(`⚡ THIÊN LÔI TRÚNG ĐÍCH (${chance}%)!`, 'Sét đánh vỡ vụn thành tro hoàn toàn mục tiêu!');
       } else {
         state.frozen.push({ r, c, ttl: 1 });
         showToastBanner(`⚡ THIÊN LÔI SƯỢT QUA (${chance}%)!`, 'Mục tiêu né được đòn chí mạng nhưng bị Choáng 1 lượt!');
@@ -1972,6 +1979,263 @@
     return false;
   }
 
+  // ==================== V14.0.0: ARTWORK-FAITHFUL ANIMATED SVG & CINEMA VFX ====================
+  // Ảnh 4: 4-Corner Heavy Iron Chains + Golden Padlock + Golden Sparks
+  const SVG_CHAIN_LOCK = `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <linearGradient id="chMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="45%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+      <linearGradient id="chGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient>
+    </defs>
+    <g fill="none" stroke="url(#chMetal)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="10 5">
+      <line x1="6" y1="6" x2="28" y2="28"/><line x1="94" y1="6" x2="72" y2="28"/>
+      <line x1="6" y1="94" x2="28" y2="72"/><line x1="94" y1="94" x2="72" y2="72"/>
+    </g>
+    <g fill="none" stroke="#1e293b" stroke-width="7.5" stroke-linecap="round">
+      <path d="M12,50 C14,76 34,86 50,86 C66,86 86,76 88,50"/>
+    </g>
+    <g fill="none" stroke="url(#chMetal)" stroke-width="4.8" stroke-linecap="round" stroke-dasharray="9 4">
+      <path d="M12,50 C14,76 34,86 50,86 C66,86 86,76 88,50"/>
+      <path d="M16,56 C26,74 44,78 52,78 C64,78 78,70 84,54" stroke-dasharray="8 5"/>
+    </g>
+    <g class="chain-lock">
+      <path d="M56,74 V67 C56,61 68,61 68,67 V74" fill="none" stroke="url(#chGold)" stroke-width="3.8" stroke-linecap="round"/>
+      <rect x="52" y="73" width="20" height="17" rx="4" fill="url(#chGold)" stroke="#78350f" stroke-width="1.8"/>
+      <circle cx="62" cy="80" r="2.2" fill="#451a03"/>
+      <path d="M62,81 L60.5,86 H63.5 Z" fill="#451a03"/>
+    </g>
+    <g class="chain-sparks" stroke="#fde047" stroke-width="2" stroke-linecap="round">
+      <line x1="20" y1="32" x2="14" y2="28"/><line x1="80" y1="32" x2="86" y2="28"/>
+      <line x1="40" y1="90" x2="36" y2="96"/><line x1="76" y1="84" x2="83" y2="88"/>
+    </g>
+  </svg>`;
+
+  // Ảnh 2A: Faceted Translucent Octagonal Cyan-White Ice Crystal
+  const SVG_ICE_CRYSTAL = `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <linearGradient id="iceGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="rgba(240,249,255,0.68)"/>
+        <stop offset="45%" stop-color="rgba(125,211,252,0.28)"/>
+        <stop offset="100%" stop-color="rgba(14,165,233,0.52)"/>
+      </linearGradient>
+    </defs>
+    <polygon points="50,3 79,14 96,46 84,84 52,97 16,86 4,48 19,14" fill="url(#iceGrad)" stroke="#e0f2fe" stroke-width="2.6"/>
+    <polygon points="50,12 72,21 86,47 76,77 51,88 23,78 13,49 25,21" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="1.4"/>
+    <g stroke="rgba(224,242,254,0.75)" stroke-width="1.5">
+      <line x1="50" y1="3" x2="50" y2="12"/><line x1="79" y1="14" x2="72" y2="21"/>
+      <line x1="96" y1="46" x2="86" y2="47"/><line x1="84" y1="84" x2="76" y2="77"/>
+      <line x1="52" y1="97" x2="51" y2="88"/><line x1="16" y1="86" x2="23" y2="78"/>
+      <line x1="4" y1="48" x2="13" y2="49"/><line x1="19" y1="14" x2="25" y2="21"/>
+    </g>
+    <polygon points="20,18 38,14 26,30" fill="rgba(255,255,255,0.72)"/>
+    <polygon points="82,66 74,80 68,70" fill="rgba(224,242,254,0.65)"/>
+  </svg>`;
+
+  // Ảnh 2C: Sculpted Blazing Orange-Gold Fire Ring hugging the piece
+  const SVG_FIRE_RING = `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <linearGradient id="fireGrad" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0%" stop-color="#ea580c"/><stop offset="50%" stop-color="#f97316"/><stop offset="85%" stop-color="#fde047"/><stop offset="100%" stop-color="#ffffff"/>
+      </linearGradient>
+    </defs>
+    <g class="fl-crown">
+      <path d="M50,2 C57,14 66,18 68,28 C78,24 88,36 88,52 C88,74 71,92 50,92 C29,92 12,74 12,52 C12,35 22,22 33,26 C35,15 43,10 50,2 Z" fill="none" stroke="url(#fireGrad)" stroke-width="7.5" stroke-linejoin="round"/>
+      <path d="M40,14 C44,4 52,0 55,10 C60,5 64,12 61,20" fill="url(#fireGrad)" opacity="0.92"/>
+      <path d="M22,34 C15,24 22,16 29,24" fill="#f97316" opacity="0.88"/>
+      <path d="M78,34 C86,24 80,15 72,24" fill="#f97316" opacity="0.88"/>
+    </g>
+    <circle cx="50" cy="54" r="37" fill="none" stroke="#fef08a" stroke-width="2.2" opacity="0.9"/>
+  </svg>`;
+
+  // Ảnh 2B: Dripping Neon-Green Acid Slime Ring + Curling Purple Smoke
+  const SVG_POISON_SLIME = `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <g class="ps-smoke" fill="none" stroke="#c084fc" stroke-linecap="round">
+      <path d="M22,30 C12,18 24,6 38,10" stroke-width="5" opacity="0.55"/>
+      <path d="M62,14 C72,4 88,12 82,28" stroke-width="5.5" opacity="0.52"/>
+      <path d="M16,66 C8,52 14,36 22,32" stroke-width="4" opacity="0.45"/>
+    </g>
+    <circle cx="50" cy="52" r="38" fill="none" stroke="#84cc16" stroke-width="6.5"/>
+    <circle cx="50" cy="52" r="35" fill="none" stroke="#d9f99d" stroke-width="2" opacity="0.85"/>
+    <g class="ps-drops" fill="#84cc16" stroke="#365314" stroke-width="1">
+      <path d="M16,42 C12,50 12,58 16,58 C20,58 20,50 16,42 Z"/>
+      <path d="M84,48 C80,56 80,64 84,64 C88,64 88,56 84,48 Z"/>
+      <circle cx="28" cy="14" r="4"/><circle cx="76" cy="22" r="3.2"/><circle cx="64" cy="88" r="4.2"/>
+    </g>
+  </svg>`;
+
+  // Ảnh 2E: Blazing Crimson-Red Jagged Flame & Lightning Aura (Berserker Cuồng Nộ)
+  const SVG_CRIMSON_AURA = `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <linearGradient id="crimGrad" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0%" stop-color="#991b1b"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#fecaca"/>
+      </linearGradient>
+    </defs>
+    <polygon points="50,1 58,15 74,8 73,24 91,25 83,42 98,52 84,63 92,80 74,79 71,94 56,86 50,99 42,86 27,93 25,77 8,79 16,62 2,52 17,41 9,25 27,24 26,8 42,15" fill="none" stroke="url(#crimGrad)" stroke-width="5.5" stroke-linejoin="round"/>
+    <circle cx="50" cy="52" r="38" fill="none" stroke="#fca5a5" stroke-width="2.4"/>
+    <g class="cr-bolts" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
+      <polyline points="14,38 22,45 16,52 24,58"/>
+      <polyline points="86,36 78,44 85,51 77,60"/>
+      <polyline points="42,8 50,16 56,9"/>
+    </g>
+  </svg>`;
+
+  // Ảnh 2D: Orbiting Horizontal Emerald Rings + Floating + & Sparkles (Heal)
+  const SVG_HEAL_RINGS = `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <g class="hl-rings" fill="none">
+      <ellipse cx="50" cy="76" rx="44" ry="13" stroke="#6ee7b7" stroke-width="3.2" opacity="0.95"/>
+      <ellipse cx="50" cy="68" rx="40" ry="11" stroke="#34d399" stroke-width="2.2" opacity="0.78"/>
+      <ellipse cx="50" cy="82" rx="34" ry="9" stroke="#a7f3d0" stroke-width="1.8" opacity="0.75"/>
+    </g>
+    <g class="hl-plus">
+      <path d="M74,10 H80 V16 H86 V22 H80 V28 H74 V22 H68 V16 H74 Z" fill="#4ade80" stroke="#ecfdf5" stroke-width="1.2"/>
+      <path d="M18,22 H22 V26 H26 V30 H22 V34 H18 V30 H14 V26 H18 Z" fill="#6ee7b7"/>
+      <path d="M48,2 L50,8 L56,10 L50,12 L48,18 L46,12 L40,10 L46,8 Z" fill="#fef08a"/>
+      <circle cx="88" cy="40" r="2.2" fill="#a7f3d0"/><circle cx="14" cy="48" r="2" fill="#a7f3d0"/>
+    </g>
+  </svg>`;
+
+  // Ảnh 1B: Cracked Glowing Magma Piece Shattering into Ash & Rising Smoke
+  const SVG_SHATTER_ASH = `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <g class="ash-smoke" fill="rgba(148,163,184,0.48)">
+      <path d="M58,42 C66,28 54,14 68,4 C78,12 72,26 82,36 C74,46 64,48 58,42 Z"/>
+      <circle cx="66" cy="24" r="9" opacity="0.4"/>
+    </g>
+    <circle cx="46" cy="54" r="30" fill="rgba(30,41,59,0.82)" stroke="#475569" stroke-width="2.5" stroke-dasharray="16 6"/>
+    <g fill="none" stroke="#f97316" stroke-width="2.8" stroke-linecap="round">
+      <polyline points="46,24 44,42 54,54 46,74"/>
+      <polyline points="24,52 44,50 64,62"/>
+      <polyline points="54,54 70,40"/>
+    </g>
+    <g class="ash-shards" fill="#334155" stroke="#f97316" stroke-width="1">
+      <polygon points="62,36 74,30 76,42"/>
+      <polygon points="74,50 86,46 84,58"/>
+      <polygon points="64,66 78,70 70,80"/>
+      <polygon points="82,66 90,72 84,78"/>
+      <circle cx="72" cy="24" r="2.8" fill="#fb923c" stroke="none"/>
+      <circle cx="88" cy="40" r="2.2" fill="#f97316" stroke="none"/>
+      <circle cx="58" cy="84" r="2.5" fill="#475569" stroke="none"/>
+    </g>
+  </svg>`;
+
+  // Ảnh 1A: Full-Board Thundercloud + Forked Violet-White Lightning Bolt + Shockwave Cracks
+  function renderCinemaThunder(containerEl, pctX, pctY) {
+    if (!containerEl) return;
+    const tx = Math.max(12, Math.min(88, pctX)) * 3;
+    const ty = Math.max(24, Math.min(88, pctY)) * 3.4;
+    const cy = Math.max(26, ty - 145);
+    const midY1 = cy + (ty - cy) * 0.34;
+    const midY2 = cy + (ty - cy) * 0.68;
+    const wrap = document.createElement('div');
+    wrap.className = 'cinema-thunder';
+    wrap.innerHTML = `<svg viewBox="0 0 300 340" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="ctCloudG" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+          <stop offset="28%" stop-color="#7c3aed" stop-opacity="0.88"/>
+          <stop offset="68%" stop-color="#1e1b4b" stop-opacity="0.92"/>
+          <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="ctHitG" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+          <stop offset="38%" stop-color="#fde047" stop-opacity="0.85"/>
+          <stop offset="72%" stop-color="#a855f7" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <g class="ct-cloud">
+        <ellipse cx="${tx}" cy="${cy}" rx="68" ry="22" fill="url(#ctCloudG)"/>
+        <ellipse cx="${tx}" cy="${cy}" rx="44" ry="12" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-dasharray="10 6" opacity="0.8"/>
+      </g>
+      <g class="ct-bolt" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="${tx},${cy} ${tx + 12},${midY1} ${tx - 14},${midY2} ${tx},${ty}" stroke="#a855f7" stroke-width="11" opacity="0.72"/>
+        <polyline points="${tx},${cy} ${tx + 12},${midY1} ${tx - 14},${midY2} ${tx},${ty}" stroke="#ffffff" stroke-width="4.5"/>
+        <polyline points="${tx + 12},${midY1} ${tx + 34},${midY1 + 26} ${tx + 44},${midY1 + 42}" stroke="#e9d5ff" stroke-width="2.2"/>
+        <polyline points="${tx - 14},${midY2} ${tx - 38},${midY2 + 22}" stroke="#e9d5ff" stroke-width="2.2"/>
+      </g>
+      <g class="ct-impact">
+        <ellipse cx="${tx}" cy="${ty}" rx="56" ry="30" fill="url(#ctHitG)"/>
+        <ellipse cx="${tx}" cy="${ty}" rx="46" ry="24" fill="none" stroke="#f5d0fe" stroke-width="3.2"/>
+        <g stroke="#e9d5ff" stroke-width="2" fill="none">
+          <polyline points="${tx - 18},${ty} ${tx - 48},${ty - 10} ${tx - 62},${ty - 4}"/>
+          <polyline points="${tx + 18},${ty} ${tx + 50},${ty - 12} ${tx + 64},${ty - 2}"/>
+          <polyline points="${tx - 14},${ty + 10} ${tx - 46},${ty + 22}"/>
+          <polyline points="${tx + 14},${ty + 10} ${tx + 48},${ty + 22}"/>
+        </g>
+      </g>
+    </svg>`;
+    containerEl.innerHTML = '';
+    containerEl.appendChild(wrap);
+    setTimeout(() => { if (wrap.parentNode === containerEl) wrap.remove(); }, 1600);
+  }
+
+  // Ảnh 3: Giant Translucent Golden-Cyan Roman-Numeral Clockwork (2-Move Skills!)
+  function renderCinemaClock(containerEl) {
+    if (!containerEl) return;
+    const romans = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+    let numHtml = '';
+    for (let i = 0; i < 12; i++) {
+      const ang = (i * 30 - 90) * Math.PI / 180;
+      const x = (150 + Math.cos(ang) * 86).toFixed(1);
+      const y = (150 + Math.sin(ang) * 86 + 5).toFixed(1);
+      numHtml += `<text x="${x}" y="${y}" text-anchor="middle" font-size="14" font-weight="800" fill="#fef3c7" font-family="Georgia,serif">${romans[i]}</text>`;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'cinema-clock';
+    wrap.innerHTML = `<svg viewBox="0 0 300 300" aria-hidden="true">
+      <defs>
+        <radialGradient id="clkHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="rgba(56,189,248,0.34)"/>
+          <stop offset="68%" stop-color="rgba(250,204,21,0.18)"/>
+          <stop offset="100%" stop-color="rgba(56,189,248,0)"/>
+        </radialGradient>
+      </defs>
+      <circle cx="150" cy="150" r="140" fill="url(#clkHalo)"/>
+      <circle cx="150" cy="150" r="102" fill="rgba(14,165,233,0.12)" stroke="#fef08a" stroke-width="3.2"/>
+      <circle cx="150" cy="150" r="72" fill="none" stroke="#bae6fd" stroke-width="1.8" opacity="0.85"/>
+      ${numHtml}
+      <g class="clk-gear-1" fill="none" stroke="#fde047" stroke-width="2.4" opacity="0.88">
+        <circle cx="150" cy="150" r="24" stroke-dasharray="6 4"/>
+        <circle cx="150" cy="150" r="14"/>
+      </g>
+      <g class="clk-gear-2" fill="none" stroke="#7dd3fc" stroke-width="2" opacity="0.8">
+        <circle cx="180" cy="124" r="18" stroke-dasharray="5 3"/>
+        <circle cx="180" cy="124" r="9"/>
+      </g>
+      <g class="clk-gear-3" fill="none" stroke="#fde68a" stroke-width="2" opacity="0.8">
+        <circle cx="122" cy="176" r="18" stroke-dasharray="5 3"/>
+        <circle cx="122" cy="176" r="9"/>
+      </g>
+      <g class="clk-hand-min" stroke="#fef9c3" stroke-linecap="round">
+        <line x1="150" y1="150" x2="150" y2="74" stroke-width="4"/>
+        <line x1="150" y1="150" x2="112" y2="128" stroke-width="4.5" stroke="#fde047"/>
+        <circle cx="150" cy="150" r="5" fill="#fef08a"/>
+      </g>
+      <g class="clk-arrows" fill="none" stroke="#fef08a" stroke-width="4.2" stroke-linecap="round">
+        <path d="M52,150 A98,98 0 0,1 198,64"/>
+        <polyline points="42,140 52,154 64,142"/>
+        <path d="M248,150 A98,98 0 0,1 102,236"/>
+        <polyline points="236,158 248,146 258,160"/>
+      </g>
+    </svg>`;
+    containerEl.innerHTML = '';
+    containerEl.appendChild(wrap);
+    setTimeout(() => { if (wrap.parentNode === containerEl) wrap.remove(); }, 2350);
+  }
+
+  function triggerCinemaThunder(r, c, rows, cols) {
+    const el = document.getElementById('board-cinema-fx');
+    if (!el) return;
+    const isFlipped = Boolean(window.__isBoardFlipped?.());
+    const vr = isFlipped ? (rows - 1 - r) : r;
+    const vc = isFlipped ? (cols - 1 - c) : c;
+    const pctX = ((vc + 0.5) / cols) * 100;
+    const pctY = ((vr + 0.5) / rows) * 100;
+    renderCinemaThunder(el, pctX, pctY);
+  }
+
+  function triggerCinemaClock() {
+    renderCinemaClock(document.getElementById('board-cinema-fx'));
+  }
+
   // ==================== BOARD DECORATION HOOK ====================
   function decorateBoardCells(boardEl, board, rows, cols, isFlipped, viewerSide) {
     if (!state.enabled || !boardEl) return;
@@ -2046,44 +2310,45 @@
                 pieceEl.appendChild(shade);
               }
             }
-            // 1. Cobweb / Spiderweb overlay for Trói Chân (Rooted)
+            // 1. Iron Chains + Golden Padlock overlay for Trói Chân (Ảnh 4)
             if (frozenEntry && frozenEntry.kind === 'web') {
               const web = document.createElement('span');
               web.className = 'fx-web-overlay';
-              web.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="rgba(241,245,249,0.88)" stroke-width="1.2" fill="none"><line x1="20" y1="2" x2="20" y2="38"/><line x1="2" y1="20" x2="38" y2="20"/><line x1="6" y1="6" x2="34" y2="34"/><line x1="34" y1="6" x2="6" y2="34"/><polygon points="20,9 28,12 31,20 28,28 20,31 12,28 9,20 12,12"/><polygon points="20,14 24,16 26,20 24,24 20,26 16,24 14,20 16,16"/></g></svg>';
+              web.innerHTML = SVG_CHAIN_LOCK;
               cell.appendChild(web);
             }
-            // 2. Crystalline Ice Block overlay for Đóng Băng (Frozen)
+            // 2. Faceted Octagonal Cyan-White Ice Crystal for Đóng Băng (Ảnh 2A)
             if (frozenEntry && frozenEntry.kind !== 'web') {
               const ice = document.createElement('span');
               ice.className = 'fx-ice-cube';
+              ice.innerHTML = SVG_ICE_CRYSTAL;
               cell.appendChild(ice);
             }
-            // 3. Flickering Flames overlay for Thiêu Đốt (Burning)
+            // 3. Sculpted Blazing Orange-Gold Fire Ring for Thiêu Đốt (Ảnh 2C)
             if (hasFireTile) {
               const fl = document.createElement('span');
               fl.className = 'fx-burn-flames';
-              fl.innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
+              fl.innerHTML = SVG_FIRE_RING;
               cell.appendChild(fl);
             }
-            // 4. Mystical Violet-Emerald Cursed Flame Aura for Độc (Poisoned)
+            // 4. Dripping Neon-Green Acid Slime + Purple Smoke for Độc (Ảnh 2B)
             if (isPoisonedCell) {
               const ps = document.createElement('span');
               ps.className = 'fx-poison-aura';
-              ps.innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
+              ps.innerHTML = SVG_POISON_SLIME;
               cell.appendChild(ps);
             }
-            // 5. Super Saiyan Golden Ki Aura for Cuồng Chiến (Berserker Crit Buff)
+            // 5. Blazing Crimson-Red Flame & Lightning Aura for Cuồng Chiến (Ảnh 2E)
             if (isCritCell) {
               const ss = document.createElement('span');
               ss.className = 'fx-saiyan-aura';
-              ss.innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
+              ss.innerHTML = SVG_CRIMSON_AURA;
               cell.appendChild(ss);
             }
           }
         }
 
-        // 6 & 7. Transient Heal (+HP crosses) & Teleport (Spatial Vortex) VFX
+        // 6, 7 & 8. Transient Heal (Ảnh 2D), Teleport & Shatter-to-Ash (Ảnh 1B) VFX
         const nowFx = Date.now();
         if (state.transientFx && state.transientFx.length) {
           state.transientFx.forEach((fx) => {
@@ -2091,9 +2356,12 @@
               const fxEl = document.createElement('span');
               if (fx.kind === 'heal') {
                 fxEl.className = 'fx-heal-burst';
-                fxEl.innerHTML = '<b>+</b><b>+</b><b>+</b><b>+</b><b>+</b>';
+                fxEl.innerHTML = SVG_HEAL_RINGS;
               } else if (fx.kind === 'teleport') {
                 fxEl.className = 'fx-teleport-vortex';
+              } else if (fx.kind === 'shatter') {
+                fxEl.className = 'fx-shatter-ash';
+                fxEl.innerHTML = SVG_SHATTER_ASH;
               }
               cell.appendChild(fxEl);
             }
@@ -2829,7 +3097,7 @@
         'shadow:ult': [
           F('1/3 • Chọn 1 quân địch bất kỳ (trừ Vua/Tướng)', [P(0, 2, '車', 'enemy'), P(2, 2, '♘', 'ally')], [T(0, 2, 'highlight')]),
           F('2/3 • Ảnh Bộ Xuyên Tâm lao vào ám sát!', [P(0, 2, '車', 'enemy', { burst: '🗡️', tag: 'ÁM SÁT!', tagType: 'dmg' }), P(2, 2, '♘', 'ally')]),
-          F('3/3 • Tiêu diệt mục tiêu ngay lập tức!', [P(0, 2, '車', 'enemy', { dead: true }), P(2, 2, '♘', 'ally')]),
+          F('3/3 • Quân địch vỡ vụn thành tro ngay lập tức!', [P(0, 2, '', 'enemy', { fx: 'shatter' }), P(2, 2, '♘', 'ally')]),
         ],
         'valkyrie:skill1': [
           F('1/3 • Bọc Khiên Thánh Quang cho quân Hậu', [P(1, 2, '♕', 'ally', { shield: true, tag: '+KHIÊN', tagType: 'cc' }), P(0, 2, '車', 'enemy')]),
@@ -2879,7 +3147,7 @@
         'dragonlord:ult': [
           F('1/3 • Quân địch xâm nhập nửa sân của bạn', [P(2, 2, '車', 'enemy'), P(2, 0, '♔', 'ally')], [T(2, 2, 'highlight')]),
           F('2/3 • Triệu hồi Hắc Long Thôn Thiên giáng đòn!', [P(2, 2, '車', 'enemy', { burst: '🐉', tag: 'THÔN THIÊN!', tagType: 'dmg' }), P(2, 0, '♔', 'ally')]),
-          F('3/3 • Nuốt chửng tiêu diệt mục tiêu tức thì!', [P(2, 2, '車', 'enemy', { dead: true }), P(2, 0, '♔', 'ally')]),
+          F('3/3 • Nuốt chửng làm mục tiêu vỡ vụn thành tro!', [P(2, 2, '', 'enemy', { fx: 'shatter' }), P(2, 0, '♔', 'ally')]),
         ],
         'frostqueen:skill1': [
           F('1/3 • Đặt Bẫy Băng ẩn trên 1 ô trống', [P(0, 2, '馬', 'enemy'), P(2, 2, '♗', 'ally')], [T(1, 2, 'trap')]),
@@ -2898,8 +3166,8 @@
         ],
         'thunderlord:ult': [
           F('1/3 • Chọn mục tiêu địch (càng gần Vua tỉ lệ càng cao)', [P(1, 2, '車', 'enemy', { tag: 'TỈ LỆ 80%', tagType: 'buff' }), P(2, 2, '♔', 'ally')], [T(1, 2, 'highlight')]),
-          F('2/3 • Cửu Thiên Thần Lôi giáng thẳng xuống!', [P(1, 2, '車', 'enemy', { burst: '⚡', tag: 'THIÊN LÔI!', tagType: 'buff' }), P(2, 2, '♔', 'ally')]),
-          F('3/3 • Tiêu diệt mục tiêu (nếu trượt vẫn Choáng 1 lượt)!', [P(1, 2, '車', 'enemy', { dead: true }), P(2, 2, '♔', 'ally')]),
+          F('2/3 • Mây giông Cửu Thiên Thần Lôi giáng thẳng xuống!', [P(1, 2, '車', 'enemy', { tag: 'THIÊN LÔI!', tagType: 'buff' }), P(2, 2, '♔', 'ally')]),
+          F('3/3 • Mục tiêu vỡ vụn thành tro bốc khói!', [P(1, 2, '', 'enemy', { fx: 'shatter' }), P(2, 2, '♔', 'ally')]),
         ],
         'archmage:skill1': [
           F('1/3 • Tái tạo cặp Cổng Dịch Chuyển A ↔ B mới!', [P(2, 0, '♘', 'ally')], [T(2, 1, 'portal'), T(0, 4, 'portal')]),
@@ -3007,12 +3275,12 @@
             ].filter(Boolean).join(' ');
 
             let fxOverlay = '';
-            if (p.fx === 'burn') fxOverlay += '<span class="fx-burn-flames" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
-            if (p.fx === 'web') fxOverlay += `<span class="fx-web-overlay" aria-hidden="true">${WEB_SVG_HTML}</span>`;
-            if (p.fx === 'ice') fxOverlay += '<span class="fx-ice-cube" aria-hidden="true"></span>';
-            if (p.fx === 'poison') fxOverlay += '<span class="fx-poison-aura" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
-            if (p.fx === 'saiyan') fxOverlay += '<span class="fx-saiyan-aura" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
-            if (p.fx === 'heal') fxOverlay += '<span class="fx-heal-burst" aria-hidden="true"><b>+</b><b>+</b><b>+</b><b>+</b><b>+</b></span>';
+            if (p.fx === 'burn') fxOverlay += `<span class="fx-burn-flames" aria-hidden="true">${SVG_FIRE_RING}</span>`;
+            if (p.fx === 'web') fxOverlay += `<span class="fx-web-overlay" aria-hidden="true">${SVG_CHAIN_LOCK}</span>`;
+            if (p.fx === 'ice') fxOverlay += `<span class="fx-ice-cube" aria-hidden="true">${SVG_ICE_CRYSTAL}</span>`;
+            if (p.fx === 'poison') fxOverlay += `<span class="fx-poison-aura" aria-hidden="true">${SVG_POISON_SLIME}</span>`;
+            if (p.fx === 'saiyan') fxOverlay += `<span class="fx-saiyan-aura" aria-hidden="true">${SVG_CRIMSON_AURA}</span>`;
+            if (p.fx === 'heal') fxOverlay += `<span class="fx-heal-burst" aria-hidden="true">${SVG_HEAL_RINGS}</span>`;
             if (p.fx === 'teleport') fxOverlay += '<span class="fx-teleport-vortex" aria-hidden="true"></span>';
 
             const hpHtml = typeof p.hp === 'number'
@@ -3021,7 +3289,11 @@
             const burstHtml = p.burst ? `<div class="sdm-burst-icon">${p.burst}</div>` : '';
             const tagHtml = p.tag ? `<div class="sdm-float-tag ${p.tagType || ''}">${p.tag}</div>` : '';
 
-            inner = `<div class="${pCls}">${p.sym}${fxOverlay}</div>${hpHtml}${burstHtml}${tagHtml}`;
+            if (p.fx === 'shatter') {
+              inner = `<span class="fx-shatter-ash" aria-hidden="true">${SVG_SHATTER_ASH}</span>${tagHtml}`;
+            } else {
+              inner = `<div class="${pCls}">${p.sym}${fxOverlay}</div>${hpHtml}${burstHtml}${tagHtml}`;
+            }
           }
           html += `<div class="sdm-cell${isDark ? ' is-dark' : ''}${tileCls}">${inner}</div>`;
         }
@@ -3055,13 +3327,20 @@
       if (idx !== demoLastFrameIdx && demoActiveFrames[idx]) {
         demoLastFrameIdx = idx;
         renderDemoFrame(demoActiveFrames[idx]);
-        // Show weather burst ONLY during the cast moment (frame 2 / idx === 1)!
+        // Show weather + cinema burst ONLY during the cast moment (frame 2 / idx === 1)!
         renderWeatherFx(document.getElementById('sdm-weather-fx'), idx === 1 ? demoWeatherKind : null);
+        const cinemaEl = document.getElementById('sdm-cinema-fx');
+        if (cinemaEl) {
+          if (idx === 1 && demoCinemaKind === 'thunder') renderCinemaThunder(cinemaEl, 50, 52);
+          else if (idx === 1 && demoCinemaKind === 'clock') renderCinemaClock(cinemaEl);
+          else if (idx === 0) cinemaEl.innerHTML = '';
+        }
       }
       demoRafId = requestAnimationFrame(tickSkillDemo);
     }
 
     let demoWeatherKind = null;
+    let demoCinemaKind = null;
 
     function openSkillDemo(heroId, slot) {
       const hero = HERO_MAP[heroId];
@@ -3092,11 +3371,16 @@
       stopSkillDemo();
       demoActiveFrames = getSkillDemoFrames(heroId, slot);
       demoWeatherKind = getHeroWeatherKind(heroId, slot);
+      demoCinemaKind =
+        heroId === 'thunderlord' ? 'thunder' :
+        ((heroId === 'lubu' || (heroId === 'archmage' && slot === 'ult')) ? 'clock' : null);
       demoPaused = false;
       demoElapsed = 0;
       demoLastTs = 0;
       demoLastFrameIdx = -1;
       renderWeatherFx(document.getElementById('sdm-weather-fx'), null);
+      const cinemaEl = document.getElementById('sdm-cinema-fx');
+      if (cinemaEl) cinemaEl.innerHTML = '';
       modal.classList.remove('hidden');
       demoRafId = requestAnimationFrame(tickSkillDemo);
     }
@@ -3104,6 +3388,8 @@
     function closeSkillDemo() {
       stopSkillDemo();
       renderWeatherFx(document.getElementById('sdm-weather-fx'), null);
+      const cinemaEl = document.getElementById('sdm-cinema-fx');
+      if (cinemaEl) cinemaEl.innerHTML = '';
       document.getElementById('skill-demo-modal')?.classList.add('hidden');
     }
 
