@@ -1,7 +1,7 @@
-# Đông Tây Đối Quyết (`chessminion`) — Trạng Thái Dự Án (`v16.0.0`)
+# Đông Tây Đối Quyết (`chessminion`) — Trạng Thái Dự Án (`v16.1.0`)
 
 - **Thư mục dự án:** `c:\Users\bohie\.gemini\antigravity\scratch\chess-xiangqi-hybrid`
-- **GitHub Repo:** `https://github.com/qagnginngom/chessminion` (nhánh `main`, commit mới nhất `3592b13`)
+- **GitHub Repo:** `https://github.com/qagnginngom/chessminion` (nhánh `main`, commit mới nhất `7ca452c`)
 - **GitHub Pages:** `https://qagnginngom.github.io/chessminion/`
 - **Supabase Cloud Auth:** Project `chessminion-auth` (`ap-southeast-1`, URL `https://shpntegnbwejnjkwmfjg.supabase.co`, gói Free)
 - **Công nghệ:** Pure HTML / CSS / Vanilla JS + PeerJS (WebRTC P2P) + Supabase Auth/PostgreSQL RLS + Web Audio API (EDM/Synthwave/Lo-Fi BGM & SFX).

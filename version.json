@@ -1,6 +1,6 @@
 {
-  "version": "16.0.0",
+  "version": "16.1.0",
   "releasedAt": "2027-01-01",
-  "notes": "v16.0.0: Đại nâng cấp Hệ Thống Hiệu Ứng 40 Kỹ Năng (vfx40.js) theo đúng đặc tả 20 Chiến Thần × 2 Chiêu — hoạt ảnh 60 FPS GPU-accelerated (lưỡi kích Lữ Bố, Hắc Long lao xuống, nanh huyết & Trăng Máu, Thánh Kiếm từ trời, Trụ sáng phục sinh, Hoa sen Dược Sư, Cân Đẩu Vân parabol, Hoán Ảnh số 8, Cấm Chế 4 đinh vàng, Xích đen–trắng Câu Hồn Tác, Bát Quái Thiên Cơ, Thạch Bích trồi đất, Phản Công thiết kỵ...) kèm rung nhẹ bàn cờ & chữ sát thương nổi!",
+  "notes": "v16.1.0: Nâng cấp đồ họa 40 Hiệu Ứng Kỹ Năng lên chuẩn HD Painterly Sprite tách nền trong suốt trực tiếp từ bộ ảnh gốc (40/40 kỹ năng) kết hợp hoạt ảnh 60 FPS (giáng từ trời, xoáy nở, chém lướt, trồi đất), hạt sáng Canvas 2D cộng sáng & rung bàn cờ!",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

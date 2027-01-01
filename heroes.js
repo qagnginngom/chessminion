@@ -3839,8 +3839,6 @@
             cinemaEl.innerHTML = '';
           } else if (idx === 1) {
             cinemaEl.innerHTML = '';
-            if (demoCinemaKind === 'thunder') renderCinemaThunder(cinemaEl, 50, 52);
-            else if (demoCinemaKind === 'clock') renderCinemaClock(cinemaEl);
             const f1 = demoActiveFrames[0];
             const f2 = demoActiveFrames[1];
             const pieces = f2?.pieces || f1?.pieces || [];
@@ -3901,6 +3899,7 @@
       stopSkillDemo();
       demoHeroId = heroId;
       demoSlot = slot;
+      window.HeroVFX40?.preload(heroId);
       demoActiveFrames = getSkillDemoFrames(heroId, slot);
       demoWeatherKind = getHeroWeatherKind(heroId, slot);
       demoCinemaKind =
