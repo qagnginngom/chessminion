@@ -9970,398 +9970,7 @@ body.is-mobile-perf .p5-ingame-slash-edge {
   font-size: 0.86rem;
 }
 
-/* ==================== V14.0.0: ARTWORK-FAITHFUL ANIMATED PIECE & CINEMA VFX ==================== */
-
-/* 1. Thiêu Đốt — Ảnh 2C: Sculpted Blazing Orange-Gold Fire Ring hugging the piece */
-.cell.piece-burning .piece,
-.sdm-piece.piece-burning {
-  box-shadow: 0 0 14px rgba(251, 146, 60, 0.96), 0 0 26px rgba(239, 68, 68, 0.85) !important;
-}
-.fx-burn-flames {
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.95));
-  animation: fxBurnPulse 0.55s ease-in-out infinite alternate;
-}
-.fx-burn-flames svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.fx-burn-flames .fl-crown {
-  transform-origin: 50% 55%;
-  animation: fxFlameFlicker 0.42s ease-in-out infinite alternate;
-}
-@keyframes fxBurnPulse {
-  from { opacity: 0.9; transform: scale(0.97); }
-  to   { opacity: 1; transform: scale(1.04); }
-}
-@keyframes fxFlameFlicker {
-  from { transform: scaleY(0.93) skewX(-2deg); }
-  to   { transform: scaleY(1.09) skewX(2deg); }
-}
-
-/* 2. Trói Chân — Ảnh 4: 4-Corner Heavy Iron Chains + Golden Padlock + Golden Sparks */
-.cell.piece-webbed .piece,
-.sdm-piece.piece-webbed {
-  filter: saturate(0.85) brightness(0.95);
-}
-.fx-web-overlay {
-  position: absolute;
-  inset: -4px;
-  pointer-events: none;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
-  animation: fxChainRattle 2.2s ease-in-out infinite;
-}
-.fx-web-overlay svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.fx-web-overlay .chain-lock {
-  transform-origin: 64px 78px;
-  animation: fxLockSwing 1.8s ease-in-out infinite alternate;
-}
-.fx-web-overlay .chain-sparks {
-  animation: fxSparkBlink 0.9s ease-in-out infinite alternate;
-}
-@keyframes fxChainRattle {
-  0%, 84%, 100% { transform: translate(0, 0) rotate(0deg); }
-  88%           { transform: translate(-1px, 0.5px) rotate(-1.2deg); }
-  92%           { transform: translate(1px, -0.5px) rotate(1.2deg); }
-  96%           { transform: translate(-0.5px, 0) rotate(-0.6deg); }
-}
-@keyframes fxLockSwing {
-  from { transform: rotate(-4deg); }
-  to   { transform: rotate(5deg); }
-}
-@keyframes fxSparkBlink {
-  from { opacity: 0.45; }
-  to   { opacity: 1; }
-}
-
-/* 3. Đóng Băng — Ảnh 2A: Faceted Translucent Octagonal Cyan-White Ice Crystal */
-.cell.piece-frozen .piece,
-.sdm-piece.piece-frozen {
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.9), 0 0 24px rgba(186, 230, 253, 0.72) !important;
-}
-.fx-ice-cube {
-  position: absolute;
-  inset: -6px;
-  pointer-events: none;
-  z-index: 9;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.95));
-  animation: fxIceShimmer 1.8s ease-in-out infinite alternate;
-}
-.fx-ice-cube svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-@keyframes fxIceShimmer {
-  from { opacity: 0.88; transform: scale(0.98); filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.85)); }
-  to   { opacity: 1; transform: scale(1.03); filter: drop-shadow(0 0 12px rgba(186, 230, 253, 1)); }
-}
-
-/* 4. Trúng Độc — Ảnh 2B: Dripping Neon-Green Acid Slime Ring + Curling Purple Smoke */
-.cell.piece-poisoned .piece,
-.sdm-piece.piece-poisoned {
-  box-shadow: 0 0 14px rgba(132, 204, 22, 0.92), 0 0 24px rgba(168, 85, 247, 0.85) !important;
-}
-.fx-poison-aura {
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 0 7px rgba(132, 204, 22, 0.85)) drop-shadow(0 0 12px rgba(168, 85, 247, 0.7));
-  animation: fxPoisonPulse 1.3s ease-in-out infinite alternate;
-}
-.fx-poison-aura svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.fx-poison-aura .ps-smoke {
-  transform-origin: 50% 60%;
-  animation: fxSmokeDrift 2.2s ease-in-out infinite alternate;
-}
-.fx-poison-aura .ps-drops {
-  animation: fxAcidDrip 1.5s ease-in-out infinite;
-}
-@keyframes fxPoisonPulse {
-  from { transform: scale(0.97); }
-  to   { transform: scale(1.04); }
-}
-@keyframes fxSmokeDrift {
-  from { transform: translateY(2px) scale(0.96); opacity: 0.72; }
-  to   { transform: translateY(-6px) scale(1.06); opacity: 1; }
-}
-@keyframes fxAcidDrip {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(3px); }
-}
-
-/* 5. Cuồng Chiến — Ảnh 2E: Blazing Crimson-Red Jagged Flame & Lightning Aura */
-.cell.piece-crit-buff .piece,
-.sdm-piece.piece-crit-buff {
-  box-shadow: 0 0 16px rgba(239, 68, 68, 1), 0 0 30px rgba(185, 28, 28, 0.95) !important;
-}
-.fx-saiyan-aura {
-  position: absolute;
-  inset: -9px;
-  pointer-events: none;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 0 9px rgba(239, 68, 68, 0.98)) drop-shadow(0 0 16px rgba(248, 113, 113, 0.75));
-  animation: fxCrimsonFlare 0.36s ease-in-out infinite alternate;
-}
-.fx-saiyan-aura svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.fx-saiyan-aura .cr-bolts {
-  animation: fxSaiyanSpark 0.45s steps(2) infinite;
-}
-@keyframes fxCrimsonFlare {
-  from { transform: scale(0.96) rotate(-1deg); opacity: 0.9; }
-  to   { transform: scale(1.07) rotate(1deg); opacity: 1; }
-}
-@keyframes fxSaiyanSpark {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.25; }
-}
-
-/* 6. Hồi Máu — Ảnh 2D: Orbiting Horizontal Emerald Rings + Floating + & Sparkles */
-.fx-heal-burst {
-  position: absolute;
-  inset: -8px;
-  pointer-events: none;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.95));
-}
-.fx-heal-burst svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.fx-heal-burst .hl-rings {
-  transform-origin: 50% 72%;
-  animation: fxHealRingSpin 1.3s ease-in-out infinite alternate;
-}
-.fx-heal-burst .hl-plus {
-  animation: fxHealPlusRise 1.25s ease-out infinite;
-}
-@keyframes fxHealRingSpin {
-  0%   { transform: scale(0.9) translateY(2px); opacity: 0.8; }
-  100% { transform: scale(1.08) translateY(-3px); opacity: 1; }
-}
-@keyframes fxHealPlusRise {
-  0%   { transform: translateY(5px) scale(0.85); opacity: 0; }
-  30%  { opacity: 1; }
-  100% { transform: translateY(-14px) scale(1.15); opacity: 0; }
-}
-
-/* 7. Dịch Chuyển — Dual Counter-Rotating Cosmic Galaxy Vortex */
-.fx-teleport-vortex {
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-  z-index: 10;
-  border-radius: 50%;
-  border: 3px dashed #38bdf8;
-  background: radial-gradient(circle, rgba(254, 240, 138, 0.85) 0%, rgba(56, 189, 248, 0.55) 42%, rgba(168, 85, 247, 0.35) 70%, transparent 90%);
-  box-shadow: 0 0 24px rgba(56, 189, 248, 1), 0 0 36px rgba(168, 85, 247, 0.9);
-  animation: fxTeleportSpin 0.95s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-.fx-teleport-vortex::after {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border-radius: 50%;
-  border: 2.5px dotted #f0abfc;
-  animation: fxTeleportSpinRev 0.75s linear infinite;
-}
-@keyframes fxTeleportSpin {
-  0%   { transform: scale(0.55) rotate(0deg); opacity: 1; }
-  55%  { transform: scale(1.18) rotate(220deg); opacity: 0.95; }
-  100% { transform: scale(1.32) rotate(360deg); opacity: 0.15; }
-}
-@keyframes fxTeleportSpinRev {
-  from { transform: rotate(360deg); }
-  to   { transform: rotate(0deg); }
-}
-
-/* 8. Vỡ Vụn Thành Tro — Ảnh 1B: Cracked Magma Piece Shattering into Ash & Smoke */
-.fx-shatter-ash {
-  position: absolute;
-  inset: -10px;
-  pointer-events: none;
-  z-index: 12;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: fxShatterLife 1.45s ease-out forwards;
-}
-.fx-shatter-ash svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.fx-shatter-ash .ash-shards {
-  transform-origin: 50% 50%;
-  animation: fxAshExplode 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-.fx-shatter-ash .ash-smoke {
-  animation: fxAshSmoke 1.45s ease-out forwards;
-}
-@keyframes fxShatterLife {
-  0%   { opacity: 1; }
-  75%  { opacity: 0.92; }
-  100% { opacity: 0; }
-}
-@keyframes fxAshExplode {
-  0%   { transform: scale(0.85) translate(0, 0); opacity: 1; }
-  100% { transform: scale(1.48) translate(10px, -6px); opacity: 0; }
-}
-@keyframes fxAshSmoke {
-  0%   { transform: translateY(4px) scale(0.75); opacity: 0.85; }
-  100% { transform: translateY(-28px) scale(1.35); opacity: 0; }
-}
-
-/* ==================== V14.0.0: FULL-BOARD CINEMA FX (THUNDERCLOUD + ROMAN CLOCKWORK) ==================== */
-.cinema-fx-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 22;
-}
-
-/* Ảnh 1A: Thiên Lôi Mây Giông + Sét Tím Đánh Dọc + Nứt Đất */
-.cinema-thunder {
-  position: absolute;
-  inset: 0;
-  animation: cThunderLife 1.55s ease-out forwards;
-}
-.cinema-thunder svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.cinema-thunder .ct-cloud {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: cCloudSwirl 1.5s ease-out forwards;
-}
-.cinema-thunder .ct-bolt {
-  animation: cBoltFlash 0.32s steps(2) 4;
-}
-.cinema-thunder .ct-impact {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: cImpactBurst 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes cThunderLife {
-  0%   { opacity: 0; }
-  8%   { opacity: 1; }
-  80%  { opacity: 0.95; }
-  100% { opacity: 0; }
-}
-@keyframes cCloudSwirl {
-  0%   { transform: scale(0.5); opacity: 0; }
-  18%  { transform: scale(1.05); opacity: 1; }
-  100% { transform: scale(1.18); opacity: 0; }
-}
-@keyframes cBoltFlash {
-  0%   { opacity: 1; filter: drop-shadow(0 0 14px #fff) drop-shadow(0 0 26px #c084fc); }
-  50%  { opacity: 0.35; }
-  100% { opacity: 1; }
-}
-@keyframes cImpactBurst {
-  0%   { transform: scale(0.3); opacity: 1; }
-  40%  { transform: scale(1.12); opacity: 1; }
-  100% { transform: scale(1.38); opacity: 0; }
-}
-
-/* Ảnh 3: Đồng Hồ Thời Gian La Mã Bánh Răng Xoay (Kỹ Năng Đi 2 Nước) */
-.cinema-clock {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: cClockLife 2.3s ease-in-out forwards;
-}
-.cinema-clock svg {
-  width: min(78%, 340px);
-  height: auto;
-  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.85)) drop-shadow(0 0 28px rgba(250, 204, 21, 0.55));
-}
-.cinema-clock .clk-arrows {
-  transform-origin: 150px 150px;
-  animation: cClockSpin 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.cinema-clock .clk-gear-1 {
-  transform-origin: 150px 150px;
-  animation: cGearCW 2.3s linear infinite;
-}
-.cinema-clock .clk-gear-2 {
-  transform-origin: 180px 124px;
-  animation: cGearCCW 1.8s linear infinite;
-}
-.cinema-clock .clk-gear-3 {
-  transform-origin: 122px 176px;
-  animation: cGearCCW 2s linear infinite;
-}
-.cinema-clock .clk-hand-min {
-  transform-origin: 150px 150px;
-  animation: cHandSweep 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-@keyframes cClockLife {
-  0%   { opacity: 0; transform: scale(0.55); }
-  18%  { opacity: 1; transform: scale(1.03); }
-  80%  { opacity: 0.96; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.16); }
-}
-@keyframes cClockSpin {
-  from { transform: rotate(-45deg); }
-  to   { transform: rotate(95deg); }
-}
-@keyframes cGearCW {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-@keyframes cGearCCW {
-  from { transform: rotate(360deg); }
-  to   { transform: rotate(0deg); }
-}
-@keyframes cHandSweep {
-  from { transform: rotate(-30deg); }
-  to   { transform: rotate(330deg); }
-}
-
-/* Cosmic Galaxy Portal Tile (Ảnh 1 & 2) */
+/* Cosmic Galaxy Portal Tile (V15/V17) */
 .cell.tile-portal {
   background: radial-gradient(ellipse at center, #e0f2fe 0%, #38bdf8 22%, #6366f1 52%, #3b0764 85%, #1e1b4b 100%) !important;
   box-shadow: inset 0 0 14px rgba(125, 211, 252, 0.85) !important;
@@ -10389,191 +9998,6 @@ body.is-mobile-perf .p5-ingame-slash-edge {
   font-size: 1.65rem;
   pointer-events: none;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
-}
-
-/* ==================== V13.2.0: 7 WEATHER & ATMOSPHERIC BACKGROUND EFFECTS ==================== */
-.weather-fx-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 14;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.weather-fx-layer.is-active {
-  opacity: 1;
-}
-.wfx-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.wfx-p {
-  position: absolute;
-  pointer-events: none;
-}
-
-/* Weather 1: FIRE — Bão Lửa & Mưa Tàn Tro (crisp particles, zero piece washout) */
-.weather-fire .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 74%, rgba(234, 88, 12, 0.16) 92%, rgba(185, 28, 28, 0.28) 100%);
-  animation: wfxPulse 1.4s ease-in-out infinite alternate;
-}
-.wfx-ember {
-  bottom: -12px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fef08a 0%, #f97316 65%, transparent 100%);
-  box-shadow: 0 0 10px #f97316, 0 0 18px #ef4444;
-  animation: wfxEmberRise 2s linear infinite;
-}
-@keyframes wfxEmberRise {
-  0%   { transform: translate(0, 0) scale(0.7); opacity: 0; }
-  15%  { opacity: 1; }
-  85%  { opacity: 0.9; }
-  100% { transform: translate(26px, -260px) scale(1.25); opacity: 0; }
-}
-
-/* Weather 2: ICE — Bão Tuyết Băng Giá */
-.weather-ice .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 75%, rgba(56, 189, 248, 0.14) 92%, rgba(186, 230, 253, 0.26) 100%);
-}
-.wfx-snow {
-  top: -18px;
-  font-size: 0.95rem;
-  color: #e0f2fe;
-  text-shadow: 0 0 8px #38bdf8, 0 0 14px #fff;
-  animation: wfxSnowFall 2.6s linear infinite;
-}
-@keyframes wfxSnowFall {
-  0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
-  15%  { opacity: 0.95; }
-  100% { transform: translate(-34px, 280px) rotate(220deg); opacity: 0; }
-}
-
-/* Weather 3: POISON — Sương Độc Huyền Bí */
-.weather-poison .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 76%, rgba(147, 51, 234, 0.16) 93%, rgba(101, 163, 13, 0.24) 100%);
-}
-.wfx-fog-band {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 14%;
-  background: linear-gradient(0deg, rgba(168, 85, 247, 0.22), transparent);
-  animation: wfxFogDrift 3.2s ease-in-out infinite alternate;
-}
-.wfx-spore {
-  bottom: -10px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #bef264 0%, #a855f7 70%, transparent 100%);
-  box-shadow: 0 0 10px #a855f7;
-  animation: wfxEmberRise 2.4s ease-out infinite;
-}
-@keyframes wfxFogDrift {
-  from { opacity: 0.55; }
-  to   { opacity: 0.85; }
-}
-
-/* Weather 4: WEB — Màn Đêm Ám Ảnh */
-.weather-web .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 74%, rgba(59, 7, 100, 0.22) 92%, rgba(15, 23, 42, 0.36) 100%);
-}
-.wfx-shadow-mist {
-  position: absolute;
-  inset: 0;
-  background: transparent;
-}
-.wfx-wisp {
-  bottom: 0;
-  width: 6px;
-  height: 22px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(233, 213, 255, 0.85), rgba(139, 92, 246, 0));
-  animation: wfxEmberRise 2.6s ease-in-out infinite;
-}
-
-/* Weather 5: SAIYAN / THUNDER — Bão Khí Super Saiyan & Thiên Lôi */
-.weather-saiyan .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 75%, rgba(250, 204, 21, 0.16) 92%, rgba(234, 88, 12, 0.26) 100%);
-}
-.wfx-lightning-flash {
-  position: absolute;
-  inset: 0;
-  background: rgba(254, 249, 195, 0.12);
-  animation: wfxFlash 1.7s steps(2) infinite;
-}
-.wfx-ki-beam {
-  bottom: -20px;
-  width: 3px;
-  height: 44px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffffff, #facc15 55%, transparent);
-  box-shadow: 0 0 10px #facc15, 0 0 16px #38bdf8;
-  animation: wfxKiRise 1.05s linear infinite;
-}
-@keyframes wfxKiRise {
-  0%   { transform: translateY(0) scaleY(0.7); opacity: 0; }
-  20%  { opacity: 1; }
-  100% { transform: translateY(-280px) scaleY(1.4); opacity: 0; }
-}
-@keyframes wfxFlash {
-  0%, 88%, 100% { opacity: 0; }
-  90%, 94%      { opacity: 0.65; }
-}
-
-/* Weather 6: HEAL — Mưa Cam Lộ Quang Minh */
-.weather-heal .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 76%, rgba(16, 185, 129, 0.18) 100%);
-}
-.wfx-sunbeams {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(160deg, rgba(254, 249, 195, 0.1) 0%, transparent 45%);
-  animation: wfxPulse 1.8s ease-in-out infinite alternate;
-}
-.wfx-heal-mote {
-  bottom: -10px;
-  font-size: 0.9rem;
-  font-weight: 900;
-  color: #6ee7b7;
-  text-shadow: 0 0 10px #10b981, 0 0 14px #fef08a;
-  animation: wfxEmberRise 2.4s ease-out infinite;
-}
-
-/* Weather 7: TELEPORT — Loạn Không Gian Thời Không */
-.weather-teleport .wfx-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 76%, rgba(56, 189, 248, 0.16) 92%, rgba(139, 92, 246, 0.24) 100%);
-}
-.wfx-rift-ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 240px;
-  height: 240px;
-  margin: -120px 0 0 -120px;
-  border-radius: 50%;
-  border: 2px dashed rgba(125, 211, 252, 0.55);
-  box-shadow: 0 0 30px rgba(168, 85, 247, 0.45);
-  animation: fxTeleportSpinRev 7s linear infinite;
-}
-.wfx-star {
-  font-size: 0.85rem;
-  color: #bae6fd;
-  text-shadow: 0 0 10px #38bdf8, 0 0 16px #c084fc;
-  animation: wfxTwinkle 1.4s ease-in-out infinite alternate;
-}
-@keyframes wfxTwinkle {
-  from { opacity: 0.25; transform: scale(0.7); }
-  to   { opacity: 1; transform: scale(1.25); }
-}
-@keyframes wfxPulse {
-  from { opacity: 0.65; }
-  to   { opacity: 1; }
 }
 
 /* ==================== V13.1.0: SKILL VIDEO DEMO PLAYER IN HERO CODEX ==================== */
@@ -11030,27 +10454,24 @@ body.is-mobile-perf .p5-ingame-slash-edge {
   font-style: italic;
 }
 
-/* ==================== V16.0.0: 40-SKILL VFX ENGINE KEYFRAMES (60 FPS GPU-ACCELERATED) ==================== */
-.vfx40-svg-layer {
+/* ==================== V17.0.0: CLEAN RETINA CANVAS 2D VFX LAYER & SUBTLE STATUS BADGES ==================== */
+.cinema-fx-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 24;
-  animation: v40LayerFade 1.35s ease-out forwards;
+  overflow: visible;
+  z-index: 25;
 }
-.vfx40-svg-layer svg {
+.vfx40-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
-}
-@keyframes v40LayerFade {
-  0%   { opacity: 0; }
-  10%  { opacity: 1; }
-  82%  { opacity: 1; }
-  100% { opacity: 0; }
+  pointer-events: none;
+  z-index: 26;
 }
 
-/* Board micro-shake (180-260ms, only for Ults / heavy impacts) */
+/* Board micro-shake on heavy impacts / Ultimates */
 .vfx40-shake-light {
   animation: v40ShakeLight 0.19s ease-in-out;
 }
@@ -11071,258 +10492,55 @@ body.is-mobile-perf .p5-ingame-slash-edge {
   80% { transform: translate(2.5px, 2px); }
 }
 
-/* Floating Combat Numbers / Status Badges */
-.vfx40-float {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 30;
-  animation: v40FloatUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* Subtle persistent status rings & compact corner badges (no clutter, crystal-clear pieces) */
+.cell.piece-burning .piece,
+.sdm-piece.piece-burning {
+  box-shadow: 0 0 0 2.5px #f97316, 0 0 12px rgba(249, 115, 22, 0.72) !important;
 }
-.vfx40-float span {
-  display: inline-block;
-  padding: 3px 10px;
+.cell.piece-frozen .piece,
+.sdm-piece.piece-frozen {
+  box-shadow: 0 0 0 2.5px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.75) !important;
+}
+.cell.piece-webbed .piece,
+.sdm-piece.piece-webbed {
+  box-shadow: 0 0 0 2.5px #94a3b8, 0 0 10px rgba(100, 116, 139, 0.75) !important;
+}
+.cell.piece-poisoned .piece,
+.sdm-piece.piece-poisoned {
+  box-shadow: 0 0 0 2.5px #84cc16, 0 0 12px rgba(132, 204, 22, 0.72) !important;
+}
+.cell.piece-crit-buff .piece,
+.sdm-piece.piece-crit-buff {
+  box-shadow: 0 0 0 2.5px #ef4444, 0 0 12px rgba(239, 68, 68, 0.78) !important;
+}
+.cell.piece-shielded .piece,
+.sdm-piece.piece-shielded {
+  box-shadow: 0 0 0 2.5px #facc15, 0 0 12px rgba(250, 204, 21, 0.75) !important;
+}
+
+.status-corner-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 2px;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 900;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
-}
-.vfx40-float.tone-dmg span { background: linear-gradient(135deg, #dc2626, #991b1b); border: 1px solid #fca5a5; }
-.vfx40-float.tone-heal span { background: linear-gradient(135deg, #10b981, #047857); border: 1px solid #86efac; }
-.vfx40-float.tone-buff span { background: linear-gradient(135deg, #f59e0b, #b45309); border: 1px solid #fef08a; }
-.vfx40-float.tone-cc span { background: linear-gradient(135deg, #0ea5e9, #4338ca); border: 1px solid #bae6fd; }
-@keyframes v40FloatUp {
-  0%   { transform: translate(-50%, 6px) scale(0.55); opacity: 0; }
-  22%  { transform: translate(-50%, -10px) scale(1.12); opacity: 1; }
-  75%  { transform: translate(-50%, -22px) scale(1); opacity: 1; }
-  100% { transform: translate(-50%, -34px) scale(0.95); opacity: 0; }
-}
-
-/* SVG Element Motion Primitives */
-.v40-halberd-wrap {
-  animation: v40HalberdIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40HalberdIn {
-  0%   { transform: scale(1.55) rotate(-42deg); opacity: 0; }
-  55%  { transform: scale(1.06) rotate(4deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
-}
-
-.v40-guide-arrow {
-  animation: v40GuidePulse 0.45s ease-in-out infinite alternate;
-}
-@keyframes v40GuidePulse {
-  from { opacity: 0.55; }
-  to   { opacity: 1; }
-}
-
-.v40-draw-line {
-  stroke-dasharray: 1400;
-  stroke-dashoffset: 1400;
-  animation: v40DrawStroke 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40DrawStroke {
-  to { stroke-dashoffset: 0; }
-}
-
-.v40-pop-ring {
-  animation: v40PopRing 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40PopRing {
-  0%   { transform: scale(0.25); opacity: 0; }
-  65%  { transform: scale(1.08); opacity: 1; }
-  100% { transform: scale(1); opacity: 0.95; }
-}
-
-.v40-impact-ring {
-  animation: v40ImpactRing 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40ImpactRing {
-  0%   { transform: scale(0.2); opacity: 1; }
-  65%  { transform: scale(1.08); opacity: 0.9; }
-  100% { transform: scale(1.25); opacity: 0; }
-}
-
-.v40-x2-pop {
-  animation: v40X2Pop 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40X2Pop {
-  0%   { transform: scale(0.3); opacity: 0; }
-  35%  { transform: scale(1.16); opacity: 1; }
-  75%  { transform: scale(1); opacity: 1; }
-  100% { transform: translateY(-28px) scale(0.95); opacity: 0; }
-}
-
-.v40-wave-out {
-  animation: v40ImpactRing 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.v40-push-arrows {
-  animation: v40GuidePulse 0.25s ease-in-out 3 alternate;
-}
-
-.v40-bh-spin {
-  animation: v40BhSpin 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-@keyframes v40BhSpin {
-  0%   { transform: scale(0.25) rotate(0deg); opacity: 0; }
-  45%  { transform: scale(1.08) rotate(180deg); opacity: 1; }
-  100% { transform: scale(0.3) rotate(360deg); opacity: 0; }
-}
-
-.v40-dragon-swoop {
-  stroke-dasharray: 1500;
-  stroke-dashoffset: 1500;
-  animation: v40DrawStroke 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
-}
-
-.v40-fangs {
-  animation: v40FangsBite 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40FangsBite {
-  0%   { transform: scale(1.48); opacity: 0; }
-  60%  { transform: scale(0.94); opacity: 1; }
-  100% { transform: scale(1); opacity: 0.9; }
-}
-
-.v40-crack-burst {
-  animation: v40PopRing 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.v40-sky-drop {
-  animation: v40SkyDrop 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40SkyDrop {
-  0%   { transform: translateY(-220px); opacity: 0; }
-  75%  { transform: translateY(8px); opacity: 1; }
-  100% { transform: translateY(0); opacity: 1; }
-}
-
-.v40-pillar {
-  animation: v40Pillar 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40Pillar {
-  0%   { transform: scaleX(0.08); opacity: 0; }
-  22%  { transform: scaleX(1.06); opacity: 1; }
-  78%  { transform: scaleX(1); opacity: 0.95; }
-  100% { transform: scaleX(0); opacity: 0; }
-}
-
-.v40-seal-slam {
-  animation: v40SealSlam 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40SealSlam {
-  0%   { transform: scale(1.55) rotate(80deg); opacity: 0; }
-  70%  { transform: scale(0.96) rotate(-4deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
-}
-
-.v40-slash-fast {
-  stroke-dasharray: 500;
-  stroke-dashoffset: 500;
-  animation: v40DrawStroke 0.22s cubic-bezier(0.16, 1, 0.3, 1) 0.12s forwards;
-}
-
-.v40-rise-up {
-  animation: v40RiseUp 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40RiseUp {
-  0%   { transform: translateY(48px) scaleY(0.15); opacity: 0; }
-  70%  { transform: translateY(-4px) scaleY(1.08); opacity: 1; }
-  100% { transform: translateY(0) scaleY(1); opacity: 1; }
-}
-
-/* ==================== V16.1.0: HD PAINTERLY VFX SPRITES + CANVAS SPARKS ==================== */
-.vfx40-spark-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 26;
-}
-.vfx40-sprite-wrap {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 25;
-  display: flex;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  will-change: transform, opacity, filter;
+  font-size: 0.62rem;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 11;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
-.vfx40-sprite-img {
-  width: 100%;
-  height: auto;
-  max-height: 92%;
-  object-fit: contain;
-  filter: drop-shadow(0 0 14px var(--v40-glow, #ffd54f)) saturate(1.12) contrast(1.05);
-  user-select: none;
-}
-
-.vfx40-sprite-wrap.anim-bloom {
-  animation: v40SpriteBloom var(--v40-dur, 1200ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40SpriteBloom {
-  0%   { transform: translate(-50%, -50%) scale(0.32); opacity: 0; filter: brightness(1.8); }
-  22%  { transform: translate(-50%, -50%) scale(1.08); opacity: 1; filter: brightness(1.22); }
-  76%  { transform: translate(-50%, -50%) scale(1.0); opacity: 1; filter: brightness(1.04); }
-  100% { transform: translate(-50%, -50%) scale(1.14); opacity: 0; filter: brightness(1); }
-}
-
-.vfx40-sprite-wrap.anim-drop {
-  animation: v40SpriteDrop var(--v40-dur, 1450ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40SpriteDrop {
-  0%   { transform: translate(-50%, -115%) scale(0.75); opacity: 0; filter: brightness(2.1); }
-  20%  { transform: translate(-50%, -48%) scale(1.06); opacity: 1; filter: brightness(1.3); }
-  78%  { transform: translate(-50%, -50%) scale(1.0); opacity: 1; filter: brightness(1.04); }
-  100% { transform: translate(-50%, -54%) scale(1.08); opacity: 0; filter: brightness(1); }
-}
-
-.vfx40-sprite-wrap.anim-vortex {
-  animation: v40SpriteVortex var(--v40-dur, 1150ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40SpriteVortex {
-  0%   { transform: translate(-50%, -50%) scale(0.35) rotate(-26deg); opacity: 0; filter: brightness(1.65); }
-  26%  { transform: translate(-50%, -50%) scale(1.06) rotate(4deg); opacity: 1; filter: brightness(1.15); }
-  78%  { transform: translate(-50%, -50%) scale(1.0) rotate(0deg); opacity: 1; filter: brightness(1.02); }
-  100% { transform: translate(-50%, -50%) scale(1.12) rotate(10deg); opacity: 0; }
-}
-
-.vfx40-sprite-wrap.anim-slash {
-  animation: v40SpriteSlash var(--v40-dur, 1100ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40SpriteSlash {
-  0%   { transform: translate(-72%, -38%) scale(0.55) skewX(-12deg); opacity: 0; filter: brightness(2.2); }
-  22%  { transform: translate(-48%, -52%) scale(1.08) skewX(2deg); opacity: 1; filter: brightness(1.25); }
-  78%  { transform: translate(-50%, -50%) scale(1.0) skewX(0deg); opacity: 1; filter: brightness(1.02); }
-  100% { transform: translate(-44%, -54%) scale(1.1); opacity: 0; }
-}
-
-.vfx40-sprite-wrap.anim-rise {
-  animation: v40SpriteRise var(--v40-dur, 1200ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes v40SpriteRise {
-  0%   { transform: translate(-50%, -22%) scale(0.7, 0.25); opacity: 0; filter: brightness(1.6); }
-  24%  { transform: translate(-50%, -52%) scale(1.05, 1.08); opacity: 1; filter: brightness(1.18); }
-  78%  { transform: translate(-50%, -50%) scale(1.0, 1.0); opacity: 1; }
-  100% { transform: translate(-50%, -56%) scale(1.06, 1.04); opacity: 0; }
-}
-
-
-
-
-
-
-
-
-
-
-
-
+.status-corner-badge.st-burn { border-color: #fb923c; }
+.status-corner-badge.st-ice { border-color: #38bdf8; }
+.status-corner-badge.st-web { border-color: #cbd5e1; }
+.status-corner-badge.st-poison { border-color: #a3e635; }
+.status-corner-badge.st-crit { border-color: #f87171; }
+.status-corner-badge.st-shield { border-color: #fde047; }
 

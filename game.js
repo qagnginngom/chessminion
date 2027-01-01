@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '16.3.0';
+const APP_VERSION = '17.0.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -475,6 +475,7 @@ function isBoardFlipped() {
   const autoFlip = (gameMode === 'online' && mySide === SIDE_XIANGQI) || (gameMode === 'ai' && aiSide === SIDE_CHESS);
   return manualBoardFlip ? !autoFlip : autoFlip;
 }
+window.__isBoardFlipped = isBoardFlipped;
 
 function cellCenterPx(r, c, w, h) {
   const flipped = isBoardFlipped();

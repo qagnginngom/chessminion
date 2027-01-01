@@ -594,7 +594,6 @@
     if (p.hp <= 0) {
       board[r][c] = null;
       removeStatusAt(r, c);
-      pushTransientFx(r, c, 'shatter', 1450);
       return true; // killed
     }
     return false;
@@ -643,8 +642,8 @@
     shields: [],     // [{ r, c, side }]
     transformed: [], // [{ r, c, origType, side, ttl }]
     poisoned: [],    // [{ r, c, side, dmg, ttl }]
-    critBuff: [],    // [{ r, c, side }] -> Berserker X2 damage buff!
-    transientFx: [], // [{ r, c, kind: 'heal'|'teleport'|'shatter', until }]
+    critBuff: [],    // [{ r, c, side }] -> Berserker splash buff!
+    isSkillAnimating: false, // V17.0.0: Cut-In -> VFX -> onImpact board apply lock
     silenceTurns: { chess: 0, xiangqi: 0 },     // Wuchang Ult: block casting skills
     drainTurns: { chess: 0, xiangqi: 0 },       // Wuchang Ult: +6 NL per move only
     sealTiles: [],                              // Oracle S1: [{ r, c, side, ttl }]
@@ -719,7 +718,7 @@
     state.transformed = [];
     state.poisoned = [];
     state.critBuff = [];
-    state.transientFx = [];
+    state.isSkillAnimating = false;
     state.silenceTurns = { chess: 0, xiangqi: 0 };
     state.drainTurns = { chess: 0, xiangqi: 0 };
     state.sealTiles = [];
@@ -746,13 +745,6 @@
   }
 
   // ==================== STATUS HELPERS ====================
-  function pushTransientFx(r, c, kind, durMs = 1400) {
-    if (!state.transientFx) state.transientFx = [];
-    const now = Date.now();
-    state.transientFx = state.transientFx.filter((fx) => fx.until > now);
-    state.transientFx.push({ r, c, kind, until: now + durMs });
-  }
-
   function isFrozenAt(r, c) {
     return state.enabled && state.frozen.some((f) => f.r === r && f.c === c && f.ttl > 0);
   }
@@ -1013,7 +1005,12 @@
         if (applyDirectDamage(board, t.r, t.c, 20)) splashKills++;
       });
       if (splashHits > 0) {
-        triggerBoardWeather('saiyan', 3200);
+        const splashTargets = [...r1Targets.slice(0, 3), ...r2Targets.slice(0, 2)];
+        window.HeroVFX40?.play('berserker', 'skill1', {
+          side: moverSide, rows, cols,
+          p1: { r: toR, c: toC },
+          targets: splashTargets,
+        });
         showToastBanner(
           '⚡ CUỒNG NỘ ĐÁNH LAN!',
           `Sóng khí quét trúng ${splashHits} quân địch (-50 HP phạm vi 1 ô, -20 HP phạm vi 2 ô)${splashKills ? ` — hạ gục ${splashKills}` : ''}!`
@@ -1055,7 +1052,6 @@
       if (bestAlly) {
         ensurePieceHp(bestAlly.p);
         bestAlly.p.hp = Math.min(bestAlly.p.maxHp, bestAlly.p.hp + 60);
-        pushTransientFx(bestAlly.r, bestAlly.c, 'heal', 1500);
       }
       window.HeroVFX40?.play('ironcavalry', 'ult', {
         side: oppSide, rows, cols,
@@ -1109,8 +1105,11 @@
         board[exit.r][exit.c] = movingPiece;
         board[toR][toC] = null;
         moveStatusMarkers(toR, toC, exit.r, exit.c);
-        pushTransientFx(toR, toC, 'teleport', 900);
-        pushTransientFx(exit.r, exit.c, 'teleport', 1100);
+        window.HeroVFX40?.play('archmage', 'skill1', {
+          side: moverSide, rows, cols,
+          p1: { r: toR, c: toC },
+          p2: { r: exit.r, c: exit.c },
+        });
         finalR = exit.r;
         finalC = exit.c;
         showToastBanner('🌀 DỊCH CHUYỂN KHÔNG GIAN!', destPiece ? 'Xuyên cổng và hạ gục mục tiêu!' : 'Quân cờ vừa xuyên qua Cổng Dịch Chuyển!');
@@ -1303,7 +1302,7 @@
 
   // ==================== SKILL CUT-IN OVERLAY & TOAST ====================
   let cutInTimer = null;
-  function playSkillCutIn(hero, skillName, isUlt = false) {
+  function playSkillCutIn(hero, skillName, isUlt = false, durationMs = null) {
     const el = document.getElementById('hero-cutin-overlay');
     if (!el) return;
     const imgEl = document.getElementById('cutin-hero-img');
@@ -1323,11 +1322,21 @@
     void el.offsetWidth;
     el.classList.add('active');
 
+    const dur = typeof durationMs === 'number' ? durationMs : (isUlt ? 1120 : 820);
     if (cutInTimer) clearTimeout(cutInTimer);
     cutInTimer = setTimeout(() => {
       el.classList.add('hidden');
       el.classList.remove('active');
-    }, isUlt ? 1400 : 1000);
+    }, dur);
+  }
+
+  function hideSkillCutIn() {
+    if (cutInTimer) { clearTimeout(cutInTimer); cutInTimer = null; }
+    const el = document.getElementById('hero-cutin-overlay');
+    if (el) {
+      el.classList.add('hidden');
+      el.classList.remove('active');
+    }
   }
 
   let toastTimer = null;
@@ -1342,10 +1351,12 @@
 
   // ==================== V12.5.1: READABLE ENEMY-HIT SKILL CARD (7s DURATION, ONLY WHEN HIT!) ====================
   const OFFENSIVE_HIT_SKILLS = new Set([
-    'shadow:ult', 'valkyrie:ult', 'wanglin:skill1', 'wanglin:ult',
-    'phoenix:skill1', 'phoenix:ult', 'dragonlord:skill1', 'dragonlord:ult',
+    'shadow:ult', 'valkyrie:ult', 'cultivator:skill1', 'cultivator:ult',
+    'empress:skill1', 'empress:ult', 'dragonlord:skill1', 'dragonlord:ult',
     'frostqueen:ult', 'thunderlord:ult', 'vampire:skill1', 'vampire:ult',
-    'berserker:ult', 'venom:skill1', 'venom:ult', 'lubu:ult', 'chronomancer:ult',
+    'berserker:ult', 'venom:skill1', 'venom:ult', 'lubu:ult', 'archmage:ult',
+    'wuchang:skill1', 'wuchang:ult', 'oracle:skill1', 'oracle:ult',
+    'stoneguard:skill1', 'stoneguard:ult', 'ironcavalry:ult',
   ]);
   let enemyHitTimer = null;
   let lastSeenHitEventId = 0;
@@ -1468,7 +1479,7 @@
     return false;
   }
 
-  function finishSkillCast(side, slot, hero, energySpent, fromCopySlot = false) {
+  function finishSkillCast(side, slot, hero, energySpent, fromCopySlot = false, skipCutIn = false) {
     state.energy[side] = Math.max(0, (state.energy[side] || 0) - energySpent);
     if (fromCopySlot) {
       state.copiedSkill[side] = null;
@@ -1500,10 +1511,75 @@
       state.lastHitEvent = null;
     }
 
-    playSkillCutIn(hero, skObj.name, slot === 'ult');
-    triggerBoardWeather(getHeroWeatherKind(hero.id, slot), 3200);
+    if (!skipCutIn) playSkillCutIn(hero, skObj.name, slot === 'ult');
     updateSkillHUD();
     window.__syncOnlineHeroState?.();
+  }
+
+  // ==================== V17.0.0: 3-PHASE SKILL SEQUENCE (CUT-IN -> VFX -> ON-IMPACT APPLY) ====================
+  function runSkillSequence({ hero, slot, side, vfxOpts, applyFn, onRender }) {
+    const isUlt = slot === 'ult';
+    const skObj = isUlt ? hero.ult : hero.skill1;
+    const cutInMs = isUlt ? 1120 : 820;
+    const vfxDur = window.HeroVFX40?.getDuration ? window.HeroVFX40.getDuration(hero.id, slot) : 1000;
+
+    state.isSkillAnimating = true;
+    state.targeting = null;
+    state.copyPickerOpen = false;
+    updateSkillHUD();
+    onRender?.();
+
+    let applied = false;
+    let released = false;
+    const safeApply = () => {
+      if (applied) return;
+      applied = true;
+      try {
+        applyFn?.();
+      } finally {
+        updateSkillHUD();
+        onRender?.();
+        window.__syncOnlineHeroState?.();
+      }
+    };
+    const safeRelease = () => {
+      if (released) return;
+      released = true;
+      state.isSkillAnimating = false;
+      updateSkillHUD();
+    };
+
+    // Safety fallback in case tab is backgrounded / RAF paused
+    const safetyTimer = setTimeout(() => {
+      hideSkillCutIn();
+      safeApply();
+      safeRelease();
+    }, cutInMs + vfxDur + 900);
+
+    // Phase 1: Cut-In (portrait + skill name) — board untouched!
+    playSkillCutIn(hero, skObj.name, isUlt, cutInMs);
+
+    // Phase 2: Bespoke Retina Canvas 2D VFX anchored on exact DOM cells
+    setTimeout(() => {
+      hideSkillCutIn();
+      if (window.HeroVFX40?.play) {
+        window.HeroVFX40.play(hero.id, slot, {
+          ...(vfxOpts || {}),
+          side,
+          // Phase 3: Mutate board RIGHT AT the peak impact frame!
+          onImpact: () => safeApply(),
+          onDone: () => {
+            clearTimeout(safetyTimer);
+            safeApply();
+            safeRelease();
+          },
+        });
+      } else {
+        clearTimeout(safetyTimer);
+        safeApply();
+        safeRelease();
+      }
+    }, cutInMs);
   }
 
   function createSnapshot() {
@@ -1592,19 +1668,38 @@
     }
   }
 
-  function executeInstantSkill(side, slot, hero, board, rows, cols, capturedList, overrideCost = null, fromCopySlot = false) {
+  function executeInstantSkill(side, slot, hero, board, rows, cols, capturedList, overrideCost = null, fromCopySlot = false, onRender = null) {
+    if (state.isSkillAnimating) return;
     const oppSide = side === 'chess' ? 'xiangqi' : 'chess';
     const cost = overrideCost !== null ? overrideCost : (slot === 'ult' ? hero.ult.cost : hero.skill1.cost);
     const skName = slot === 'ult' ? hero.ult.name : hero.skill1.name;
     window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skName} (-${cost} NL)`, side);
 
+    // Pre-sample exact target coordinates BEFORE board mutation so VFX hits real pieces!
+    const vfxOpts = { side, rows, cols, p1: null, p2: null, targets: [], allies: [] };
+    let applyFn = () => {};
+
     if (hero.id === 'lubu' && slot === 'ult') {
-      state.extraTurns[side] += 1;
-      triggerCinemaClock();
-      showToastBanner('💥 VÔ SONG LOẠN VŨ (-120 NL)!', 'Lữ Bố kích hoạt Nhị Liên Kích — đi liên tiếp 2 nước!');
+      applyFn = () => {
+        state.extraTurns[side] += 1;
+        showToastBanner('💥 VÔ SONG LOẠN VŨ (-120 NL)!', 'Lữ Bố kích hoạt Nhị Liên Kích — đi liên tiếp 2 nước!');
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'ronin' && slot === 'ult') {
-      state.windBuffTurns[side] = 2;
-      showToastBanner('🌪️ TRẢM PHONG NHẤT KÍCH (-120 NL)!', 'Toàn phe mở khóa tầm đánh siêu tốc trong 2 lượt!');
+      const allies = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = board[r][c];
+          if (p && p.side === side && p.type !== 'K' && p.type !== 'k') allies.push({ r, c });
+        }
+      }
+      vfxOpts.allies = allies;
+      vfxOpts.p1 = allies[0] || null;
+      applyFn = () => {
+        state.windBuffTurns[side] = 2;
+        showToastBanner('🌪️ TRẢM PHONG NHẤT KÍCH (-120 NL)!', 'Toàn phe mở khóa tầm đánh siêu tốc trong 2 lượt!');
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'cultivator' && slot === 'ult') {
       const enemies = [];
       const allies = [];
@@ -1619,12 +1714,19 @@
       }
       enemies.sort((a, b) => b.val - a.val);
       allies.sort((a, b) => b.val - a.val);
+      const topEnemies = enemies.slice(0, 2);
       const bestAlly = allies[0] || null;
-      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1, kind: 'web' }));
-      if (bestAlly && !state.powerTiles.some((pt) => pt.r === bestAlly.r && pt.c === bestAlly.c)) {
-        state.powerTiles.push({ r: bestAlly.r, c: bestAlly.c });
-      }
-      showToastBanner('❄️ HÔ PHONG HOÁN VŨ (-120 NL)!', 'Khóa chân 2 quân địch mạnh nhất 1 lượt & tạo Ô Tăng Lực ×2 dưới quân mạnh nhất của bạn!');
+      vfxOpts.targets = topEnemies.map((e) => ({ r: e.r, c: e.c }));
+      vfxOpts.allies = bestAlly ? [{ r: bestAlly.r, c: bestAlly.c }] : [];
+      vfxOpts.p1 = bestAlly ? { r: bestAlly.r, c: bestAlly.c } : (topEnemies[0] || null);
+      applyFn = () => {
+        topEnemies.forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1, kind: 'web' }));
+        if (bestAlly && !state.powerTiles.some((pt) => pt.r === bestAlly.r && pt.c === bestAlly.c)) {
+          state.powerTiles.push({ r: bestAlly.r, c: bestAlly.c });
+        }
+        showToastBanner('❄️ HÔ PHONG HOÁN VŨ (-120 NL)!', 'Khóa chân 2 quân địch mạnh nhất 1 lượt & tạo Ô Tăng Lực ×2 dưới quân mạnh nhất của bạn!');
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'frostqueen' && slot === 'ult') {
       let kr = side === 'chess' ? rows - 1 : 0;
       let kc = Math.floor(cols / 2);
@@ -1645,20 +1747,39 @@
         }
       }
       enemies.sort((a, b) => a.dist - b.dist);
-      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1, kind: 'ice' }));
-      if (allyToShield) state.shields.push({ r: allyToShield.r, c: allyToShield.c, side });
-      showToastBanner('❄️ VĨNH HẰNG BĂNG GIỚI (-120 NL)!', 'Đóng băng 2 quân địch gần Vua/Tướng nhất 1 lượt & bọc Khiên Băng!');
+      const topEnemies = enemies.slice(0, 2);
+      vfxOpts.targets = topEnemies.map((e) => ({ r: e.r, c: e.c }));
+      vfxOpts.allies = allyToShield ? [allyToShield] : [];
+      vfxOpts.p1 = { r: kr, c: kc };
+      applyFn = () => {
+        topEnemies.forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1, kind: 'ice' }));
+        if (allyToShield) state.shields.push({ r: allyToShield.r, c: allyToShield.c, side });
+        showToastBanner('❄️ VĨNH HẰNG BĂNG GIỚI (-120 NL)!', 'Đóng băng 2 quân địch gần Vua/Tướng nhất 1 lượt & bọc Khiên Băng!');
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'archmage' && slot === 'skill1') {
-      spawnDynamicTerrain(board, rows, cols);
-      showToastBanner('🌀 MỞ CỔNG THỜI KHÔNG (-35 NL)!', 'Cặp Cổng Dịch Chuyển vừa được tái định vị!');
+      const midTop = Math.max(2, Math.floor(rows / 2) - 2);
+      const midBot = Math.min(rows - 3, Math.floor(rows / 2) + 1);
+      const pTop = randomEmptyCells(board, rows, cols, 1, midTop, Math.floor(rows / 2) - 1);
+      const pBot = randomEmptyCells(board, rows, cols, 1, Math.floor(rows / 2), midBot, pTop);
+      const nextPortals = (pTop.length && pBot.length) ? [pTop[0], pBot[0]] : (state.portals || []);
+      vfxOpts.p1 = nextPortals[0] || null;
+      vfxOpts.p2 = nextPortals[1] || null;
+      applyFn = () => {
+        if (pTop.length && pBot.length) state.portals = [pTop[0], pBot[0]];
+        else spawnDynamicTerrain(board, rows, cols);
+        showToastBanner('🌀 MỞ CỔNG THỜI KHÔNG (-35 NL)!', 'Cặp Cổng Dịch Chuyển vừa được tái định vị!');
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'archmage' && slot === 'ult') {
-      state.extraTurns[side] += 1;
-      if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
-      state.noRoyalKillTurn[side] = true;
-      triggerCinemaClock();
-      showToastBanner('⏳ NGƯNG ĐỌNG THỜI KHÔNG (-120 NL)!', 'Nhận thêm 1 lượt đi liên tiếp (cấm chiếu bí / ăn Vua–Tướng trong lượt thêm)!');
+      applyFn = () => {
+        state.extraTurns[side] += 1;
+        if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
+        state.noRoyalKillTurn[side] = true;
+        showToastBanner('⏳ NGƯNG ĐỌNG THỜI KHÔNG (-120 NL)!', 'Nhận thêm 1 lượt đi liên tiếp (cấm chiếu bí / ăn Vua–Tướng trong lượt thêm)!');
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'paladin' && slot === 'ult') {
-      // AI / automatic fallback: pick the strongest fallen piece from EITHER side!
       const candidates = [];
       [side, oppSide].forEach((srcSide) => {
         const list = capturedList?.[srcSide] || [];
@@ -1669,21 +1790,24 @@
       });
       candidates.sort((a, b) => b.val - a.val);
       const spot = findRandomSpotNearRoyal(board, rows, cols, side);
-      if (spot) {
-        const chosen = candidates[0];
-        const rawType = chosen ? chosen.type : (side === 'chess' ? 'N' : 'c');
-        const finalType = mapReviveTypeForSide(rawType, side);
-        const st = getPieceStats(finalType);
-        board[spot.r][spot.c] = { type: finalType, side, revealed: true, hp: st.hp, maxHp: st.hp };
-        if (chosen && capturedList?.[chosen.srcSide]) {
-          capturedList[chosen.srcSide].splice(chosen.idx, 1);
+      vfxOpts.p1 = spot;
+      applyFn = () => {
+        if (spot) {
+          const chosen = candidates[0];
+          const rawType = chosen ? chosen.type : (side === 'chess' ? 'N' : 'c');
+          const finalType = mapReviveTypeForSide(rawType, side);
+          const st = getPieceStats(finalType);
+          board[spot.r][spot.c] = { type: finalType, side, revealed: true, hp: st.hp, maxHp: st.hp };
+          if (chosen && capturedList?.[chosen.srcSide]) {
+            capturedList[chosen.srcSide].splice(chosen.idx, 1);
+          }
+          const info = REVIVE_PIECE_INFO[finalType] || { sym: '✨', name: 'Chiến binh' };
+          showToastBanner('✨ THÁNH QUANG PHỤC SINH (-120 NL)!', `Hồi sinh ${info.sym} ${info.name} tại ô ngẫu nhiên xung quanh Vua/Tướng!`);
+        } else {
+          showToastBanner('⚠️ KHÔNG CÒN Ô TRỐNG!', 'Không có ô trống quanh Vua/Tướng để hồi sinh!');
         }
-        pushTransientFx(spot.r, spot.c, 'heal', 1600);
-        const info = REVIVE_PIECE_INFO[finalType] || { sym: '✨', name: 'Chiến binh' };
-        showToastBanner('✨ THÁNH QUANG PHỤC SINH (-120 NL)!', `Hồi sinh ${info.sym} ${info.name} tại ô ngẫu nhiên xung quanh Vua/Tướng!`);
-      } else {
-        showToastBanner('⚠️ KHÔNG CÒN Ô TRỐNG!', 'Không có ô trống quanh Vua/Tướng để hồi sinh!');
-      }
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'vampire' && slot === 'ult') {
       const enemies = [];
       const allies = [];
@@ -1697,58 +1821,74 @@
         }
       }
       enemies.sort((a, b) => a.distMid - b.distMid);
-      let drained = 0;
-      enemies.slice(0, 3).forEach((e) => {
-        applyDirectDamage(board, e.r, e.c, 55);
-        drained += 55;
-      });
-      if (allies.length && drained > 0) {
-        const healEach = Math.ceil(drained / allies.length);
-        allies.forEach(({ p: a, r: ar, c: ac }) => {
-          a.hp = Math.min(a.maxHp, a.hp + healEach);
-          pushTransientFx(ar, ac, 'heal', 1500);
+      const topEnemies = enemies.slice(0, 3);
+      vfxOpts.targets = topEnemies.map((e) => ({ r: e.r, c: e.c }));
+      vfxOpts.allies = allies.map((a) => ({ r: a.r, c: a.c }));
+      vfxOpts.p1 = topEnemies[0] || null;
+      applyFn = () => {
+        let drained = 0;
+        topEnemies.forEach((e) => {
+          applyDirectDamage(board, e.r, e.c, 55);
+          drained += 55;
         });
-      }
-      showToastBanner('🩸 HUYẾT NGUYỆT TRẬN (-120 NL)!', `Hút máu ${Math.min(3, enemies.length)} quân địch & hồi sáng lại đồng minh!`);
+        if (allies.length && drained > 0) {
+          const healEach = Math.ceil(drained / allies.length);
+          allies.forEach(({ p: a }) => {
+            a.hp = Math.min(a.maxHp, a.hp + healEach);
+          });
+        }
+        showToastBanner('🩸 HUYẾT NGUYỆT TRẬN (-120 NL)!', `Hút máu ${topEnemies.length} quân địch & hồi sáng lại đồng minh!`);
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'healer' && slot === 'ult') {
-      let healed = 0;
+      const allies = [];
       const majors = [];
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const p = board[r][c];
           if (!p || p.side !== side) continue;
           ensurePieceHp(p);
-          const healAmt = Math.round(p.maxHp * 0.65);
-          if (p.hp < p.maxHp) {
-            healed++;
-            pushTransientFx(r, c, 'heal', 1500);
-          }
-          p.hp = Math.min(p.maxHp, p.hp + healAmt);
-          state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
+          allies.push({ p, r, c });
           if (['R', 'r', 'Q', 'c', 'N', 'h'].includes(p.type)) majors.push({ p, r, c });
         }
       }
-      majors.slice(0, 2).forEach(({ p: m, r: mr, c: mc }) => {
-        m.maxHp += 50;
-        m.hp = Math.min(m.maxHp, m.hp + 50);
-        pushTransientFx(mr, mc, 'heal', 1500);
-      });
-      showToastBanner('💚 THÁNH TUYỀN PHỔ ĐỘ (-120 NL)!', `Hồi +65% Max HP & giải độc toàn quân (${healed} quân hồi phục) + tăng +50 Max HP cho 2 chủ lực!`);
+      vfxOpts.allies = allies.map((a) => ({ r: a.r, c: a.c }));
+      vfxOpts.p1 = majors[0] ? { r: majors[0].r, c: majors[0].c } : (allies[0] ? { r: allies[0].r, c: allies[0].c } : null);
+      applyFn = () => {
+        let healed = 0;
+        allies.forEach(({ p, r, c }) => {
+          const healAmt = Math.round(p.maxHp * 0.65);
+          if (p.hp < p.maxHp) healed++;
+          p.hp = Math.min(p.maxHp, p.hp + healAmt);
+          state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
+        });
+        majors.slice(0, 2).forEach(({ p: m }) => {
+          m.maxHp += 50;
+          m.hp = Math.min(m.maxHp, m.hp + 50);
+        });
+        showToastBanner('💚 THÁNH TUYỀN PHỔ ĐỘ (-120 NL)!', `Hồi +65% Max HP & giải độc toàn quân (${healed} quân hồi phục) + tăng +50 Max HP cho 2 chủ lực!`);
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'berserker' && slot === 'ult') {
-      let hits = 0;
-      let kills = 0;
+      const woundedEnemies = [];
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const p = board[r][c];
           if (!p || p.side !== oppSide || p.type === 'K' || p.type === 'k') continue;
           ensurePieceHp(p);
-          if (p.hp < p.maxHp) {
-            hits++;
-            if (applyDirectDamage(board, r, c, 100)) kills++;
-          }
+          if (p.hp < p.maxHp) woundedEnemies.push({ r, c });
         }
       }
-      showToastBanner('💢 ĐỊA CHẤN HỦY DIỆT (-120 NL)!', hits ? `Gây 100 sát thương chuẩn lên ${hits} quân địch mất máu (${kills} hạ gục)!` : 'Chưa có quân địch nào mất máu trên bàn cờ!');
+      vfxOpts.targets = woundedEnemies;
+      vfxOpts.p1 = woundedEnemies[0] || null;
+      applyFn = () => {
+        let kills = 0;
+        woundedEnemies.forEach((e) => {
+          if (applyDirectDamage(board, e.r, e.c, 100)) kills++;
+        });
+        showToastBanner('💢 ĐỊA CHẤN HỦY DIỆT (-120 NL)!', woundedEnemies.length ? `Gây 100 sát thương chuẩn lên ${woundedEnemies.length} quân địch mất máu (${kills} hạ gục)!` : 'Chưa có quân địch nào mất máu trên bàn cờ!');
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'venom' && slot === 'ult') {
       const enemies = [];
       for (let r = 0; r < rows; r++) {
@@ -1760,47 +1900,68 @@
         }
       }
       enemies.sort((a, b) => b.hp - a.hp);
-      enemies.slice(0, 3).forEach((e) => {
-        state.poisoned = state.poisoned.filter((po) => !(po.r === e.r && po.c === e.c));
-        state.poisoned.push({ r: e.r, c: e.c, side: oppSide, dmg: 35, ttl: 3 });
-      });
-      showToastBanner('☠️ VẠN ĐỘC PHỆ TÂM (-120 NL)!', `Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên ${Math.min(3, enemies.length)} quân địch!`);
+      const topEnemies = enemies.slice(0, 3);
+      vfxOpts.targets = topEnemies.map((e) => ({ r: e.r, c: e.c }));
+      vfxOpts.p1 = topEnemies[0] || null;
+      applyFn = () => {
+        topEnemies.forEach((e) => {
+          state.poisoned = state.poisoned.filter((po) => !(po.r === e.r && po.c === e.c));
+          state.poisoned.push({ r: e.r, c: e.c, side: oppSide, dmg: 35, ttl: 3 });
+        });
+        showToastBanner('☠️ VẠN ĐỘC PHỆ TÂM (-120 NL)!', `Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên ${topEnemies.length} quân địch!`);
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'wuchang' && slot === 'ult') {
-      if (!state.silenceTurns) state.silenceTurns = { chess: 0, xiangqi: 0 };
-      if (!state.drainTurns) state.drainTurns = { chess: 0, xiangqi: 0 };
-      state.silenceTurns[oppSide] = 2;
-      state.drainTurns[oppSide] = 2;
-      const beforeTraps = state.traps.length;
-      state.traps = state.traps.filter((t) => {
-        if (t.side === side) return true;
-        for (let rr = 0; rr < rows; rr++) {
-          for (let cc = 0; cc < cols; cc++) {
-            const p = board[rr]?.[cc];
-            if (p && p.side === side && Math.max(Math.abs(rr - t.r), Math.abs(cc - t.c)) <= 2) return false;
+      const oppTraps = state.traps.filter((t) => t.side !== side);
+      vfxOpts.targets = oppTraps.slice(0, 4).map((t) => ({ r: t.r, c: t.c }));
+      applyFn = () => {
+        if (!state.silenceTurns) state.silenceTurns = { chess: 0, xiangqi: 0 };
+        if (!state.drainTurns) state.drainTurns = { chess: 0, xiangqi: 0 };
+        state.silenceTurns[oppSide] = 2;
+        state.drainTurns[oppSide] = 2;
+        const beforeTraps = state.traps.length;
+        state.traps = state.traps.filter((t) => {
+          if (t.side === side) return true;
+          for (let rr = 0; rr < rows; rr++) {
+            for (let cc = 0; cc < cols; cc++) {
+              const p = board[rr]?.[cc];
+              if (p && p.side === side && Math.max(Math.abs(rr - t.r), Math.abs(cc - t.c)) <= 2) return false;
+            }
           }
-        }
-        return true;
-      });
-      const cleared = beforeTraps - state.traps.length;
-      showToastBanner(
-        '⚖️ QUỶ MÔN TỊCH DIỆT (-120 NL)!',
-        `Áp 2 lượt Khóa Chiêu + Suy Kiệt NL (+6 NL/nước)${cleared ? ` & xóa ${cleared} bẫy ẩn địch!` : '!'}`
-      );
+          return true;
+        });
+        const cleared = beforeTraps - state.traps.length;
+        showToastBanner(
+          '⚖️ QUỶ MÔN TỊCH DIỆT (-120 NL)!',
+          `Áp 2 lượt Khóa Chiêu + Suy Kiệt NL (+6 NL/nước)${cleared ? ` & xóa ${cleared} bẫy ẩn địch!` : '!'}`
+        );
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
     } else if (hero.id === 'ironcavalry' && slot === 'ult') {
-      if (!state.counterOrder) state.counterOrder = { chess: null, xiangqi: null };
-      state.counterOrder[side] = { turns: 2, charges: 2 };
-      showToastBanner('⚔️ QUÂN LỆNH PHẢN CÔNG (-120 NL)!', '2 lượt (tối đa 2 lần): bị ăn quân sẽ phản -70 HP kẻ ăn, hồi +60 HP đồng minh & +30 NL!');
+      const allies = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = board[r][c];
+          if (p && p.side === side && p.type !== 'K' && p.type !== 'k') allies.push({ r, c });
+        }
+      }
+      vfxOpts.allies = allies.slice(0, 5);
+      vfxOpts.p1 = allies[0] || null;
+      applyFn = () => {
+        if (!state.counterOrder) state.counterOrder = { chess: null, xiangqi: null };
+        state.counterOrder[side] = { turns: 2, charges: 2 };
+        showToastBanner('⚔️ QUÂN LỆNH PHẢN CÔNG (-120 NL)!', '2 lượt (tối đa 2 lần): bị ăn quân sẽ phản -70 HP kẻ ăn, hồi +60 HP đồng minh & +30 NL!');
+        finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
+      };
+    } else {
+      applyFn = () => finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
     }
 
-    window.HeroVFX40?.play(hero.id, slot, {
-      side, rows, cols,
-      p1: state.portals?.[0] || null,
-      p2: state.portals?.[1] || null,
-    });
-    finishSkillCast(side, slot, hero, cost, fromCopySlot);
+    runSkillSequence({ hero, slot, side, vfxOpts, applyFn, onRender });
   }
 
   function handleSkillTargetClick(r, c, board, rows, cols, onRender) {
+    if (state.isSkillAnimating) return true;
     const tgt = state.targeting;
     if (!tgt) return false;
     const hero = getHero(tgt.heroId);
@@ -1856,254 +2017,362 @@
       }
     }
 
+    // Freeze targeting snapshot before runSkillSequence clears state.targeting
+    const castSide = tgt.side;
+    const castSlot = tgt.slot;
+    const fromCopySlot = Boolean(tgt.fromCopySlot);
+    const firstCell = tgt.firstCell ? { r: tgt.firstCell.r, c: tgt.firstCell.c } : null;
     const targetPiece = board[r]?.[c];
-    const sourcePiece = tgt.firstCell ? board[tgt.firstCell.r]?.[tgt.firstCell.c] : null;
-    let energySpent = tgt.fromCopySlot
+    const sourcePiece = firstCell ? board[firstCell.r]?.[firstCell.c] : null;
+    let energySpent = fromCopySlot
       ? 0
-      : (hero.id === 'wukong' && tgt.slot === 'skill1' && sourcePiece
+      : (hero.id === 'wukong' && castSlot === 'skill1' && sourcePiece
         ? getWukongTeleportCost(sourcePiece)
         : (skill.dynamicCost ? getDynamicPieceEnergyCost(targetPiece) : skill.cost));
-    window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skill.name}${energySpent ? ` (-${energySpent} NL)` : ' (Sao Chép)'}`, tgt.side);
+    window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skill.name}${energySpent ? ` (-${energySpent} NL)` : ' (Sao Chép)'}`, castSide);
 
-    let vfxExtraP2 = null;
-    if (hero.id === 'lubu' && tgt.slot === 'skill1') {
-      state.hunBuffCell = { r, c, side: tgt.side };
-      showToastBanner('🔥 CHIẾN HỒN LỮ BỐ (-55 NL)!', 'Quân được chọn ăn địch lượt này sẽ được đi thêm 1 nước!');
-    } else if (hero.id === 'wukong' && tgt.slot === 'skill1' && tgt.firstCell) {
-      const moving = board[tgt.firstCell.r][tgt.firstCell.c];
-      if (moving) {
-        ensurePieceHp(moving);
-        moving.hp = Math.max(1, moving.hp - 20);
-      }
-      board[r][c] = moving;
-      board[tgt.firstCell.r][tgt.firstCell.c] = null;
-      moveStatusMarkers(tgt.firstCell.r, tgt.firstCell.c, r, c);
-      pushTransientFx(tgt.firstCell.r, tgt.firstCell.c, 'teleport', 950);
-      pushTransientFx(r, c, 'teleport', 1100);
-      if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
-      state.noRoyalKillTurn[tgt.side] = true;
-      showToastBanner(`☁️ CÂN ĐẨU VÂN (-${energySpent} NL, -20 HP)!`, 'Dịch chuyển thành công! (Không thể ăn Vua/Tướng địch trong nước này)');
-    } else if (hero.id === 'wukong' && tgt.slot === 'ult') {
-      // Rebalanced Wukong Ult: 3-turn temporary Rook transformation!
-      const origType = targetPiece.type;
-      board[r][c].type = tgt.side === 'chess' ? 'R' : 'r';
-      state.transformed = state.transformed.filter((tr) => !(tr.r === r && tr.c === c));
-      state.transformed.push({ r, c, origType, side: tgt.side, ttl: 3 });
-      showToastBanner('🐒 72 PHÉP BIẾN HÓA (-120 NL)!', 'Tốt hóa thân thành Xe trong 3 lượt!');
-    } else if (hero.id === 'shadow' && tgt.slot === 'skill1') {
-      state.traps.push({ r, c, side: tgt.side, kind: 'shadow', ttl: 5 });
-      showToastBanner('🪤 ĐẶT ÁM ẢNH BẪY (-45 NL)!', 'Bẫy ẩn trói chân 1 lượt đã được gài!');
-    } else if (hero.id === 'shadow' && tgt.slot === 'ult') {
-      const killed = applyDirectDamage(board, r, c, 120);
-      showToastBanner(
-        `💥 ẢNH BỘ XUYÊN TÂM (-${energySpent} NL)!`,
-        killed ? 'Gây -120 HP cố định — hạ gục mục tiêu thành công!' : 'Gây -120 HP cố định lên mục tiêu (địch vẫn trụ được)!'
-      );
-    } else if (hero.id === 'valkyrie' && tgt.slot === 'skill1') {
-      state.shields.push({ r, c, side: tgt.side, reflectDmg: 40 });
-      showToastBanner('🛡️ KHIÊN PHẢN KIẾM (-50 NL)!', 'Miễn nhiễm 1 lần bị ăn & phản -40 HP lên kẻ tấn công khi vỡ khiên!');
-    } else if (hero.id === 'valkyrie' && tgt.slot === 'ult') {
-      // Rebalanced Valkyrie Ult: Freeze ANY selected enemy (80-120 NL) for 2 turns + shield 2 allies!
-      state.frozen.push({ r, c, ttl: 2, kind: 'ice' });
-      const allies = [];
+    // Pre-sample exact coordinates & stochastic outcomes BEFORE board mutation!
+    const vfxOpts = {
+      side: castSide,
+      rows,
+      cols,
+      p1: firstCell || { r, c },
+      p2: firstCell ? { r, c } : null,
+      targets: [],
+      allies: [],
+      missed: false,
+      refunded: false,
+    };
+    let applyFn = () => {};
+
+    if (hero.id === 'lubu' && castSlot === 'skill1') {
+      applyFn = () => {
+        state.hunBuffCell = { r, c, side: castSide };
+        showToastBanner('🔥 CHIẾN HỒN LỮ BỐ (-55 NL)!', 'Quân được chọn ăn địch lượt này sẽ được đi thêm 1 nước!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'wukong' && castSlot === 'skill1' && firstCell) {
+      vfxOpts.p1 = firstCell;
+      vfxOpts.p2 = { r, c };
+      applyFn = () => {
+        const moving = board[firstCell.r]?.[firstCell.c];
+        if (moving) {
+          ensurePieceHp(moving);
+          moving.hp = Math.max(1, moving.hp - 20);
+        }
+        board[r][c] = moving;
+        board[firstCell.r][firstCell.c] = null;
+        moveStatusMarkers(firstCell.r, firstCell.c, r, c);
+        if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
+        state.noRoyalKillTurn[castSide] = true;
+        showToastBanner(`☁️ CÂN ĐẨU VÂN (-${energySpent} NL, -20 HP)!`, 'Dịch chuyển thành công! (Không thể ăn Vua/Tướng địch trong nước này)');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'wukong' && castSlot === 'ult') {
+      applyFn = () => {
+        if (board[r]?.[c]) {
+          const origType = board[r][c].type;
+          board[r][c].type = castSide === 'chess' ? 'R' : 'r';
+          state.transformed = state.transformed.filter((tr) => !(tr.r === r && tr.c === c));
+          state.transformed.push({ r, c, origType, side: castSide, ttl: 3 });
+        }
+        showToastBanner('🐒 72 PHÉP BIẾN HÓA (-120 NL)!', 'Tốt hóa thân thành Xe trong 3 lượt!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'shadow' && castSlot === 'skill1') {
+      applyFn = () => {
+        state.traps.push({ r, c, side: castSide, kind: 'shadow', ttl: 5 });
+        showToastBanner('🪤 ĐẶT ÁM ẢNH BẪY (-45 NL)!', 'Bẫy ẩn trói chân 1 lượt đã được gài!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'shadow' && castSlot === 'ult') {
+      applyFn = () => {
+        const killed = applyDirectDamage(board, r, c, 120);
+        showToastBanner(
+          `💥 ẢNH BỘ XUYÊN TÂM (-${energySpent} NL)!`,
+          killed ? 'Gây -120 HP cố định — hạ gục mục tiêu thành công!' : 'Gây -120 HP cố định lên mục tiêu (địch vẫn trụ được)!'
+        );
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'valkyrie' && castSlot === 'skill1') {
+      applyFn = () => {
+        state.shields.push({ r, c, side: castSide, reflectDmg: 40 });
+        showToastBanner('🛡️ KHIÊN PHẢN KIẾM (-50 NL)!', 'Miễn nhiễm 1 lần bị ăn & phản -40 HP lên kẻ tấn công khi vỡ khiên!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'valkyrie' && castSlot === 'ult') {
+      const shieldAllies = [];
       for (let ar = 0; ar < rows; ar++) {
         for (let ac = 0; ac < cols; ac++) {
           const ap = board[ar][ac];
-          if (ap && ap.side === tgt.side && ap.type !== 'K' && ap.type !== 'k' && !hasShieldAt(ar, ac)) {
-            allies.push({ r: ar, c: ac });
+          if (ap && ap.side === castSide && ap.type !== 'K' && ap.type !== 'k' && !hasShieldAt(ar, ac)) {
+            shieldAllies.push({ r: ar, c: ac });
           }
         }
       }
-      allies.slice(0, 2).forEach((a) => state.shields.push({ r: a.r, c: a.c, side: tgt.side, reflectDmg: 40 }));
-      showToastBanner(`❄️ THÁNH KIẾM PHÁN QUYẾT (-${energySpent} NL)!`, 'Đóng băng mục tiêu 2 lượt & bọc 2 Khiên Phản Kiếm (-40 HP) cho đồng minh!');
-    } else if (hero.id === 'ronin' && tgt.slot === 'skill1' && tgt.firstCell) {
-      const p1 = board[tgt.firstCell.r][tgt.firstCell.c];
-      const p2 = board[r][c];
-      board[tgt.firstCell.r][tgt.firstCell.c] = p2;
-      board[r][c] = p1;
-      swapStatusMarkers(tgt.firstCell.r, tgt.firstCell.c, r, c);
-      pushTransientFx(tgt.firstCell.r, tgt.firstCell.c, 'teleport', 1050);
-      pushTransientFx(r, c, 'teleport', 1050);
-      showToastBanner('🌪️ HOÁN ẢNH PHONG BỘ (-45 NL)!', 'Hai quân cờ đã hoán đổi vị trí tức thì!');
-    } else if (hero.id === 'cultivator' && tgt.slot === 'skill1') {
-      // Rebalanced Wang Lin Skill 1: Lock enemy for 1 turn only!
-      state.frozen.push({ r, c, ttl: 1, kind: 'web' });
-      showToastBanner('🕸️ CẤM CHẾ ẤN (-55 NL)!', 'Đã trói chân quân địch trong 1 lượt!');
-    } else if (hero.id === 'empress' && tgt.slot === 'skill1') {
-      state.fireTiles.push({ r, c, side: tgt.side, kind: 'block', ttl: 3 });
-      showToastBanner('🔥 ĐỊA NGỤC HỎA ẤN (-40 NL)!', 'Ô chiến trường bị phong tỏa bởi ngọn lửa 3 lượt!');
-    } else if (hero.id === 'empress' && tgt.slot === 'ult') {
-      const targets = tgt.firstCell ? [tgt.firstCell, { r, c }] : [{ r, c }];
-      let kills = 0;
-      targets.forEach((pt) => {
-        if (applyDirectDamage(board, pt.r, pt.c, 45)) kills++;
-        state.fireTiles = state.fireTiles.filter((f) => !(f.r === pt.r && f.c === pt.c));
-        state.fireTiles.push({ r: pt.r, c: pt.c, side: tgt.side, kind: 'burn', dmg: 40, ttl: 4 });
-      });
-      showToastBanner(
-        '🔥 PHƯỢNG HOÀNG LIÊU NGUYÊN (-120 NL)!',
-        `Đốt -45 HP lên ${targets.length} quân gần sông${kills ? ` (${kills} hạ gục)` : ''} & để lại Vệt Lửa (-40 HP/lượt, phe ta -20 HP/lượt)!`
-      );
-    } else if (hero.id === 'dragonlord' && tgt.slot === 'skill1') {
-      const pushDir = tgt.side === 'chess' ? -1 : 1;
+      const pickedAllies = shieldAllies.slice(0, 2);
+      vfxOpts.allies = pickedAllies;
+      applyFn = () => {
+        state.frozen.push({ r, c, ttl: 2, kind: 'ice' });
+        pickedAllies.forEach((a) => state.shields.push({ r: a.r, c: a.c, side: castSide, reflectDmg: 40 }));
+        showToastBanner(`❄️ THÁNH KIẾM PHÁN QUYẾT (-${energySpent} NL)!`, 'Đóng băng mục tiêu 2 lượt & bọc 2 Khiên Phản Kiếm (-40 HP) cho đồng minh!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'ronin' && castSlot === 'skill1' && firstCell) {
+      vfxOpts.p1 = firstCell;
+      vfxOpts.p2 = { r, c };
+      applyFn = () => {
+        const p1 = board[firstCell.r][firstCell.c];
+        const p2 = board[r][c];
+        board[firstCell.r][firstCell.c] = p2;
+        board[r][c] = p1;
+        swapStatusMarkers(firstCell.r, firstCell.c, r, c);
+        showToastBanner('🌪️ HOÁN ẢNH PHONG BỘ (-45 NL)!', 'Hai quân cờ đã hoán đổi vị trí tức thì!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'cultivator' && castSlot === 'skill1') {
+      applyFn = () => {
+        state.frozen.push({ r, c, ttl: 1, kind: 'web' });
+        showToastBanner('🕸️ CẤM CHẾ ẤN (-55 NL)!', 'Đã trói chân quân địch trong 1 lượt!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'empress' && castSlot === 'skill1') {
+      applyFn = () => {
+        state.fireTiles.push({ r, c, side: castSide, kind: 'block', ttl: 3 });
+        showToastBanner('🔥 ĐỊA NGỤC HỎA ẤN (-40 NL)!', 'Ô chiến trường bị phong tỏa bởi ngọn lửa 3 lượt!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'empress' && castSlot === 'ult') {
+      const targets = firstCell ? [firstCell, { r, c }] : [{ r, c }];
+      vfxOpts.targets = targets;
+      applyFn = () => {
+        let kills = 0;
+        targets.forEach((pt) => {
+          if (applyDirectDamage(board, pt.r, pt.c, 45)) kills++;
+          state.fireTiles = state.fireTiles.filter((f) => !(f.r === pt.r && f.c === pt.c));
+          state.fireTiles.push({ r: pt.r, c: pt.c, side: castSide, kind: 'burn', dmg: 40, ttl: 4 });
+        });
+        showToastBanner(
+          '🔥 PHƯỢNG HOÀNG LIÊU NGUYÊN (-120 NL)!',
+          `Đốt -45 HP lên ${targets.length} quân gần sông${kills ? ` (${kills} hạ gục)` : ''} & để lại Vệt Lửa (-40 HP/lượt, phe ta -20 HP/lượt)!`
+        );
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'dragonlord' && castSlot === 'skill1') {
+      const pushDir = castSide === 'chess' ? -1 : 1;
       const nr = r + pushDir;
-      if (nr >= 0 && nr < rows && !board[nr][c] && !isStoneWallAt(nr, c)) {
-        board[nr][c] = board[r][c];
-        board[r][c] = null;
-        moveStatusMarkers(r, c, nr, c);
-        state.frozen.push({ r: nr, c, ttl: 1, kind: 'ice' });
-      } else {
-        state.frozen.push({ r, c, ttl: 1, kind: 'ice' });
-      }
-      showToastBanner('🐉 LONG UY TRẤN ÁP (-50 NL)!', 'Đẩy lùi & làm choáng quân địch 1 lượt!');
-    } else if (hero.id === 'dragonlord' && tgt.slot === 'ult') {
-      board[r][c] = null;
-      removeStatusAt(r, c);
-      pushTransientFx(r, c, 'shatter', 1450);
-      showToastBanner('🐉 HẮC LONG THÔN THIÊN (-120 NL)!', 'Hắc Long đã hủy diệt kẻ xâm phạm sân nhà!');
-    } else if (hero.id === 'frostqueen' && tgt.slot === 'skill1') {
-      state.traps.push({ r, c, side: tgt.side, kind: 'frost', ttl: 5 });
-      showToastBanner('❄️ ĐẶT BẪY BĂNG (-45 NL)!', 'Bẫy Băng ẩn (trói 1 lượt) đã kích hoạt!');
-    } else if (hero.id === 'thunderlord' && tgt.slot === 'skill1') {
-      state.traps.push({ r, c, side: tgt.side, kind: 'thunder', ttl: 5 });
-      showToastBanner('⚡ ĐẶT LÔI TRÌ BIẾN HÌNH (-55 NL)!', 'Quân địch bước vào sẽ bị biến thành Tốt 3 lượt!');
-    } else if (hero.id === 'thunderlord' && tgt.slot === 'ult') {
-      // Rebalanced Thunderlord Ult: 80% -> 40% distance-based kill chance!
-      const chance = getThunderHitChance(board, rows, cols, tgt.side, r, c);
-      const roll = Math.random() * 100;
-      triggerCinemaThunder(r, c, rows, cols);
-      if (roll < chance) {
+      const canPush = nr >= 0 && nr < rows && !board[nr]?.[c] && !isStoneWallAt(nr, c);
+      vfxOpts.p1 = { r, c };
+      vfxOpts.p2 = canPush ? { r: nr, c } : { r, c };
+      applyFn = () => {
+        if (canPush) {
+          board[nr][c] = board[r][c];
+          board[r][c] = null;
+          moveStatusMarkers(r, c, nr, c);
+          state.frozen.push({ r: nr, c, ttl: 1, kind: 'ice' });
+        } else {
+          state.frozen.push({ r, c, ttl: 1, kind: 'ice' });
+        }
+        showToastBanner('🐉 LONG UY TRẤN ÁP (-50 NL)!', 'Đẩy lùi & làm choáng quân địch 1 lượt!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'dragonlord' && castSlot === 'ult') {
+      applyFn = () => {
         board[r][c] = null;
         removeStatusAt(r, c);
-        pushTransientFx(r, c, 'shatter', 1450);
-        showToastBanner(`⚡ THIÊN LÔI TRÚNG ĐÍCH (${chance}%)!`, 'Sét đánh vỡ vụn thành tro hoàn toàn mục tiêu!');
-      } else {
-        const killedByMiss = applyDirectDamage(board, r, c, 80);
-        if (!killedByMiss) state.frozen.push({ r, c, ttl: 1, kind: 'ice' });
-        showToastBanner(
-          `⚡ THIÊN LÔI SƯỢT QUA (${chance}%)!`,
-          killedByMiss ? 'Sát thương lan -80 HP vẫn hạ gục mục tiêu!' : 'Gây -80 HP & làm Choáng mục tiêu 1 lượt!'
-        );
-      }
-    } else if (hero.id === 'paladin' && tgt.slot === 'skill1') {
-      state.shields.push({ r, c, side: tgt.side });
-      if (targetPiece) {
-        ensurePieceHp(targetPiece);
-        targetPiece.hp = Math.min(targetPiece.maxHp, targetPiece.hp + 30);
-        pushTransientFx(r, c, 'heal', 1200);
-      }
-      showToastBanner('✨ HỘ THỂ QUANG MINH (-50 NL)!', 'Bọc Khiên Thánh miễn nhiễm 1 lần bị ăn & hồi ngay +30 HP!');
-    } else if (hero.id === 'vampire' && tgt.slot === 'skill1') {
-      const killed = applyDirectDamage(board, r, c, 60);
-      let weakest = null;
+        showToastBanner('🐉 HẮC LONG THÔN THIÊN (-120 NL)!', 'Hắc Long đã hủy diệt kẻ xâm phạm sân nhà!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'frostqueen' && castSlot === 'skill1') {
+      applyFn = () => {
+        state.traps.push({ r, c, side: castSide, kind: 'frost', ttl: 5 });
+        showToastBanner('❄️ ĐẶT BẪY BĂNG (-45 NL)!', 'Bẫy Băng ẩn (trói 1 lượt) đã kích hoạt!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'thunderlord' && castSlot === 'skill1') {
+      applyFn = () => {
+        state.traps.push({ r, c, side: castSide, kind: 'thunder', ttl: 5 });
+        showToastBanner('⚡ ĐẶT LÔI TRÌ BIẾN HÌNH (-55 NL)!', 'Quân địch bước vào sẽ bị biến thành Tốt 3 lượt!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'thunderlord' && castSlot === 'ult') {
+      const chance = getThunderHitChance(board, rows, cols, castSide, r, c);
+      const hitSuccess = (Math.random() * 100) < chance;
+      vfxOpts.missed = !hitSuccess;
+      applyFn = () => {
+        if (hitSuccess) {
+          board[r][c] = null;
+          removeStatusAt(r, c);
+          showToastBanner(`⚡ THIÊN LÔI TRÚNG ĐÍCH (${chance}%)!`, 'Sét đánh vỡ vụn thành tro hoàn toàn mục tiêu!');
+        } else {
+          const killedByMiss = applyDirectDamage(board, r, c, 80);
+          if (!killedByMiss) state.frozen.push({ r, c, ttl: 1, kind: 'ice' });
+          showToastBanner(
+            `⚡ THIÊN LÔI SƯỢT QUA (${chance}%)!`,
+            killedByMiss ? 'Sát thương lan -80 HP vẫn hạ gục mục tiêu!' : 'Gây -80 HP & làm Choáng mục tiêu 1 lượt!'
+          );
+        }
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'paladin' && castSlot === 'skill1') {
+      applyFn = () => {
+        state.shields.push({ r, c, side: castSide });
+        if (board[r]?.[c]) {
+          ensurePieceHp(board[r][c]);
+          board[r][c].hp = Math.min(board[r][c].maxHp, board[r][c].hp + 30);
+        }
+        showToastBanner('✨ HỘ THỂ QUANG MINH (-50 NL)!', 'Bọc Khiên Thánh miễn nhiễm 1 lần bị ăn & hồi ngay +30 HP!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'vampire' && castSlot === 'skill1') {
       let weakestCell = null;
+      let weakestRatio = 2;
       for (let ar = 0; ar < rows; ar++) {
         for (let ac = 0; ac < cols; ac++) {
           const ap = board[ar][ac];
-          if (ap && ap.side === tgt.side && ap.type !== 'K' && ap.type !== 'k') {
+          if (ap && ap.side === castSide && ap.type !== 'K' && ap.type !== 'k') {
             ensurePieceHp(ap);
-            if (ap.hp < ap.maxHp && (!weakest || ap.hp / ap.maxHp < weakest.hp / weakest.maxHp)) {
-              weakest = ap;
+            if (ap.hp < ap.maxHp && (ap.hp / ap.maxHp) < weakestRatio) {
+              weakestRatio = ap.hp / ap.maxHp;
               weakestCell = { r: ar, c: ac };
             }
           }
         }
       }
-      if (weakest && weakestCell) {
-        weakest.hp = Math.min(weakest.maxHp, weakest.hp + 60);
-        pushTransientFx(weakestCell.r, weakestCell.c, 'heal', 1500);
-        vfxExtraP2 = weakestCell;
-      }
-      showToastBanner('🩸 HUYẾT NHA HÚT HỒN (-45 NL)!', killed ? 'Hút cạn sinh lực hạ gục địch & hồi +60 HP đồng minh!' : 'Gây 60 sát thương & hồi +60 HP cho đồng minh bị thương!');
-    } else if (hero.id === 'healer' && tgt.slot === 'skill1') {
-      ensurePieceHp(targetPiece);
-      targetPiece.hp = targetPiece.maxHp;
-      state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
-      pushTransientFx(r, c, 'heal', 1500);
-      showToastBanner('💚 CAM LỘ HỒI XUÂN (-40 NL)!', 'Hồi đầy 100% HP sáng rực & giải sạch độc!');
-    } else if (hero.id === 'berserker' && tgt.slot === 'skill1') {
-      ensurePieceHp(targetPiece);
-      const sac = Math.max(20, Math.round(targetPiece.maxHp * 0.4));
-      targetPiece.hp = Math.max(10, targetPiece.hp - sac);
-      state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
-      state.critBuff.push({ r, c, side: tgt.side, ttl: 2 });
-      let shockHits = 0;
-      let shockKills = 0;
+      vfxOpts.p1 = { r, c };
+      vfxOpts.p2 = weakestCell;
+      applyFn = () => {
+        const killed = applyDirectDamage(board, r, c, 60);
+        if (weakestCell && board[weakestCell.r]?.[weakestCell.c]) {
+          const wp = board[weakestCell.r][weakestCell.c];
+          ensurePieceHp(wp);
+          wp.hp = Math.min(wp.maxHp, wp.hp + 60);
+        }
+        showToastBanner('🩸 HUYẾT NHA HÚT HỒN (-45 NL)!', killed ? 'Hút cạn sinh lực hạ gục địch & hồi +60 HP đồng minh!' : 'Gây 60 sát thương & hồi +60 HP cho đồng minh bị thương!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'healer' && castSlot === 'skill1') {
+      applyFn = () => {
+        if (board[r]?.[c]) {
+          ensurePieceHp(board[r][c]);
+          board[r][c].hp = board[r][c].maxHp;
+        }
+        state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
+        showToastBanner('💚 CAM LỘ HỒI XUÂN (-40 NL)!', 'Hồi đầy 100% HP sáng rực & giải sạch độc!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'berserker' && castSlot === 'skill1') {
+      const shockTargets = [];
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
           if (dr === 0 && dc === 0) continue;
           const nr = r + dr;
           const nc = c + dc;
           const np = board[nr]?.[nc];
-          if (np && np.side !== tgt.side && np.type !== 'K' && np.type !== 'k') {
-            shockHits++;
-            if (applyDirectDamage(board, nr, nc, 45)) shockKills++;
+          if (np && np.side !== castSide && np.type !== 'K' && np.type !== 'k') {
+            shockTargets.push({ r: nr, c: nc });
           }
         }
       }
-      triggerBoardWeather('saiyan', 4800);
-      showToastBanner(
-        '⚡ HUYẾT CHIẾN CUỒNG NỘ (-50 NL)!',
-        shockHits
-          ? `Hóa Super Saiyan 2 lượt — sóng khí nổ -45 HP lên ${shockHits} địch xung quanh${shockKills ? ` (${shockKills} hạ gục)` : ''} & đánh lan -50 HP khi ăn quân!`
-          : 'Hiến 40% HP hóa Super Saiyan 2 lượt — đánh lan -50 HP sang địch kề bên khi ăn quân!'
-      );
-    } else if (hero.id === 'venom' && tgt.slot === 'skill1') {
-      state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
-      state.poisoned.push({ r, c, side: targetPiece.side, dmg: 35, ttl: 3 });
-      showToastBanner('☠️ CỔ ĐỘC TRÚNG ĐÍCH (-45 NL)!', 'Quân địch trúng độc — mất 35 HP mỗi lượt trong 3 lượt!');
-    } else if (hero.id === 'wuchang' && tgt.slot === 'skill1') {
-      let stripped = 0;
-      const shBefore = state.shields.length;
-      state.shields = state.shields.filter((s) => !(s.r === r && s.c === c));
-      if (state.shields.length < shBefore) stripped++;
-      if (state.hunBuffCell && state.hunBuffCell.r === r && state.hunBuffCell.c === c) {
-        state.hunBuffCell = null;
-        stripped++;
-      }
-      const cbBefore = state.critBuff.length;
-      state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
-      if (state.critBuff.length < cbBefore) stripped++;
-      const trIdx = state.transformed.findIndex((tr) => tr.r === r && tr.c === c);
-      if (trIdx !== -1) {
-        const tr = state.transformed.splice(trIdx, 1)[0];
-        if (board[r]?.[c]) board[r][c].type = tr.origType;
-        stripped++;
-      }
-      if (stripped > 0) {
-        energySpent = Math.max(0, energySpent - 20);
-        showToastBanner(`⚖️ CÂU HỒN TÁC (-${energySpent} NL)!`, `Đã gỡ sạch ${stripped} buff trên mục tiêu & hoàn ngay +20 NL!`);
-      } else {
-        showToastBanner(`⚖️ CÂU HỒN TÁC (-${energySpent} NL)!`, 'Mục tiêu không có buff nào để gỡ.');
-      }
-    } else if (hero.id === 'oracle' && tgt.slot === 'skill1') {
-      if (!state.sealTiles) state.sealTiles = [];
-      state.sealTiles = state.sealTiles.filter((st) => !(st.r === r && st.c === c));
-      state.sealTiles.push({ r, c, side: tgt.side, ttl: 2 });
-      showToastBanner('🔮 KHÓA LỘ ẤN (-45 NL)!', 'Ô lộ thiên đã đánh dấu 2 lượt — địch đi qua/dừng sẽ bị khóa chân & Chặn Hồi!');
-    } else if (hero.id === 'oracle' && tgt.slot === 'ult' && tgt.firstCell) {
-      const r1 = tgt.firstCell.r;
-      const c1 = tgt.firstCell.c;
-      const p1 = board[r1][c1];
-      const p2 = board[r][c];
-      board[r1][c1] = p2;
-      board[r][c] = p1;
-      swapStatusMarkers(r1, c1, r, c);
-      pushTransientFx(r1, c1, 'teleport', 1050);
-      pushTransientFx(r, c, 'teleport', 1050);
-      let kills = 0;
-      if (applyDirectDamage(board, r1, c1, 35)) kills++;
-      if (applyDirectDamage(board, r, c, 35)) kills++;
-      showToastBanner('🔮 HOÁN VỊ THIÊN CƠ (-120 NL)!', `Đổi chỗ 2 quân địch & gây -35 HP chấn động lên cả hai${kills ? ` (${kills} hạ gục)` : ''}!`);
-    } else if (hero.id === 'stoneguard' && tgt.slot === 'skill1') {
-      if (!state.stoneWalls) state.stoneWalls = [];
-      state.stoneWalls = state.stoneWalls.filter((w) => !(w.r === r && w.c === c));
-      state.stoneWalls.push({ r, c, side: tgt.side, ttl: 2 });
-      showToastBanner('🪨 THẠCH BÍCH (-45 NL)!', 'Tường đá đã dựng lên trong 2 lượt (chặn Xe/Hậu, làm ngòi Pháo được)!');
-    } else if (hero.id === 'stoneguard' && tgt.slot === 'ult') {
-      let pushed = 0;
-      let slammed = 0;
-      let kills = 0;
+      vfxOpts.targets = shockTargets;
+      applyFn = () => {
+        const tp = board[r]?.[c];
+        if (tp) {
+          ensurePieceHp(tp);
+          const sac = Math.max(20, Math.round(tp.maxHp * 0.4));
+          tp.hp = Math.max(10, tp.hp - sac);
+        }
+        state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
+        state.critBuff.push({ r, c, side: castSide, ttl: 2 });
+        let shockKills = 0;
+        shockTargets.forEach((st) => {
+          if (applyDirectDamage(board, st.r, st.c, 45)) shockKills++;
+        });
+        showToastBanner(
+          '⚡ HUYẾT CHIẾN CUỒNG NỘ (-50 NL)!',
+          shockTargets.length
+            ? `Hóa Super Saiyan 2 lượt — sóng khí nổ -45 HP lên ${shockTargets.length} địch xung quanh${shockKills ? ` (${shockKills} hạ gục)` : ''} & đánh lan -50 HP khi ăn quân!`
+            : 'Hiến 40% HP hóa Super Saiyan 2 lượt — đánh lan -50 HP sang địch kề bên khi ăn quân!'
+        );
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'venom' && castSlot === 'skill1') {
+      applyFn = () => {
+        const tp = board[r]?.[c];
+        if (tp) {
+          state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
+          state.poisoned.push({ r, c, side: tp.side, dmg: 35, ttl: 3 });
+        }
+        showToastBanner('☠️ CỔ ĐỘC TRÚNG ĐÍCH (-45 NL)!', 'Quân địch trúng độc — mất 35 HP mỗi lượt trong 3 lượt!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'wuchang' && castSlot === 'skill1') {
+      const willStrip =
+        state.shields.some((s) => s.r === r && s.c === c) ||
+        Boolean(state.hunBuffCell && state.hunBuffCell.r === r && state.hunBuffCell.c === c) ||
+        state.critBuff.some((cb) => cb.r === r && cb.c === c) ||
+        state.transformed.some((tr) => tr.r === r && tr.c === c);
+      vfxOpts.refunded = willStrip;
+      applyFn = () => {
+        let stripped = 0;
+        const shBefore = state.shields.length;
+        state.shields = state.shields.filter((s) => !(s.r === r && s.c === c));
+        if (state.shields.length < shBefore) stripped++;
+        if (state.hunBuffCell && state.hunBuffCell.r === r && state.hunBuffCell.c === c) {
+          state.hunBuffCell = null;
+          stripped++;
+        }
+        const cbBefore = state.critBuff.length;
+        state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
+        if (state.critBuff.length < cbBefore) stripped++;
+        const trIdx = state.transformed.findIndex((tr) => tr.r === r && tr.c === c);
+        if (trIdx !== -1) {
+          const tr = state.transformed.splice(trIdx, 1)[0];
+          if (board[r]?.[c]) board[r][c].type = tr.origType;
+          stripped++;
+        }
+        if (stripped > 0) {
+          energySpent = Math.max(0, energySpent - 20);
+          showToastBanner(`⚖️ CÂU HỒN TÁC (-${energySpent} NL)!`, `Đã gỡ sạch ${stripped} buff trên mục tiêu & hoàn ngay +20 NL!`);
+        } else {
+          showToastBanner(`⚖️ CÂU HỒN TÁC (-${energySpent} NL)!`, 'Mục tiêu không có buff nào để gỡ.');
+        }
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'oracle' && castSlot === 'skill1') {
+      applyFn = () => {
+        if (!state.sealTiles) state.sealTiles = [];
+        state.sealTiles = state.sealTiles.filter((st) => !(st.r === r && st.c === c));
+        state.sealTiles.push({ r, c, side: castSide, ttl: 2 });
+        showToastBanner('🔮 KHÓA LỘ ẤN (-45 NL)!', 'Ô lộ thiên đã đánh dấu 2 lượt — địch đi qua/dừng sẽ bị khóa chân & Chặn Hồi!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'oracle' && castSlot === 'ult' && firstCell) {
+      vfxOpts.p1 = firstCell;
+      vfxOpts.p2 = { r, c };
+      applyFn = () => {
+        const r1 = firstCell.r;
+        const c1 = firstCell.c;
+        const p1 = board[r1][c1];
+        const p2 = board[r][c];
+        board[r1][c1] = p2;
+        board[r][c] = p1;
+        swapStatusMarkers(r1, c1, r, c);
+        let kills = 0;
+        if (applyDirectDamage(board, r1, c1, 35)) kills++;
+        if (applyDirectDamage(board, r, c, 35)) kills++;
+        showToastBanner('🔮 HOÁN VỊ THIÊN CƠ (-120 NL)!', `Đổi chỗ 2 quân địch & gây -35 HP chấn động lên cả hai${kills ? ` (${kills} hạ gục)` : ''}!`);
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'stoneguard' && castSlot === 'skill1') {
+      applyFn = () => {
+        if (!state.stoneWalls) state.stoneWalls = [];
+        state.stoneWalls = state.stoneWalls.filter((w) => !(w.r === r && w.c === c));
+        state.stoneWalls.push({ r, c, side: castSide, ttl: 2 });
+        showToastBanner('🪨 THẠCH BÍCH (-45 NL)!', 'Tường đá đã dựng lên trong 2 lượt (chặn Xe/Hậu, làm ngòi Pháo được)!');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'stoneguard' && castSlot === 'ult') {
       const ring = [];
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
@@ -2111,57 +2380,61 @@
           const er = r + dr;
           const ec = c + dc;
           const ep = board[er]?.[ec];
-          if (ep && ep.side !== tgt.side && ep.type !== 'K' && ep.type !== 'k') {
+          if (ep && ep.side !== castSide && ep.type !== 'K' && ep.type !== 'k') {
             ring.push({ er, ec, dr, dc });
           }
         }
       }
-      ring.forEach(({ er, ec, dr, dc }) => {
-        const nr = er + dr;
-        const nc = ec + dc;
-        const blocked = nr < 0 || nr >= rows || nc < 0 || nc >= cols || Boolean(board[nr]?.[nc]) || isStoneWallAt(nr, nc);
-        if (!blocked) {
-          board[nr][nc] = board[er][ec];
-          board[er][ec] = null;
-          moveStatusMarkers(er, ec, nr, nc);
-          pushed++;
-        } else {
-          slammed++;
-          if (applyDirectDamage(board, er, ec, 65)) {
-            kills++;
+      vfxOpts.targets = ring.map((x) => ({ r: x.er, c: x.ec }));
+      applyFn = () => {
+        let pushed = 0;
+        let slammed = 0;
+        let kills = 0;
+        ring.forEach(({ er, ec, dr, dc }) => {
+          const nr = er + dr;
+          const nc = ec + dc;
+          const blocked = nr < 0 || nr >= rows || nc < 0 || nc >= cols || Boolean(board[nr]?.[nc]) || isStoneWallAt(nr, nc);
+          if (!blocked) {
+            board[nr][nc] = board[er][ec];
+            board[er][ec] = null;
+            moveStatusMarkers(er, ec, nr, nc);
+            pushed++;
           } else {
-            if (!state.healBlock) state.healBlock = [];
-            state.healBlock.push({ r: er, c: ec, ttl: 2 });
+            slammed++;
+            if (applyDirectDamage(board, er, ec, 65)) {
+              kills++;
+            } else {
+              if (!state.healBlock) state.healBlock = [];
+              state.healBlock.push({ r: er, c: ec, ttl: 2 });
+            }
           }
-        }
-      });
-      showToastBanner(
-        '🪨 ĐỊA CHẤN ĐẨY LÙI (-120 NL)!',
-        `Đẩy lùi ${pushed} địch • ${slammed} địch va tường/mép bàn chịu -65 HP & Chặn Hồi 2 lượt${kills ? ` (${kills} hạ gục)` : ''}!`
-      );
-    } else if (hero.id === 'ironcavalry' && tgt.slot === 'skill1') {
-      const dir = tgt.side === 'chess' ? -1 : 1;
+        });
+        showToastBanner(
+          '🪨 ĐỊA CHẤN ĐẨY LÙI (-120 NL)!',
+          `Đẩy lùi ${pushed} địch • ${slammed} địch va tường/mép bàn chịu -65 HP & Chặn Hồi 2 lượt${kills ? ` (${kills} hạ gục)` : ''}!`
+        );
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else if (hero.id === 'ironcavalry' && castSlot === 'skill1') {
+      const dir = castSide === 'chess' ? -1 : 1;
       const nr = r + dir * 2;
-      const mover = board[r][c];
-      board[nr][c] = mover;
-      board[r][c] = null;
-      moveStatusMarkers(r, c, nr, c);
-      pushTransientFx(r, c, 'teleport', 900);
-      pushTransientFx(nr, c, 'teleport', 1000);
-      if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
-      state.noRoyalKillTurn[tgt.side] = true;
-      showToastBanner('⚔️ XUNG PHONG BỘ (-40 NL)!', 'Lướt thẳng tiến 2 ô trống! (Cấm chiếu bí / ăn Vua–Tướng ngay nước này)');
+      vfxOpts.p1 = { r, c };
+      vfxOpts.p2 = { r: nr, c };
+      applyFn = () => {
+        const mover = board[r]?.[c];
+        board[nr][c] = mover;
+        board[r][c] = null;
+        moveStatusMarkers(r, c, nr, c);
+        if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
+        state.noRoyalKillTurn[castSide] = true;
+        showToastBanner('⚔️ XUNG PHONG BỘ (-40 NL)!', 'Lướt thẳng tiến 2 ô trống! (Cấm chiếu bí / ăn Vua–Tướng ngay nước này)');
+        finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
+      };
+    } else {
+      applyFn = () => finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
     }
 
-    window.HeroVFX40?.play(hero.id, tgt.slot, {
-      side: tgt.side,
-      rows,
-      cols,
-      p1: tgt.firstCell || { r, c },
-      p2: vfxExtraP2 || (tgt.firstCell ? { r, c } : (hero.id === 'ironcavalry' && tgt.slot === 'skill1' ? { r: r + (tgt.side === 'chess' ? -2 : 2), c } : null)),
-    });
-    finishSkillCast(tgt.side, tgt.slot, hero, energySpent, Boolean(tgt.fromCopySlot));
-    onRender?.();
+    runSkillSequence({ hero, slot: castSlot, side: castSide, vfxOpts, applyFn, onRender });
     return true;
   }
 
@@ -2266,8 +2539,7 @@
     const bodyEl = document.getElementById('paladin-revive-body');
     const closeBtn = document.getElementById('btn-close-paladin-revive');
     if (!modal || !bodyEl) {
-      executeInstantSkill(side, 'ult', hero, board, rows, cols, capturedList, overrideCost, fromCopySlot);
-      onRender?.();
+      executeInstantSkill(side, 'ult', hero, board, rows, cols, capturedList, overrideCost, fromCopySlot, onRender);
       return;
     }
 
@@ -2317,26 +2589,34 @@
         showToastBanner('⚠️ KHÔNG CÒN Ô TRỐNG!', 'Xung quanh Vua/Tướng đã kín chỗ, không thể hồi sinh!');
         return;
       }
-      const rawType = list.splice(idx, 1)[0];
+      const rawType = list[idx];
       const finalType = mapReviveTypeForSide(rawType, side);
-      const st = getPieceStats(finalType);
-      board[spot.r][spot.c] = { type: finalType, side, revealed: true, hp: st.hp, maxHp: st.hp };
-      pushTransientFx(spot.r, spot.c, 'heal', 1600);
-      window.HeroVFX40?.play('paladin', 'ult', { side, rows, cols, p1: spot });
       const cost = overrideCost !== null ? overrideCost : hero.ult.cost;
       const finalInfo = REVIVE_PIECE_INFO[finalType] || { sym: '✨', name: 'Chiến binh' };
       window.__recordHeroSkillHistory?.(`✨ ${hero.name}: Phục Sinh ${finalInfo.sym} ${finalInfo.name} (-${cost} NL)`, side);
       closeModal();
-      showToastBanner('✨ THÁNH QUANG PHỤC SINH!', `Đã hồi sinh ${finalInfo.sym} ${finalInfo.name} tại ô ngẫu nhiên xung quanh Vua/Tướng!`);
-      finishSkillCast(side, 'ult', hero, cost, Boolean(fromCopySlot));
-      onRender?.();
+      runSkillSequence({
+        hero,
+        slot: 'ult',
+        side,
+        vfxOpts: { side, rows, cols, p1: spot },
+        applyFn: () => {
+          const curIdx = list.indexOf(rawType);
+          if (curIdx !== -1) list.splice(curIdx, 1);
+          const st = getPieceStats(finalType);
+          board[spot.r][spot.c] = { type: finalType, side, revealed: true, hp: st.hp, maxHp: st.hp };
+          showToastBanner('✨ THÁNH QUANG PHỤC SINH!', `Đã hồi sinh ${finalInfo.sym} ${finalInfo.name} tại ô ngẫu nhiên xung quanh Vua/Tướng!`);
+          finishSkillCast(side, 'ult', hero, cost, Boolean(fromCopySlot), true);
+        },
+        onRender,
+      });
     };
 
     modal.classList.remove('hidden');
   }
 
   function triggerCopySkill(side, board, rows, cols, capturedList, onRender) {
-    if (!state.enabled) return;
+    if (!state.enabled || state.isSkillAnimating) return;
     if ((state.silenceTurns?.[side] || 0) > 0) {
       showToastBanner('⚖️ ĐANG BỊ KHÓA CHIÊU!', `Quỷ Môn Tịch Diệt đang khóa toàn bộ kỹ năng còn ${state.silenceTurns[side]} lượt!`);
       return;
@@ -2360,8 +2640,7 @@
         return;
       }
       if (srcSkill.target === 'instant') {
-        executeInstantSkill(side, srcSlot, srcHero, board, rows, cols, capturedList, 0, true);
-        onRender?.();
+        executeInstantSkill(side, srcSlot, srcHero, board, rows, cols, capturedList, 0, true, onRender);
         return;
       }
       state.targeting = { side, slot: srcSlot, heroId: srcHero.id, step: 0, firstCell: null, fromCopySlot: true };
@@ -2385,7 +2664,7 @@
   }
 
   function triggerSkill(side, slot, board, rows, cols, capturedList, onRender) {
-    if (!state.enabled) return;
+    if (!state.enabled || state.isSkillAnimating) return;
     if ((state.silenceTurns?.[side] || 0) > 0) {
       showToastBanner('⚖️ ĐANG BỊ KHÓA CHIÊU!', `Quỷ Môn Tịch Diệt đang khóa toàn bộ kỹ năng còn ${state.silenceTurns[side]} lượt!`);
       return;
@@ -2417,8 +2696,7 @@
     }
 
     if (skill.target === 'instant') {
-      executeInstantSkill(side, slot, hero, board, rows, cols, capturedList);
-      onRender?.();
+      executeInstantSkill(side, slot, hero, board, rows, cols, capturedList, null, false, onRender);
       return;
     }
 
@@ -2465,21 +2743,19 @@
   }
 
   function maybeAiCastSkill(aiSide, board, rows, cols, capturedList, onRender) {
-    if (!state.enabled) return false;
+    if (!state.enabled || state.isSkillAnimating) return false;
     if ((state.silenceTurns?.[aiSide] || 0) > 0) return false;
     const hero = getHeroForSide(aiSide);
     const curEnergy = state.energy[aiSide] || 0;
 
     if (curEnergy >= hero.ult.cost && hero.ult.target === 'instant') {
-      executeInstantSkill(aiSide, 'ult', hero, board, rows, cols, capturedList);
-      onRender?.();
+      executeInstantSkill(aiSide, 'ult', hero, board, rows, cols, capturedList, null, false, onRender);
       return true;
     }
     if (state.cd[aiSide] === 0 && curEnergy >= hero.skill1.cost && Math.random() < 0.28) {
       const s1 = hero.skill1;
       if (s1.target === 'instant') {
-        executeInstantSkill(aiSide, 'skill1', hero, board, rows, cols, capturedList);
-        onRender?.();
+        executeInstantSkill(aiSide, 'skill1', hero, board, rows, cols, capturedList, null, false, onRender);
         return true;
       }
       state.targeting = { side: aiSide, slot: 'skill1', heroId: hero.id, step: 0, firstCell: null };
@@ -2499,264 +2775,7 @@
     return false;
   }
 
-  // ==================== V14.0.0: ARTWORK-FAITHFUL ANIMATED SVG & CINEMA VFX ====================
-  // Ảnh 4: 4-Corner Heavy Iron Chains + Golden Padlock + Golden Sparks
-  const SVG_CHAIN_LOCK = `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <defs>
-      <linearGradient id="chMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="45%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
-      <linearGradient id="chGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient>
-    </defs>
-    <g fill="none" stroke="url(#chMetal)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="10 5">
-      <line x1="6" y1="6" x2="28" y2="28"/><line x1="94" y1="6" x2="72" y2="28"/>
-      <line x1="6" y1="94" x2="28" y2="72"/><line x1="94" y1="94" x2="72" y2="72"/>
-    </g>
-    <g fill="none" stroke="#1e293b" stroke-width="7.5" stroke-linecap="round">
-      <path d="M12,50 C14,76 34,86 50,86 C66,86 86,76 88,50"/>
-    </g>
-    <g fill="none" stroke="url(#chMetal)" stroke-width="4.8" stroke-linecap="round" stroke-dasharray="9 4">
-      <path d="M12,50 C14,76 34,86 50,86 C66,86 86,76 88,50"/>
-      <path d="M16,56 C26,74 44,78 52,78 C64,78 78,70 84,54" stroke-dasharray="8 5"/>
-    </g>
-    <g class="chain-lock">
-      <path d="M56,74 V67 C56,61 68,61 68,67 V74" fill="none" stroke="url(#chGold)" stroke-width="3.8" stroke-linecap="round"/>
-      <rect x="52" y="73" width="20" height="17" rx="4" fill="url(#chGold)" stroke="#78350f" stroke-width="1.8"/>
-      <circle cx="62" cy="80" r="2.2" fill="#451a03"/>
-      <path d="M62,81 L60.5,86 H63.5 Z" fill="#451a03"/>
-    </g>
-    <g class="chain-sparks" stroke="#fde047" stroke-width="2" stroke-linecap="round">
-      <line x1="20" y1="32" x2="14" y2="28"/><line x1="80" y1="32" x2="86" y2="28"/>
-      <line x1="40" y1="90" x2="36" y2="96"/><line x1="76" y1="84" x2="83" y2="88"/>
-    </g>
-  </svg>`;
-
-  // Ảnh 2A: Faceted Translucent Octagonal Cyan-White Ice Crystal
-  const SVG_ICE_CRYSTAL = `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <defs>
-      <linearGradient id="iceGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="rgba(240,249,255,0.68)"/>
-        <stop offset="45%" stop-color="rgba(125,211,252,0.28)"/>
-        <stop offset="100%" stop-color="rgba(14,165,233,0.52)"/>
-      </linearGradient>
-    </defs>
-    <polygon points="50,3 79,14 96,46 84,84 52,97 16,86 4,48 19,14" fill="url(#iceGrad)" stroke="#e0f2fe" stroke-width="2.6"/>
-    <polygon points="50,12 72,21 86,47 76,77 51,88 23,78 13,49 25,21" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="1.4"/>
-    <g stroke="rgba(224,242,254,0.75)" stroke-width="1.5">
-      <line x1="50" y1="3" x2="50" y2="12"/><line x1="79" y1="14" x2="72" y2="21"/>
-      <line x1="96" y1="46" x2="86" y2="47"/><line x1="84" y1="84" x2="76" y2="77"/>
-      <line x1="52" y1="97" x2="51" y2="88"/><line x1="16" y1="86" x2="23" y2="78"/>
-      <line x1="4" y1="48" x2="13" y2="49"/><line x1="19" y1="14" x2="25" y2="21"/>
-    </g>
-    <polygon points="20,18 38,14 26,30" fill="rgba(255,255,255,0.72)"/>
-    <polygon points="82,66 74,80 68,70" fill="rgba(224,242,254,0.65)"/>
-  </svg>`;
-
-  // Ảnh 2C: Sculpted Blazing Orange-Gold Fire Ring hugging the piece
-  const SVG_FIRE_RING = `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <defs>
-      <linearGradient id="fireGrad" x1="0" y1="1" x2="0" y2="0">
-        <stop offset="0%" stop-color="#ea580c"/><stop offset="50%" stop-color="#f97316"/><stop offset="85%" stop-color="#fde047"/><stop offset="100%" stop-color="#ffffff"/>
-      </linearGradient>
-    </defs>
-    <g class="fl-crown">
-      <path d="M50,2 C57,14 66,18 68,28 C78,24 88,36 88,52 C88,74 71,92 50,92 C29,92 12,74 12,52 C12,35 22,22 33,26 C35,15 43,10 50,2 Z" fill="none" stroke="url(#fireGrad)" stroke-width="7.5" stroke-linejoin="round"/>
-      <path d="M40,14 C44,4 52,0 55,10 C60,5 64,12 61,20" fill="url(#fireGrad)" opacity="0.92"/>
-      <path d="M22,34 C15,24 22,16 29,24" fill="#f97316" opacity="0.88"/>
-      <path d="M78,34 C86,24 80,15 72,24" fill="#f97316" opacity="0.88"/>
-    </g>
-    <circle cx="50" cy="54" r="37" fill="none" stroke="#fef08a" stroke-width="2.2" opacity="0.9"/>
-  </svg>`;
-
-  // Ảnh 2B: Dripping Neon-Green Acid Slime Ring + Curling Purple Smoke
-  const SVG_POISON_SLIME = `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <g class="ps-smoke" fill="none" stroke="#c084fc" stroke-linecap="round">
-      <path d="M22,30 C12,18 24,6 38,10" stroke-width="5" opacity="0.55"/>
-      <path d="M62,14 C72,4 88,12 82,28" stroke-width="5.5" opacity="0.52"/>
-      <path d="M16,66 C8,52 14,36 22,32" stroke-width="4" opacity="0.45"/>
-    </g>
-    <circle cx="50" cy="52" r="38" fill="none" stroke="#84cc16" stroke-width="6.5"/>
-    <circle cx="50" cy="52" r="35" fill="none" stroke="#d9f99d" stroke-width="2" opacity="0.85"/>
-    <g class="ps-drops" fill="#84cc16" stroke="#365314" stroke-width="1">
-      <path d="M16,42 C12,50 12,58 16,58 C20,58 20,50 16,42 Z"/>
-      <path d="M84,48 C80,56 80,64 84,64 C88,64 88,56 84,48 Z"/>
-      <circle cx="28" cy="14" r="4"/><circle cx="76" cy="22" r="3.2"/><circle cx="64" cy="88" r="4.2"/>
-    </g>
-  </svg>`;
-
-  // Ảnh 2E: Blazing Crimson-Red Jagged Flame & Lightning Aura (Berserker Cuồng Nộ)
-  const SVG_CRIMSON_AURA = `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <defs>
-      <linearGradient id="crimGrad" x1="0" y1="1" x2="0" y2="0">
-        <stop offset="0%" stop-color="#991b1b"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#fecaca"/>
-      </linearGradient>
-    </defs>
-    <polygon points="50,1 58,15 74,8 73,24 91,25 83,42 98,52 84,63 92,80 74,79 71,94 56,86 50,99 42,86 27,93 25,77 8,79 16,62 2,52 17,41 9,25 27,24 26,8 42,15" fill="none" stroke="url(#crimGrad)" stroke-width="5.5" stroke-linejoin="round"/>
-    <circle cx="50" cy="52" r="38" fill="none" stroke="#fca5a5" stroke-width="2.4"/>
-    <g class="cr-bolts" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
-      <polyline points="14,38 22,45 16,52 24,58"/>
-      <polyline points="86,36 78,44 85,51 77,60"/>
-      <polyline points="42,8 50,16 56,9"/>
-    </g>
-  </svg>`;
-
-  // Ảnh 2D: Orbiting Horizontal Emerald Rings + Floating + & Sparkles (Heal)
-  const SVG_HEAL_RINGS = `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <g class="hl-rings" fill="none">
-      <ellipse cx="50" cy="76" rx="44" ry="13" stroke="#6ee7b7" stroke-width="3.2" opacity="0.95"/>
-      <ellipse cx="50" cy="68" rx="40" ry="11" stroke="#34d399" stroke-width="2.2" opacity="0.78"/>
-      <ellipse cx="50" cy="82" rx="34" ry="9" stroke="#a7f3d0" stroke-width="1.8" opacity="0.75"/>
-    </g>
-    <g class="hl-plus">
-      <path d="M74,10 H80 V16 H86 V22 H80 V28 H74 V22 H68 V16 H74 Z" fill="#4ade80" stroke="#ecfdf5" stroke-width="1.2"/>
-      <path d="M18,22 H22 V26 H26 V30 H22 V34 H18 V30 H14 V26 H18 Z" fill="#6ee7b7"/>
-      <path d="M48,2 L50,8 L56,10 L50,12 L48,18 L46,12 L40,10 L46,8 Z" fill="#fef08a"/>
-      <circle cx="88" cy="40" r="2.2" fill="#a7f3d0"/><circle cx="14" cy="48" r="2" fill="#a7f3d0"/>
-    </g>
-  </svg>`;
-
-  // Ảnh 1B: Cracked Glowing Magma Piece Shattering into Ash & Rising Smoke
-  const SVG_SHATTER_ASH = `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <g class="ash-smoke" fill="rgba(148,163,184,0.48)">
-      <path d="M58,42 C66,28 54,14 68,4 C78,12 72,26 82,36 C74,46 64,48 58,42 Z"/>
-      <circle cx="66" cy="24" r="9" opacity="0.4"/>
-    </g>
-    <circle cx="46" cy="54" r="30" fill="rgba(30,41,59,0.82)" stroke="#475569" stroke-width="2.5" stroke-dasharray="16 6"/>
-    <g fill="none" stroke="#f97316" stroke-width="2.8" stroke-linecap="round">
-      <polyline points="46,24 44,42 54,54 46,74"/>
-      <polyline points="24,52 44,50 64,62"/>
-      <polyline points="54,54 70,40"/>
-    </g>
-    <g class="ash-shards" fill="#334155" stroke="#f97316" stroke-width="1">
-      <polygon points="62,36 74,30 76,42"/>
-      <polygon points="74,50 86,46 84,58"/>
-      <polygon points="64,66 78,70 70,80"/>
-      <polygon points="82,66 90,72 84,78"/>
-      <circle cx="72" cy="24" r="2.8" fill="#fb923c" stroke="none"/>
-      <circle cx="88" cy="40" r="2.2" fill="#f97316" stroke="none"/>
-      <circle cx="58" cy="84" r="2.5" fill="#475569" stroke="none"/>
-    </g>
-  </svg>`;
-
-  // Ảnh 1A: Full-Board Thundercloud + Forked Violet-White Lightning Bolt + Shockwave Cracks
-  function renderCinemaThunder(containerEl, pctX, pctY) {
-    if (!containerEl) return;
-    const tx = Math.max(12, Math.min(88, pctX)) * 3;
-    const ty = Math.max(24, Math.min(88, pctY)) * 3.4;
-    const cy = Math.max(26, ty - 145);
-    const midY1 = cy + (ty - cy) * 0.34;
-    const midY2 = cy + (ty - cy) * 0.68;
-    const wrap = document.createElement('div');
-    wrap.className = 'cinema-thunder';
-    wrap.innerHTML = `<svg viewBox="0 0 300 340" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <radialGradient id="ctCloudG" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
-          <stop offset="28%" stop-color="#7c3aed" stop-opacity="0.88"/>
-          <stop offset="68%" stop-color="#1e1b4b" stop-opacity="0.92"/>
-          <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
-        </radialGradient>
-        <radialGradient id="ctHitG" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
-          <stop offset="38%" stop-color="#fde047" stop-opacity="0.85"/>
-          <stop offset="72%" stop-color="#a855f7" stop-opacity="0.65"/>
-          <stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <g class="ct-cloud">
-        <ellipse cx="${tx}" cy="${cy}" rx="68" ry="22" fill="url(#ctCloudG)"/>
-        <ellipse cx="${tx}" cy="${cy}" rx="44" ry="12" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-dasharray="10 6" opacity="0.8"/>
-      </g>
-      <g class="ct-bolt" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="${tx},${cy} ${tx + 12},${midY1} ${tx - 14},${midY2} ${tx},${ty}" stroke="#a855f7" stroke-width="11" opacity="0.72"/>
-        <polyline points="${tx},${cy} ${tx + 12},${midY1} ${tx - 14},${midY2} ${tx},${ty}" stroke="#ffffff" stroke-width="4.5"/>
-        <polyline points="${tx + 12},${midY1} ${tx + 34},${midY1 + 26} ${tx + 44},${midY1 + 42}" stroke="#e9d5ff" stroke-width="2.2"/>
-        <polyline points="${tx - 14},${midY2} ${tx - 38},${midY2 + 22}" stroke="#e9d5ff" stroke-width="2.2"/>
-      </g>
-      <g class="ct-impact">
-        <ellipse cx="${tx}" cy="${ty}" rx="56" ry="30" fill="url(#ctHitG)"/>
-        <ellipse cx="${tx}" cy="${ty}" rx="46" ry="24" fill="none" stroke="#f5d0fe" stroke-width="3.2"/>
-        <g stroke="#e9d5ff" stroke-width="2" fill="none">
-          <polyline points="${tx - 18},${ty} ${tx - 48},${ty - 10} ${tx - 62},${ty - 4}"/>
-          <polyline points="${tx + 18},${ty} ${tx + 50},${ty - 12} ${tx + 64},${ty - 2}"/>
-          <polyline points="${tx - 14},${ty + 10} ${tx - 46},${ty + 22}"/>
-          <polyline points="${tx + 14},${ty + 10} ${tx + 48},${ty + 22}"/>
-        </g>
-      </g>
-    </svg>`;
-    containerEl.innerHTML = '';
-    containerEl.appendChild(wrap);
-    setTimeout(() => { if (wrap.parentNode === containerEl) wrap.remove(); }, 1600);
-  }
-
-  // Ảnh 3: Giant Translucent Golden-Cyan Roman-Numeral Clockwork (2-Move Skills!)
-  function renderCinemaClock(containerEl) {
-    if (!containerEl) return;
-    const romans = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
-    let numHtml = '';
-    for (let i = 0; i < 12; i++) {
-      const ang = (i * 30 - 90) * Math.PI / 180;
-      const x = (150 + Math.cos(ang) * 86).toFixed(1);
-      const y = (150 + Math.sin(ang) * 86 + 5).toFixed(1);
-      numHtml += `<text x="${x}" y="${y}" text-anchor="middle" font-size="14" font-weight="800" fill="#fef3c7" font-family="Georgia,serif">${romans[i]}</text>`;
-    }
-    const wrap = document.createElement('div');
-    wrap.className = 'cinema-clock';
-    wrap.innerHTML = `<svg viewBox="0 0 300 300" aria-hidden="true">
-      <defs>
-        <radialGradient id="clkHalo" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="rgba(56,189,248,0.34)"/>
-          <stop offset="68%" stop-color="rgba(250,204,21,0.18)"/>
-          <stop offset="100%" stop-color="rgba(56,189,248,0)"/>
-        </radialGradient>
-      </defs>
-      <circle cx="150" cy="150" r="140" fill="url(#clkHalo)"/>
-      <circle cx="150" cy="150" r="102" fill="rgba(14,165,233,0.12)" stroke="#fef08a" stroke-width="3.2"/>
-      <circle cx="150" cy="150" r="72" fill="none" stroke="#bae6fd" stroke-width="1.8" opacity="0.85"/>
-      ${numHtml}
-      <g class="clk-gear-1" fill="none" stroke="#fde047" stroke-width="2.4" opacity="0.88">
-        <circle cx="150" cy="150" r="24" stroke-dasharray="6 4"/>
-        <circle cx="150" cy="150" r="14"/>
-      </g>
-      <g class="clk-gear-2" fill="none" stroke="#7dd3fc" stroke-width="2" opacity="0.8">
-        <circle cx="180" cy="124" r="18" stroke-dasharray="5 3"/>
-        <circle cx="180" cy="124" r="9"/>
-      </g>
-      <g class="clk-gear-3" fill="none" stroke="#fde68a" stroke-width="2" opacity="0.8">
-        <circle cx="122" cy="176" r="18" stroke-dasharray="5 3"/>
-        <circle cx="122" cy="176" r="9"/>
-      </g>
-      <g class="clk-hand-min" stroke="#fef9c3" stroke-linecap="round">
-        <line x1="150" y1="150" x2="150" y2="74" stroke-width="4"/>
-        <line x1="150" y1="150" x2="112" y2="128" stroke-width="4.5" stroke="#fde047"/>
-        <circle cx="150" cy="150" r="5" fill="#fef08a"/>
-      </g>
-      <g class="clk-arrows" fill="none" stroke="#fef08a" stroke-width="4.2" stroke-linecap="round">
-        <path d="M52,150 A98,98 0 0,1 198,64"/>
-        <polyline points="42,140 52,154 64,142"/>
-        <path d="M248,150 A98,98 0 0,1 102,236"/>
-        <polyline points="236,158 248,146 258,160"/>
-      </g>
-    </svg>`;
-    containerEl.innerHTML = '';
-    containerEl.appendChild(wrap);
-    setTimeout(() => { if (wrap.parentNode === containerEl) wrap.remove(); }, 2350);
-  }
-
-  function triggerCinemaThunder(r, c, rows, cols) {
-    const el = document.getElementById('board-cinema-fx');
-    if (!el) return;
-    const isFlipped = Boolean(window.__isBoardFlipped?.());
-    const vr = isFlipped ? (rows - 1 - r) : r;
-    const vc = isFlipped ? (cols - 1 - c) : c;
-    const pctX = ((vc + 0.5) / cols) * 100;
-    const pctY = ((vr + 0.5) / rows) * 100;
-    renderCinemaThunder(el, pctX, pctY);
-  }
-
-  function triggerCinemaClock() {
-    renderCinemaClock(document.getElementById('board-cinema-fx'));
-  }
-
-  // ==================== BOARD DECORATION HOOK ====================
+  // ==================== BOARD DECORATION HOOK (v17.0.0: CLEAN, ZERO LEGACY SVG OVERLAYS) ====================
   function decorateBoardCells(boardEl, board, rows, cols, isFlipped, viewerSide) {
     if (!state.enabled || !boardEl) return;
 
@@ -2832,62 +2851,23 @@
                 pieceEl.appendChild(shade);
               }
             }
-            // 1. Iron Chains + Golden Padlock overlay for Trói Chân (Ảnh 4)
-            if (frozenEntry && frozenEntry.kind === 'web') {
-              const web = document.createElement('span');
-              web.className = 'fx-web-overlay';
-              web.innerHTML = SVG_CHAIN_LOCK;
-              cell.appendChild(web);
-            }
-            // 2. Faceted Octagonal Cyan-White Ice Crystal for Đóng Băng (Ảnh 2A)
-            if (frozenEntry && frozenEntry.kind !== 'web') {
-              const ice = document.createElement('span');
-              ice.className = 'fx-ice-cube';
-              ice.innerHTML = SVG_ICE_CRYSTAL;
-              cell.appendChild(ice);
-            }
-            // 3. Sculpted Blazing Orange-Gold Fire Ring for Thiêu Đốt (Ảnh 2C)
-            if (hasFireTile) {
-              const fl = document.createElement('span');
-              fl.className = 'fx-burn-flames';
-              fl.innerHTML = SVG_FIRE_RING;
-              cell.appendChild(fl);
-            }
-            // 4. Dripping Neon-Green Acid Slime + Purple Smoke for Độc (Ảnh 2B)
-            if (isPoisonedCell) {
-              const ps = document.createElement('span');
-              ps.className = 'fx-poison-aura';
-              ps.innerHTML = SVG_POISON_SLIME;
-              cell.appendChild(ps);
-            }
-            // 5. Blazing Crimson-Red Flame & Lightning Aura for Cuồng Chiến (Ảnh 2E)
-            if (isCritCell) {
-              const ss = document.createElement('span');
-              ss.className = 'fx-saiyan-aura';
-              ss.innerHTML = SVG_CRIMSON_AURA;
-              cell.appendChild(ss);
+            // v17.0.0: Subtle compact corner status badge (no heavy legacy SVGs covering pieces!)
+            const badgeIcon =
+              (frozenEntry && frozenEntry.kind === 'web') ? { cls: 'st-web', txt: '⛓️', title: 'Đang bị trói chân' } :
+              frozenEntry ? { cls: 'st-ice', txt: '❄️', title: 'Đang bị đóng băng' } :
+              hasFireTile ? { cls: 'st-burn', txt: '🔥', title: 'Đang bị thiêu đốt' } :
+              isPoisonedCell ? { cls: 'st-poison', txt: '☠️', title: 'Đang trúng độc' } :
+              isCritCell ? { cls: 'st-crit', txt: '💢', title: 'Cuồng chiến đánh lan' } :
+              hasShieldAt(r, c) ? { cls: 'st-shield', txt: '🛡️', title: 'Đang bọc Khiên' } :
+              null;
+            if (badgeIcon) {
+              const bd = document.createElement('span');
+              bd.className = `status-corner-badge ${badgeIcon.cls}`;
+              bd.textContent = badgeIcon.txt;
+              bd.title = badgeIcon.title;
+              cell.appendChild(bd);
             }
           }
-        }
-
-        // 6, 7 & 8. Transient Heal (Ảnh 2D), Teleport & Shatter-to-Ash (Ảnh 1B) VFX
-        const nowFx = Date.now();
-        if (state.transientFx && state.transientFx.length) {
-          state.transientFx.forEach((fx) => {
-            if (fx.until > nowFx && fx.r === r && fx.c === c) {
-              const fxEl = document.createElement('span');
-              if (fx.kind === 'heal') {
-                fxEl.className = 'fx-heal-burst';
-                fxEl.innerHTML = SVG_HEAL_RINGS;
-              } else if (fx.kind === 'teleport') {
-                fxEl.className = 'fx-teleport-vortex';
-              } else if (fx.kind === 'shatter') {
-                fxEl.className = 'fx-shatter-ash';
-                fxEl.innerHTML = SVG_SHATTER_ASH;
-              }
-              cell.appendChild(fxEl);
-            }
-          });
         }
 
         // Show temporary transform badge (e.g. Wukong 3-turn Rook or Thunder 3-turn Pawn)
@@ -2916,115 +2896,6 @@
         }
         if (visible && !visible[r][c]) cell.classList.add('tile-fog');
       }
-    }
-    syncBoardWeather();
-  }
-
-  // ==================== V13.2.0: DYNAMIC WEATHER & ATMOSPHERIC BACKGROUND VFX ENGINE ====================
-  let boardWeatherOverride = null; // { kind, until }
-  let boardWeatherTimer = null;
-
-  function getHeroWeatherKind(heroId, slot) {
-    if (heroId === 'empress' || heroId === 'dragonlord' || heroId === 'ironcavalry') return 'fire';
-    if (heroId === 'frostqueen' || (heroId === 'valkyrie' && slot === 'ult')) return 'ice';
-    if (heroId === 'venom') return 'poison';
-    if (heroId === 'shadow' || heroId === 'cultivator' || heroId === 'wuchang') return 'web';
-    if (heroId === 'berserker' || heroId === 'thunderlord' || heroId === 'lubu' || heroId === 'stoneguard') return 'saiyan';
-    if (heroId === 'healer' || heroId === 'paladin' || heroId === 'vampire' || heroId === 'valkyrie') return 'heal';
-    if (heroId === 'wukong' || heroId === 'ronin' || heroId === 'archmage' || heroId === 'oracle') return 'teleport';
-    return 'saiyan';
-  }
-
-  function renderWeatherFx(el, kind) {
-    if (!el) return;
-    if (!kind) {
-      if (el.dataset.weatherKind) {
-        el.dataset.weatherKind = '';
-        el.className = 'weather-fx-layer';
-        el.innerHTML = '';
-      }
-      return;
-    }
-    if (el.dataset.weatherKind === kind) return;
-    el.dataset.weatherKind = kind;
-    el.className = `weather-fx-layer is-active weather-${kind}`;
-
-    let particles = '<div class="wfx-vignette"></div>';
-    if (kind === 'fire') {
-      for (let i = 0; i < 14; i++) {
-        const left = (i * 7.2 + 3) % 96;
-        const delay = (i * 0.23).toFixed(2);
-        const dur = (1.6 + (i % 4) * 0.45).toFixed(2);
-        particles += `<span class="wfx-p wfx-ember" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s"></span>`;
-      }
-    } else if (kind === 'ice') {
-      for (let i = 0; i < 16; i++) {
-        const left = (i * 6.3 + 2) % 97;
-        const delay = (i * 0.26).toFixed(2);
-        const dur = (2.1 + (i % 4) * 0.55).toFixed(2);
-        const glyph = i % 3 === 0 ? '❄' : '•';
-        particles += `<span class="wfx-p wfx-snow" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s">${glyph}</span>`;
-      }
-    } else if (kind === 'poison') {
-      particles += '<div class="wfx-fog-band"></div>';
-      for (let i = 0; i < 12; i++) {
-        const left = (i * 8.4 + 4) % 95;
-        const delay = (i * 0.28).toFixed(2);
-        const dur = (2.0 + (i % 3) * 0.5).toFixed(2);
-        particles += `<span class="wfx-p wfx-spore" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s"></span>`;
-      }
-    } else if (kind === 'web') {
-      particles += '<div class="wfx-shadow-mist"></div>';
-      for (let i = 0; i < 10; i++) {
-        const left = (i * 9.8 + 4) % 94;
-        const delay = (i * 0.34).toFixed(2);
-        particles += `<span class="wfx-p wfx-wisp" style="left:${left}%;animation-delay:${delay}s"></span>`;
-      }
-    } else if (kind === 'saiyan') {
-      particles += '<div class="wfx-lightning-flash"></div>';
-      for (let i = 0; i < 12; i++) {
-        const left = (i * 8.2 + 4) % 95;
-        const delay = (i * 0.14).toFixed(2);
-        particles += `<span class="wfx-p wfx-ki-beam" style="left:${left}%;animation-delay:${delay}s"></span>`;
-      }
-    } else if (kind === 'heal') {
-      particles += '<div class="wfx-sunbeams"></div>';
-      for (let i = 0; i < 12; i++) {
-        const left = (i * 8.3 + 4) % 95;
-        const delay = (i * 0.25).toFixed(2);
-        const glyph = i % 2 === 0 ? '+' : '✦';
-        particles += `<span class="wfx-p wfx-heal-mote" style="left:${left}%;animation-delay:${delay}s">${glyph}</span>`;
-      }
-    } else if (kind === 'teleport') {
-      particles += '<div class="wfx-rift-ring"></div>';
-      for (let i = 0; i < 12; i++) {
-        const left = (i * 8.3 + 3) % 95;
-        const top = (i * 19 + 8) % 88;
-        const delay = (i * 0.2).toFixed(2);
-        particles += `<span class="wfx-p wfx-star" style="left:${left}%;top:${top}%;animation-delay:${delay}s">✦</span>`;
-      }
-    }
-    el.innerHTML = particles;
-  }
-
-  function triggerBoardWeather(kind, durationMs = 3200) {
-    boardWeatherOverride = { kind, until: Date.now() + durationMs };
-    renderWeatherFx(document.getElementById('board-weather-fx'), kind);
-    if (boardWeatherTimer) clearTimeout(boardWeatherTimer);
-    boardWeatherTimer = setTimeout(() => {
-      boardWeatherOverride = null;
-      renderWeatherFx(document.getElementById('board-weather-fx'), null);
-    }, durationMs);
-  }
-
-  function syncBoardWeather() {
-    const el = document.getElementById('board-weather-fx');
-    if (!el) return;
-    // Weather FX plays ONLY during the brief cast moment — never lingers persistently after!
-    if (state.enabled && boardWeatherOverride && boardWeatherOverride.until > Date.now()) {
-      renderWeatherFx(el, boardWeatherOverride.kind);
-    } else {
-      renderWeatherFx(el, null);
     }
   }
 
@@ -3579,9 +3450,8 @@
       }).join('');
     }
 
-    // ==================== V13.1.0: INTERACTIVE SKILL VIDEO DEMO PLAYER (32 SKILLS) ====================
+    // ==================== V17.0.0: INTERACTIVE SKILL DEMO PLAYER (40 SKILLS, CANVAS 2D) ====================
     const DEMO_DURATION = 4200;
-    const WEB_SVG_HTML = `<svg class="fx-web-overlay" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="rgba(241,245,249,0.92)" stroke-width="2.1" stroke-linecap="round"><line x1="50" y1="50" x2="50" y2="4"/><line x1="50" y1="50" x2="86" y2="18"/><line x1="50" y1="50" x2="96" y2="54"/><line x1="50" y1="50" x2="80" y2="88"/><line x1="50" y1="50" x2="46" y2="96"/><line x1="50" y1="50" x2="14" y2="82"/><line x1="50" y1="50" x2="4" y2="46"/><line x1="50" y1="50" x2="20" y2="14"/><polygon points="50,33 63,38 68,51 60,64 48,67 36,61 32,48 39,36" stroke-width="1.6" stroke="rgba(226,232,240,0.82)"/><polygon points="50,18 74,27 83,52 70,76 47,82 25,72 17,47 29,24" stroke-width="1.4" stroke="rgba(203,213,225,0.72)"/></g></svg>`;
 
     // Helper to build 3-frame scripted storyboard for every hero × skill
     function getSkillDemoFrames(heroId, slot) {
@@ -3836,14 +3706,15 @@
               p.fx === 'saiyan' ? 'piece-crit-buff' : '',
             ].filter(Boolean).join(' ');
 
-            let fxOverlay = '';
-            if (p.fx === 'burn') fxOverlay += `<span class="fx-burn-flames" aria-hidden="true">${SVG_FIRE_RING}</span>`;
-            if (p.fx === 'web') fxOverlay += `<span class="fx-web-overlay" aria-hidden="true">${SVG_CHAIN_LOCK}</span>`;
-            if (p.fx === 'ice') fxOverlay += `<span class="fx-ice-cube" aria-hidden="true">${SVG_ICE_CRYSTAL}</span>`;
-            if (p.fx === 'poison') fxOverlay += `<span class="fx-poison-aura" aria-hidden="true">${SVG_POISON_SLIME}</span>`;
-            if (p.fx === 'saiyan') fxOverlay += `<span class="fx-saiyan-aura" aria-hidden="true">${SVG_CRIMSON_AURA}</span>`;
-            if (p.fx === 'heal') fxOverlay += `<span class="fx-heal-burst" aria-hidden="true">${SVG_HEAL_RINGS}</span>`;
-            if (p.fx === 'teleport') fxOverlay += '<span class="fx-teleport-vortex" aria-hidden="true"></span>';
+            const badgeIcon =
+              p.fx === 'burn' ? { cls: 'st-burn', txt: '🔥' } :
+              p.fx === 'web' ? { cls: 'st-web', txt: '⛓️' } :
+              p.fx === 'ice' ? { cls: 'st-ice', txt: '❄️' } :
+              p.fx === 'poison' ? { cls: 'st-poison', txt: '☠️' } :
+              p.fx === 'saiyan' ? { cls: 'st-crit', txt: '💢' } :
+              p.shield ? { cls: 'st-shield', txt: '🛡️' } :
+              null;
+            const fxOverlay = badgeIcon ? `<span class="status-corner-badge ${badgeIcon.cls}" aria-hidden="true">${badgeIcon.txt}</span>` : '';
 
             const hpHtml = typeof p.hp === 'number'
               ? `<div class="sdm-hp-bar"><div class="sdm-hp-fill ${p.hp <= 45 ? 'low' : ''}" style="width:${Math.max(0, Math.min(100, p.hp))}%"></div></div>`
@@ -3852,9 +3723,9 @@
             const tagHtml = p.tag ? `<div class="sdm-float-tag ${p.tagType || ''}">${p.tag}</div>` : '';
 
             if (p.fx === 'shatter') {
-              inner = `<span class="fx-shatter-ash" aria-hidden="true">${SVG_SHATTER_ASH}</span>${tagHtml}`;
+              inner = `${tagHtml}`;
             } else {
-              inner = `<div class="${pCls}">${p.sym}${fxOverlay}</div>${hpHtml}${burstHtml}${tagHtml}`;
+              inner = `<div class="${pCls}">${p.sym}</div>${fxOverlay}${hpHtml}${burstHtml}${tagHtml}`;
             }
           }
           html += `<div class="sdm-cell${isDark ? ' is-dark' : ''}${tileCls}">${inner}</div>`;
@@ -3885,25 +3756,26 @@
         const sec = Math.floor(demoElapsed / 1000);
         timeEl.textContent = `00:0${sec} / 00:04`;
       }
-      const idx = demoElapsed < 1300 ? 0 : (demoElapsed < 2700 ? 1 : 2);
+      const idx = demoElapsed < 1200 ? 0 : (demoElapsed < 2850 ? 1 : 2);
       if (idx !== demoLastFrameIdx && demoActiveFrames[idx]) {
         demoLastFrameIdx = idx;
-        renderDemoFrame(demoActiveFrames[idx]);
-        // Show weather + cinema + bespoke 40-Skill VFX burst ONLY during the cast moment (frame 2 / idx === 1)!
-        renderWeatherFx(document.getElementById('sdm-weather-fx'), idx === 1 ? demoWeatherKind : null);
         const cinemaEl = document.getElementById('sdm-cinema-fx');
-        if (cinemaEl) {
-          if (idx === 0) {
-            cinemaEl.innerHTML = '';
-          } else if (idx === 1) {
+        if (idx === 0) {
+          if (cinemaEl) cinemaEl.innerHTML = '';
+          renderDemoFrame(demoActiveFrames[0]);
+        } else if (idx === 1) {
+          // v17.0.0: Keep initial board positions visible while Canvas 2D VFX plays, transform onImpact!
+          renderDemoFrame(demoActiveFrames[0]);
+          if (cinemaEl) {
             cinemaEl.innerHTML = '';
             const f1 = demoActiveFrames[0];
             const f2 = demoActiveFrames[1];
-            const pieces = f2?.pieces || f1?.pieces || [];
+            const pieces = f1?.pieces || f2?.pieces || [];
             const enemies = pieces.filter((x) => x.side === 'enemy').map((x) => ({ r: x.r, c: x.c }));
             const allies = pieces.filter((x) => x.side !== 'enemy').map((x) => ({ r: x.r, c: x.c }));
             const p1 = (f1?.tiles?.[0] ? { r: f1.tiles[0].r, c: f1.tiles[0].c } : null) || enemies[0] || allies[0] || { r: 1, c: 2 };
             const p2 = (f1?.tiles?.[1] ? { r: f1.tiles[1].r, c: f1.tiles[1].c } : null) || (allies[0] && (allies[0].r !== p1.r || allies[0].c !== p1.c) ? allies[0] : enemies[1]) || null;
+            const myToken = demoRunToken;
             window.HeroVFX40?.play(demoHeroId, demoSlot, {
               containerEl: cinemaEl,
               rows: 3,
@@ -3916,15 +3788,23 @@
               allies,
               refunded: demoHeroId === 'wuchang',
               isCounterProc: demoHeroId === 'ironcavalry' && demoSlot === 'ult',
+              onImpact: () => {
+                if (myToken === demoRunToken && demoLastFrameIdx === 1) {
+                  renderDemoFrame(demoActiveFrames[1]);
+                }
+              },
             });
+          } else {
+            renderDemoFrame(demoActiveFrames[1]);
           }
+        } else {
+          renderDemoFrame(demoActiveFrames[2]);
         }
       }
       demoRafId = requestAnimationFrame(tickSkillDemo);
     }
 
-    let demoWeatherKind = null;
-    let demoCinemaKind = null;
+    let demoRunToken = 0;
     let demoHeroId = null;
     let demoSlot = null;
 
@@ -3955,19 +3835,14 @@
       if (ppBtn) ppBtn.textContent = '⏸ Tạm dừng';
 
       stopSkillDemo();
+      demoRunToken++;
       demoHeroId = heroId;
       demoSlot = slot;
-      window.HeroVFX40?.preload(heroId);
       demoActiveFrames = getSkillDemoFrames(heroId, slot);
-      demoWeatherKind = getHeroWeatherKind(heroId, slot);
-      demoCinemaKind =
-        heroId === 'thunderlord' ? 'thunder' :
-        ((heroId === 'lubu' || (heroId === 'archmage' && slot === 'ult')) ? 'clock' : null);
       demoPaused = false;
       demoElapsed = 0;
       demoLastTs = 0;
       demoLastFrameIdx = -1;
-      renderWeatherFx(document.getElementById('sdm-weather-fx'), null);
       const cinemaEl = document.getElementById('sdm-cinema-fx');
       if (cinemaEl) cinemaEl.innerHTML = '';
       modal.classList.remove('hidden');
@@ -3976,7 +3851,7 @@
 
     function closeSkillDemo() {
       stopSkillDemo();
-      renderWeatherFx(document.getElementById('sdm-weather-fx'), null);
+      demoRunToken++;
       const cinemaEl = document.getElementById('sdm-cinema-fx');
       if (cinemaEl) cinemaEl.innerHTML = '';
       document.getElementById('skill-demo-modal')?.classList.add('hidden');
