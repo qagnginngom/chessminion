@@ -1,6 +1,6 @@
 {
-  "version": "12.6.2",
-  "releasedAt": "2026-12-31",
-  "notes": "v12.6.2: Đặt ⚡ Chiến Thần lên vị trí đầu tiên và làm bản đồ mặc định cho cả Đấu Máy lẫn Solo Online.",
+  "version": "12.7.0",
+  "releasedAt": "2027-01-01",
+  "notes": "v12.7.0: Cân bằng Chiến Thần — Cân Đẩu Vân của Ngộ Không tốn 50–80 NL tùy quân dịch chuyển và không thể ăn Vua/Tướng địch trong nước đó; bỏ chỉ số ATK (ăn quân trực tiếp, giữ nguyên HP cho tướng Độc/sát thương HP); đồng bộ toàn bộ Sát Chiêu 16 tướng tốn 120 NL.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

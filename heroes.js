@@ -6,14 +6,19 @@
 
   const MAX_ENERGY = 120;
 
-  // Dynamic energy cost (80 - 120 NL) based on target piece strength
-  function getDynamicPieceEnergyCost(piece) {
-    if (!piece) return 100;
+  // Dynamic energy cost (50 - 80 NL) for Wukong's Cân Đẩu Vân based on teleported piece strength
+  function getWukongTeleportCost(piece) {
+    if (!piece) return 50;
     const t = piece.type;
-    if (['P', 'p', 'G', 'a'].includes(t)) return 80;
-    if (['B', 'e'].includes(t)) return 95;
-    if (['N', 'h', 'c'].includes(t)) return 110;
-    return 120; // R, r, Q
+    if (['P', 'p', 'G', 'a'].includes(t)) return 50;
+    if (['B', 'e'].includes(t)) return 60;
+    if (['N', 'h', 'c'].includes(t)) return 70;
+    return 80; // R, r, Q
+  }
+
+  // Legacy helper kept exported (now delegates to 50-80 NL for dynamic skill1)
+  function getDynamicPieceEnergyCost(piece) {
+    return getWukongTeleportCost(piece);
   }
 
   // Thunderlord Ult hit chance (80% near your Royal -> 40% deep in enemy backline)
@@ -76,16 +81,18 @@
         name: 'Cân Đẩu Vân',
         type: '✨ Phép',
         cost: 50,
+        dynamicCost: true,
+        costLabel: '50-80 NL',
         cd: 3,
         target: 'ally_then_empty_near2',
-        desc: 'Tốn 50 NL. Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn ô trống bán kính 2 ô để dịch chuyển tức thì!',
+        desc: 'Tốn 50–80 NL tùy quân dịch chuyển (Tốt/Sĩ: 50, Tượng: 60, Mã/Pháo: 70, Xe/Hậu: 80). Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn ô trống bán kính 2 ô để dịch chuyển. Sau khi dịch chuyển KHÔNG thể ăn Vua/Tướng địch trong nước đó!',
       },
       ult: {
         name: '72 Phép Biến Hóa',
         type: '💥 Sát Chiêu',
-        cost: 90,
+        cost: 120,
         target: 'ally_pawn',
-        desc: 'Tốn 90 NL. Chọn 1 Tốt của mình hóa thân thành Xe (♖/車) trong 3 lượt (hết 3 lượt tự hoàn nguyên thành Tốt)!',
+        desc: 'Tốn 120 NL. Chọn 1 Tốt của mình hóa thân thành Xe (♖/車) trong 3 lượt (hết 3 lượt tự hoàn nguyên thành Tốt)!',
       },
     },
     {
@@ -96,7 +103,7 @@
       roleTag: '🪤 Bẫy',
       accent: '#a855f7',
       avatar: 'assets/avatars/shadow.jpg',
-      quote: 'Trong bóng tối, mục tiêu càng mạnh càng tốn nhiều linh lực đoạt mệnh.',
+      quote: 'Trong bóng tối, không kẻ thù nào thoát khỏi lưỡi dao đoạt mệnh.',
       skill1: {
         name: 'Ám Ảnh Bẫy',
         type: '🪤 Bẫy',
@@ -108,11 +115,9 @@
       ult: {
         name: 'Ảnh Bộ Xuyên Tâm',
         type: '💥 Sát Chiêu',
-        cost: 80,
-        dynamicCost: true,
-        costLabel: '80-120 NL',
+        cost: 120,
         target: 'enemy_nonroyal',
-        desc: 'Tốn 80–120 NL tùy sức mạnh quân địch (Tốt/Sĩ: 80, Tượng: 95, Mã/Pháo: 110, Xe/Hậu: 120). Ám sát tức thì mục tiêu (trừ Vua/Tướng)!',
+        desc: 'Tốn 120 NL. Ám sát tức thì 1 quân địch bất kỳ (trừ Vua/Tướng)!',
       },
     },
     {
@@ -135,11 +140,9 @@
       ult: {
         name: 'Thánh Kiếm Phán Quyết',
         type: '💥 Sát Chiêu',
-        cost: 80,
-        dynamicCost: true,
-        costLabel: '80-120 NL',
+        cost: 120,
         target: 'enemy_nonroyal',
-        desc: 'Tốn 80–120 NL tùy quân địch chọn đóng băng (Tốt/Sĩ: 80, Tượng: 95, Mã/Pháo: 110, Xe/Hậu: 120). Đóng băng 2 lượt quân địch bất kỳ + bọc Khiên cho 2 đồng minh!',
+        desc: 'Tốn 120 NL. Đóng băng 2 lượt quân địch bất kỳ (trừ Vua/Tướng) + bọc Khiên cho 2 đồng minh!',
       },
     },
     {
@@ -162,9 +165,9 @@
       ult: {
         name: 'Trảm Phong Nhất Kích',
         type: '💥 Sát Chiêu',
-        cost: 95,
+        cost: 120,
         target: 'instant',
-        desc: 'Tốn 95 NL. Tăng cường toàn quân trong 2 lượt: Hậu/Tịnh/Tượng bỏ giới hạn ≤2 và Mã bỏ cản chân!',
+        desc: 'Tốn 120 NL. Tăng cường toàn quân trong 2 lượt: Hậu/Tịnh/Tượng bỏ giới hạn ≤2 và Mã bỏ cản chân!',
       },
     },
     {
@@ -187,9 +190,9 @@
       ult: {
         name: 'Hô Phong Hoán Vũ',
         type: '💥 Sát Chiêu',
-        cost: 105,
+        cost: 120,
         target: 'instant',
-        desc: 'Tốn 105 NL. Khóa chân 2 quân địch mạnh nhất (trừ Vua/Tướng) trong 1 lượt + tạo Ô Tăng Lực ×2 dưới quân mạnh nhất của mình!',
+        desc: 'Tốn 120 NL. Khóa chân 2 quân địch mạnh nhất (trừ Vua/Tướng) trong 1 lượt + tạo Ô Tăng Lực ×2 dưới quân mạnh nhất của mình!',
       },
     },
     {
@@ -212,9 +215,9 @@
       ult: {
         name: 'Phượng Hoàng Liêu Nguyên',
         type: '💥 Sát Chiêu',
-        cost: 95,
+        cost: 120,
         target: 'two_river_enemies',
-        desc: 'Tốn 95 NL. Chọn tối đa 2 quân địch bất kỳ ở vùng gần sông (trừ Vua/Tướng) đốt -45 HP & để lại Vệt Lửa 4 lượt: đứng trong lửa mất -40 HP/lượt đến chết (quân phe ta bước vào chịu 1/2 = -20 HP/lượt)!',
+        desc: 'Tốn 120 NL. Chọn tối đa 2 quân địch bất kỳ ở vùng gần sông (trừ Vua/Tướng) đốt -45 HP & để lại Vệt Lửa 4 lượt: đứng trong lửa mất -40 HP/lượt đến chết (quân phe ta bước vào chịu 1/2 = -20 HP/lượt)!',
       },
     },
     {
@@ -237,9 +240,9 @@
       ult: {
         name: 'Hắc Long Thôn Thiên',
         type: '💥 Sát Chiêu',
-        cost: 115,
+        cost: 120,
         target: 'enemy_nonroyal',
-        desc: 'Tốn 115 NL. Triệu hồi Hắc Long tiêu diệt 1 quân địch (trừ Vua/Tướng) đang đứng trên nửa sân mình!',
+        desc: 'Tốn 120 NL. Triệu hồi Hắc Long tiêu diệt 1 quân địch (trừ Vua/Tướng) đang đứng trên nửa sân mình!',
       },
     },
     {
@@ -262,9 +265,9 @@
       ult: {
         name: 'Vĩnh Hằng Băng Giới',
         type: '💥 Sát Chiêu',
-        cost: 100,
+        cost: 120,
         target: 'instant',
-        desc: 'Tốn 100 NL. Đóng băng 2 quân địch gần Vua/Tướng mình nhất trong 1 lượt + bọc Khiên Thánh cho 1 quân mình!',
+        desc: 'Tốn 120 NL. Đóng băng 2 quân địch gần Vua/Tướng mình nhất trong 1 lượt + bọc Khiên Thánh cho 1 quân mình!',
       },
     },
     {
@@ -287,9 +290,9 @@
       ult: {
         name: 'Cửu Thiên Thần Lôi',
         type: '💥 Sát Chiêu',
-        cost: 100,
+        cost: 120,
         target: 'enemy_nonroyal',
-        desc: 'Tốn 100 NL. Giáng Thiên Lôi xuống 1 quân địch (trừ Vua/Tướng) với tỉ lệ tiêu diệt 80% → 40% tùy khoảng cách (trượt vẫn gây Choáng 1 lượt)!',
+        desc: 'Tốn 120 NL. Giáng Thiên Lôi xuống 1 quân địch (trừ Vua/Tướng) với tỉ lệ tiêu diệt 80% → 40% tùy khoảng cách (trượt vẫn gây Choáng 1 lượt)!',
       },
     },
     {
@@ -337,9 +340,9 @@
       ult: {
         name: 'Thánh Quang Phục Sinh',
         type: '💥 Sát Chiêu',
-        cost: 115,
+        cost: 120,
         target: 'instant',
-        desc: 'Tốn 115 NL. Hồi sinh quân đồng minh mạnh nhất đã bị ăn, đặt vào ô trống gần Vua/Tướng của bạn!',
+        desc: 'Tốn 120 NL. Hồi sinh quân đồng minh mạnh nhất đã bị ăn, đặt vào ô trống gần Vua/Tướng của bạn!',
       },
     },
     {
@@ -357,14 +360,14 @@
         cost: 45,
         cd: 3,
         target: 'enemy_nonroyal',
-        desc: 'Tốn 45 NL. Gây 60 sát thương cho 1 quân địch (trừ Vua/Tướng) và hồi ngay +60 HP cho quân mình bị thương nặng nhất!',
+        desc: 'Tốn 45 NL. Gây 60 sát thương HP cho 1 quân địch (trừ Vua/Tướng) và hồi ngay +60 HP cho quân mình bị thương nặng nhất!',
       },
       ult: {
         name: 'Huyết Nguyệt Trận',
         type: '💥 Sát Chiêu',
-        cost: 105,
+        cost: 120,
         target: 'instant',
-        desc: 'Tốn 105 NL. Rút 55 HP từ tối đa 3 quân địch gần sông nhất và hồi sáng lại máu cho toàn quân mình đang bị thương!',
+        desc: 'Tốn 120 NL. Rút 55 HP từ tối đa 3 quân địch gần sông nhất và hồi sáng lại máu cho toàn quân mình đang bị thương!',
       },
     },
     {
@@ -387,9 +390,9 @@
       ult: {
         name: 'Thánh Tuyền Phổ Độ',
         type: '💥 Sát Chiêu',
-        cost: 95,
+        cost: 120,
         target: 'instant',
-        desc: 'Tốn 95 NL. Hồi đầy 100% HP & giải độc cho TOÀN BỘ quân đồng minh trên bàn cờ + tăng +50 Max HP cho 2 quân chủ lực!',
+        desc: 'Tốn 120 NL. Hồi đầy 100% HP & giải độc cho TOÀN BỘ quân đồng minh trên bàn cờ + tăng +50 Max HP cho 2 quân chủ lực!',
       },
     },
     {
@@ -407,14 +410,14 @@
         cost: 50,
         cd: 3,
         target: 'ally',
-        desc: 'Tốn 50 NL. Tự hiến 40% HP của 1 quân mình để nhận X2 Sát Thương (Chí Mạng 1-hit) ở đòn tấn công tiếp theo!',
+        desc: 'Tốn 50 NL. Tự hiến 40% HP của 1 quân mình để nhận trạng thái Cuồng Nộ cho đòn đánh tiếp theo!',
       },
       ult: {
         name: 'Địa Chấn Hủy Diệt',
         type: '💥 Sát Chiêu',
-        cost: 110,
+        cost: 120,
         target: 'instant',
-        desc: 'Tốn 110 NL. Gây 100 sát thương chuẩn lên TẤT CẢ quân địch đang bị mất máu (đang tối) trên bàn cờ (trừ Vua/Tướng)!',
+        desc: 'Tốn 120 NL. Gây 100 sát thương chuẩn HP lên TẤT CẢ quân địch đang bị mất máu (đang tối) trên bàn cờ (trừ Vua/Tướng)!',
       },
     },
     {
@@ -437,9 +440,9 @@
       ult: {
         name: 'Vạn Độc Phệ Tâm',
         type: '💥 Sát Chiêu',
-        cost: 100,
+        cost: 120,
         target: 'instant',
-        desc: 'Tốn 100 NL. Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên tối đa 3 quân địch có lượng máu cao nhất (trừ Vua/Tướng)!',
+        desc: 'Tốn 120 NL. Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên tối đa 3 quân địch có lượng máu cao nhất (trừ Vua/Tướng)!',
       },
     },
   ];
@@ -447,18 +450,18 @@
   const HERO_MAP = Object.fromEntries(HERO_ROSTER.map((h) => [h.id, h]));
 
   const PIECE_COMBAT_STATS = {
-    P: { hp: 100, atk: 50 }, p: { hp: 100, atk: 50 },
-    G: { hp: 100, atk: 50 }, a: { hp: 100, atk: 50 },
-    B: { hp: 150, atk: 100 }, e: { hp: 150, atk: 100 },
-    N: { hp: 150, atk: 100 }, h: { hp: 150, atk: 100 },
-    c: { hp: 150, atk: 120 },
-    R: { hp: 200, atk: 150 }, r: { hp: 200, atk: 150 },
-    Q: { hp: 200, atk: 150 },
-    K: { hp: 100, atk: 100 }, k: { hp: 100, atk: 100 },
+    P: { hp: 100 }, p: { hp: 100 },
+    G: { hp: 100 }, a: { hp: 100 },
+    B: { hp: 150 }, e: { hp: 150 },
+    N: { hp: 150 }, h: { hp: 150 },
+    c: { hp: 150 },
+    R: { hp: 200 }, r: { hp: 200 },
+    Q: { hp: 200 },
+    K: { hp: 100 }, k: { hp: 100 },
   };
 
   function getPieceStats(type) {
-    return PIECE_COMBAT_STATS[type] || { hp: 100, atk: 50 };
+    return PIECE_COMBAT_STATS[type] || { hp: 100 };
   }
 
   function ensurePieceHp(piece) {
@@ -737,6 +740,12 @@
       }
     }
 
+    if (state.noRoyalKillTurn && state.noRoyalKillTurn[p.side]) {
+      return moves.filter((m) => {
+        const dst = board[m.r]?.[m.c];
+        return !(dst && (dst.type === 'K' || dst.type === 'k'));
+      });
+    }
     return moves;
   }
 
@@ -753,46 +762,14 @@
     return true;
   }
 
-  // Resolve HP Combat when attacking an enemy piece: returns true if target SURVIVED (non-lethal strike)
-  function resolveAttackWithHp(board, fromR, fromC, toR, toC) {
-    if (!state.enabled || !state.enablePieceHp) return false;
-    const attacker = board[fromR]?.[fromC];
-    const target = board[toR]?.[toC];
-    if (!attacker || !target) return false;
-    if (target.type === 'K' || target.type === 'k') return false; // Royal still dies on direct capture!
-
-    ensurePieceHp(attacker);
-    ensurePieceHp(target);
-
-    let dmg = getPieceStats(attacker.type).atk;
-    if (isPowerBoosted(fromR, fromC, attacker.side)) {
-      dmg = Math.round(dmg * 1.5);
-    }
-    const critIdx = state.critBuff.findIndex((cb) => cb.r === fromR && cb.c === fromC);
-    if (critIdx !== -1) {
-      dmg *= 2;
-      state.critBuff.splice(critIdx, 1);
-    }
-
-    if (dmg >= target.hp) {
-      target.hp = 0;
-      return false; // Lethal kill -> proceed with normal capture!
-    }
-
-    // Non-lethal strike: reduce target HP (piece darkens proportionally!), attacker stays put!
-    target.hp = Math.max(1, target.hp - dmg);
-    const targetAtk = getPieceStats(target.type).atk;
-    const lostPct = Math.round(((target.maxHp - target.hp) / target.maxHp) * 100);
-    state.energy[attacker.side] = Math.min(MAX_ENERGY, (state.energy[attacker.side] || 0) + 16);
-    state.energy[target.side] = Math.min(MAX_ENERGY, (state.energy[target.side] || 0) + 12);
-    if (state.cd[attacker.side] > 0) state.cd[attacker.side]--;
-    showToastBanner(`⚔️ ĐÁNH TRỌNG THƯƠNG (-${dmg} HP)!`, `Mục tiêu còn ⚔️ ${targetAtk} / ❤️ ${target.hp} (tối ${lostPct}%)!`);
-    updateSkillHUD();
-    return true;
+  // ATK removed in v12.7.0: normal captures always resolve directly (HP is retained for Poison / HP-damage skills!)
+  function resolveAttackWithHp() {
+    return false;
   }
 
   function onAfterMove(board, rows, cols, moverSide, fromR, fromC, toR, toC, capturedPiece) {
     if (!state.enabled) return { extraTurn: false, finalR: toR, finalC: toC };
+    if (state.noRoyalKillTurn) state.noRoyalKillTurn[moverSide] = false;
 
     moveStatusMarkers(fromR, fromC, toR, toC);
     if (capturedPiece) {
@@ -1116,7 +1093,11 @@
       return true;
     }
     if (skill.target === 'ally_then_empty_near2') {
-      if (tgt.step === 0) return Boolean(p && p.side === tgt.side && !isRoyal);
+      if (tgt.step === 0) {
+        if (!p || p.side !== tgt.side || isRoyal) return false;
+        if (!tgt.fromCopySlot && skill.dynamicCost && (state.energy[tgt.side] || 0) < getWukongTeleportCost(p)) return false;
+        return true;
+      }
       if (tgt.step === 1 && tgt.firstCell) {
         const dist = Math.max(Math.abs(r - tgt.firstCell.r), Math.abs(c - tgt.firstCell.c));
         return !p && dist >= 1 && dist <= 2;
@@ -1172,6 +1153,7 @@
       },
       energy: { ...state.energy },
       extraTurns: { ...state.extraTurns },
+      noRoyalKillTurn: state.noRoyalKillTurn ? { ...state.noRoyalKillTurn } : { chess: false, xiangqi: false },
       windBuffTurns: { ...state.windBuffTurns },
       hunBuffCell: state.hunBuffCell ? { ...state.hunBuffCell } : null,
       portals: state.portals.map((p) => ({ ...p })),
@@ -1202,6 +1184,7 @@
     state.copyPickerOpen = false;
     state.energy = { ...snap.energy };
     state.extraTurns = { ...snap.extraTurns };
+    state.noRoyalKillTurn = snap.noRoyalKillTurn ? { ...snap.noRoyalKillTurn } : { chess: false, xiangqi: false };
     state.windBuffTurns = { ...snap.windBuffTurns };
     state.hunBuffCell = snap.hunBuffCell ? { ...snap.hunBuffCell } : null;
     state.portals = (snap.portals || []).map((p) => ({ ...p }));
@@ -1422,7 +1405,12 @@
     }
 
     const targetPiece = board[r]?.[c];
-    let energySpent = tgt.fromCopySlot ? 0 : (skill.dynamicCost ? getDynamicPieceEnergyCost(targetPiece) : skill.cost);
+    const sourcePiece = tgt.firstCell ? board[tgt.firstCell.r]?.[tgt.firstCell.c] : null;
+    let energySpent = tgt.fromCopySlot
+      ? 0
+      : (hero.id === 'wukong' && tgt.slot === 'skill1' && sourcePiece
+        ? getWukongTeleportCost(sourcePiece)
+        : (skill.dynamicCost ? getDynamicPieceEnergyCost(targetPiece) : skill.cost));
     window.__recordHeroSkillHistory?.(`⚡ ${hero.name}: ${skill.name}${energySpent ? ` (-${energySpent} NL)` : ' (Sao Chép)'}`, tgt.side);
 
     if (hero.id === 'lubu' && tgt.slot === 'skill1') {
@@ -1433,14 +1421,16 @@
       board[r][c] = moving;
       board[tgt.firstCell.r][tgt.firstCell.c] = null;
       moveStatusMarkers(tgt.firstCell.r, tgt.firstCell.c, r, c);
-      showToastBanner('☁️ CÂN ĐẨU VÂN (-50 NL)!', 'Dịch chuyển tức thì thành công!');
+      if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
+      state.noRoyalKillTurn[tgt.side] = true;
+      showToastBanner(`☁️ CÂN ĐẨU VÂN (-${energySpent} NL)!`, 'Dịch chuyển thành công! (Không thể ăn Vua/Tướng địch trong nước này)');
     } else if (hero.id === 'wukong' && tgt.slot === 'ult') {
       // Rebalanced Wukong Ult: 3-turn temporary Rook transformation!
       const origType = targetPiece.type;
       board[r][c].type = tgt.side === 'chess' ? 'R' : 'r';
       state.transformed = state.transformed.filter((tr) => !(tr.r === r && tr.c === c));
       state.transformed.push({ r, c, origType, side: tgt.side, ttl: 3 });
-      showToastBanner('🐒 72 PHÉP BIẾN HÓA (-90 NL)!', 'Tốt hóa thân thành Xe trong 3 lượt!');
+      showToastBanner('🐒 72 PHÉP BIẾN HÓA (-120 NL)!', 'Tốt hóa thân thành Xe trong 3 lượt!');
     } else if (hero.id === 'shadow' && tgt.slot === 'skill1') {
       state.traps.push({ r, c, side: tgt.side, kind: 'shadow', ttl: 5 });
       showToastBanner('🪤 ĐẶT ÁM ẢNH BẪY (-45 NL)!', 'Bẫy ẩn trói chân 1 lượt đã được gài!');
@@ -1773,11 +1763,8 @@
           ensurePieceHp(pieceObj);
           const pieceEl = cell.querySelector('.piece');
           if (pieceEl) {
-            let liveAtk = getPieceStats(pieceObj.type).atk;
-            if (isPowerBoosted(r, c, pieceObj.side)) liveAtk = Math.round(liveAtk * 1.5);
-            if (state.critBuff.some((cb) => cb.r === r && cb.c === c)) liveAtk *= 2;
             const lostRatio = Math.max(0, Math.min(0.92, (pieceObj.maxHp - pieceObj.hp) / (pieceObj.maxHp || 1)));
-            pieceEl.title = `${pieceEl.title || ''} • ⚔️ ${liveAtk} / ❤️ ${pieceObj.hp}`;
+            pieceEl.title = `${pieceEl.title || ''} • ❤️ ${pieceObj.hp}/${pieceObj.maxHp} HP`;
             if (lostRatio > 0.01) {
               const shade = document.createElement('span');
               shade.className = 'piece-hp-shade';
@@ -1846,11 +1833,12 @@
     if (btnS1) {
       const cd = state.cd[mySide] || 0;
       const cost1 = myHero.skill1.cost;
+      const cost1Label = myHero.skill1.costLabel || `${cost1} NL`;
       const canCast1 = cd === 0 && myEnergy >= cost1;
       const isAim = state.targeting?.slot === 'skill1' && !state.targeting?.fromCopySlot;
       btnS1.disabled = !canCast1;
       btnS1.classList.toggle('targeting', isAim);
-      const sub1 = cd > 0 ? `Hồi ${cd} lượt` : (myEnergy < cost1 ? `Cần ${cost1} NL` : (isAim ? 'Chọn ô...' : `⚡ ${cost1} NL`));
+      const sub1 = cd > 0 ? `Hồi ${cd} lượt` : (myEnergy < cost1 ? `Cần ${cost1Label}` : (isAim ? 'Chọn ô...' : `⚡ ${cost1Label}`));
       btnS1.innerHTML = `<span class="sk-type">${myHero.skill1.type}</span><strong>${myHero.skill1.name}</strong><small>${sub1}</small>`;
       btnS1.title = myHero.skill1.desc;
     }
