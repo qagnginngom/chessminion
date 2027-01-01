@@ -737,6 +737,9 @@
     if (state.enabled && board) {
       initBoardHp(board, rows, cols);
       spawnDynamicTerrain(board, rows, cols);
+      // v18.0.0: Only preload WebP VFX sprites for the 2 heroes chosen in this match!
+      window.HeroVFX5?.preload(state.myHeroId);
+      window.HeroVFX5?.preload(state.oppHeroId);
     } else {
       state.portals = [];
       state.powerTiles = [];
@@ -3745,18 +3748,22 @@
       if (!demoLastTs) demoLastTs = ts;
       const dt = Math.min(100, ts - demoLastTs);
       demoLastTs = ts;
+      const vfxDur = (window.HeroVFX40?.getDuration ? window.HeroVFX40.getDuration(demoHeroId, demoSlot) : 1000) || 1000;
+      const f1End = Math.max(2850, 1200 + vfxDur + 80);
+      const totalDur = Math.max(DEMO_DURATION, f1End + 1150);
       if (!demoPaused) {
-        demoElapsed = (demoElapsed + dt) % DEMO_DURATION;
+        demoElapsed = (demoElapsed + dt) % totalDur;
       }
-      const pct = (demoElapsed / DEMO_DURATION) * 100;
+      const pct = (demoElapsed / totalDur) * 100;
       const fillEl = document.getElementById('sdm-progress-fill');
       const timeEl = document.getElementById('sdm-timecode');
       if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
       if (timeEl) {
         const sec = Math.floor(demoElapsed / 1000);
-        timeEl.textContent = `00:0${sec} / 00:04`;
+        const totSec = Math.round(totalDur / 1000);
+        timeEl.textContent = `00:0${sec} / 00:0${totSec}`;
       }
-      const idx = demoElapsed < 1200 ? 0 : (demoElapsed < 2850 ? 1 : 2);
+      const idx = demoElapsed < 1200 ? 0 : (demoElapsed < f1End ? 1 : 2);
       if (idx !== demoLastFrameIdx && demoActiveFrames[idx]) {
         demoLastFrameIdx = idx;
         const cinemaEl = document.getElementById('sdm-cinema-fx');
@@ -3764,7 +3771,7 @@
           if (cinemaEl) cinemaEl.innerHTML = '';
           renderDemoFrame(demoActiveFrames[0]);
         } else if (idx === 1) {
-          // v17.0.0: Keep initial board positions visible while Canvas 2D VFX plays, transform onImpact!
+          // v18.0.0: Keep initial board positions visible while WebP / Canvas 2D VFX plays, transform onImpact!
           renderDemoFrame(demoActiveFrames[0]);
           if (cinemaEl) {
             cinemaEl.innerHTML = '';
@@ -3773,8 +3780,12 @@
             const pieces = f1?.pieces || f2?.pieces || [];
             const enemies = pieces.filter((x) => x.side === 'enemy').map((x) => ({ r: x.r, c: x.c }));
             const allies = pieces.filter((x) => x.side !== 'enemy').map((x) => ({ r: x.r, c: x.c }));
-            const p1 = (f1?.tiles?.[0] ? { r: f1.tiles[0].r, c: f1.tiles[0].c } : null) || enemies[0] || allies[0] || { r: 1, c: 2 };
-            const p2 = (f1?.tiles?.[1] ? { r: f1.tiles[1].r, c: f1.tiles[1].c } : null) || (allies[0] && (allies[0].r !== p1.r || allies[0].c !== p1.c) ? allies[0] : enemies[1]) || null;
+            let p1 = (f1?.tiles?.[0] ? { r: f1.tiles[0].r, c: f1.tiles[0].c } : null) || enemies[0] || allies[0] || { r: 1, c: 2 };
+            let p2 = (f1?.tiles?.[1] ? { r: f1.tiles[1].r, c: f1.tiles[1].c } : null) || (allies[0] && (allies[0].r !== p1.r || allies[0].c !== p1.c) ? allies[0] : enemies[1]) || null;
+            if (demoHeroId === 'wukong' && demoSlot === 'skill1' && allies[0]) {
+              p2 = f1?.tiles?.[0] ? { r: f1.tiles[0].r, c: f1.tiles[0].c } : p2;
+              p1 = { r: allies[0].r, c: allies[0].c };
+            }
             const myToken = demoRunToken;
             window.HeroVFX40?.play(demoHeroId, demoSlot, {
               containerEl: cinemaEl,
@@ -3838,6 +3849,7 @@
       demoRunToken++;
       demoHeroId = heroId;
       demoSlot = slot;
+      window.HeroVFX5?.preload(heroId);
       demoActiveFrames = getSkillDemoFrames(heroId, slot);
       demoPaused = false;
       demoElapsed = 0;

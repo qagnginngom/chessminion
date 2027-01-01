@@ -1,6 +1,6 @@
 {
-  "version": "17.0.0",
-  "releasedAt": "2027-01-01",
-  "notes": "v17.0.0: Xóa sạch toàn bộ tàn dư hiệu ứng cũ trước bộ 40 chiêu + Viết lại engine VFX Canvas 2D Retina (40/40 chiêu, không dùng ảnh cắt dính nền) + Neo tọa độ chính xác tuyệt đối theo từng ô DOM thực tế (fix lệch sông Sở Hà/Hán Giới & lật bàn cờ) + Chuẩn trình tự 3 nhịp: Cut-In tên chiêu → Chạy hiệu ứng VFX → Biến đổi/dịch chuyển quân cờ đúng khoảnh khắc trúng đòn!",
+  "version": "18.0.0",
+  "releasedAt": "2027-01-02",
+  "notes": "v18.0.0: Thay thế hoàn toàn 5 hiệu ứng sát chiêu/chiến kỹ bằng bộ WebP thực chiến mới (Lữ Bố Vô Song Loạn Vũ alpha WebP, Hắc Long Thôn Thiên 3D 34 đốt, Ngộ Không Cân Đẩu Vân nhảy parabol, Ảnh Sư Ảnh Bộ Xuyên Tâm cắt đôi quân cờ, Lôi Thần Cửu Thiên Thần Lôi đảo frame sét A↔B) kèm hitstop 45-60ms, preload lười theo tướng chọn & chuẩn mix-blend-mode không viền đen!",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

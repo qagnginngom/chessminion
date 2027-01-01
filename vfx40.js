@@ -614,54 +614,7 @@
       },
     },
 
-    'lubu:ult': {
-      dur: 1450, impactAt: 0.52, shake: 1,
-      setup: (d) => ({ sp: makeSparks(d.w * 0.5, d.h * 0.5, 32, ['#FFC107', '#E53935', '#FFF8E1'], 1.2, 4.0, 2, 5, 0) }),
-      draw: (ctx, t, d, st) => {
-        const fade = 1 - sub(t, 0.78, 1);
-        ctx.save();
-        ctx.fillStyle = `rgba(28,6,6,${0.26 * Math.sin(t * Math.PI)})`;
-        ctx.fillRect(0, 0, d.w, d.h);
-        ctx.restore();
-        const allies = d.allies.length ? d.allies.slice(0, 8) : [d.p1];
-        // Glowing golden-red infinity ribbon linking all allies
-        const linkT = sub(t, 0.12, 0.55);
-        if (allies.length >= 2) {
-          for (let i = 0; i < allies.length - 1; i++) {
-            const pA = allies[i], pB = allies[i + 1];
-            drawQuadBeam(ctx, pA.x, pA.y, pB.x, pB.y, (i % 2 === 0 ? 1 : -1) * d.tile * 0.6, linkT, '#E53935', '#FFF8E1', d.tile * 0.14, fade * 0.9);
-          }
-        }
-        allies.forEach((a) => {
-          const rt = easeOutBack(sub(t, 0.2, 0.58));
-          strokeRing(ctx, a.x, a.y, a.tile * 0.52 * rt, '#FFC107', 3.5, fade, null);
-          strokeRing(ctx, a.x, a.y, a.tile * 0.64 * rt, '#E53935', 2.4, fade * 0.9, [10, 6], t * 3);
-        });
-        if (t > 0.45) drawSparks(ctx, st.sp, sub(t, 0.45, 0.95));
-        const popT = easeOutBack(sub(t, 0.36, 0.68));
-        if (popT > 0.01) {
-          ctx.save();
-          ctx.globalAlpha = fade;
-          ctx.translate(d.w * 0.5, d.river.y);
-          ctx.scale(popT, popT);
-          const fs = Math.max(46, Math.round(d.tile * 1.45));
-          ctx.font = `900 ${fs}px system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.lineWidth = 8;
-          ctx.strokeStyle = '#7F1D1D';
-          ctx.strokeText('×2', 0, 0);
-          const g = ctx.createLinearGradient(0, -fs * 0.5, 0, fs * 0.5);
-          g.addColorStop(0, '#FFF8E1');
-          g.addColorStop(0.5, '#FFC107');
-          g.addColorStop(1, '#E53935');
-          ctx.fillStyle = g;
-          ctx.fillText('×2', 0, 0);
-          ctx.restore();
-          drawFloatingLabel(ctx, d.w * 0.5, d.river.y + d.tile * 0.92, 'NHỊ LIÊN KÍCH', '#C62828', '#FFD54F', fade, popT, d.tile);
-        }
-      },
-    },
+    // 'lubu:ult' replaced by vfx5.js WebP pack (Vô Song Loạn Vũ)
 
     // 02. HẮC LONG ĐẾ VƯƠNG
     'dragonlord:skill1': {
@@ -703,40 +656,7 @@
       },
     },
 
-    'dragonlord:ult': {
-      dur: 1550, impactAt: 0.62, shake: 2,
-      setup: (d) => ({ sp: makeSparks(d.p1.x, d.p1.y, 34, ['#D500F9', '#6A1B9A', '#FFD54F', '#FFFFFF'], 1.4, 4.4, 2, 5.5, 0) }),
-      draw: (ctx, t, d, st) => {
-        const { x, y, tile } = d.p1;
-        const fade = 1 - sub(t, 0.82, 1);
-        ctx.save();
-        ctx.fillStyle = `rgba(11,7,20,${0.48 * Math.sin(t * Math.PI)})`;
-        ctx.fillRect(0, 0, d.w, d.h);
-        ctx.restore();
-        // Abyssal swirling vortex under victim
-        const bhT = easeOutExpo(sub(t, 0, 0.35));
-        const collapse = 1 - sub(t, 0.58, 0.88) * 0.82;
-        const br = tile * 1.38 * bhT * collapse;
-        glowCircle(ctx, x, y, br * 1.2, 'rgba(11,7,20,0.92)', 'rgba(106,27,154,0)');
-        strokeRing(ctx, x, y, br, '#D500F9', tile * 0.08, fade, [16, 10], -t * 7);
-        strokeRing(ctx, x, y, br * 0.68, '#CE93D8', tile * 0.04, fade, [8, 6], t * 9);
-        // Dark Dragon energy swooping down from upper corner onto exact target cell
-        const sx = d.w * 0.12, sy = -d.tile * 0.6;
-        const swT = easeOutExpo(sub(t, 0.12, 0.62));
-        drawQuadBeam(ctx, sx, sy, x, y, -d.w * 0.22, swT, '#6A1B9A', '#E9D5FF', tile * 0.42, fade * 0.92);
-        const head = quadPt(sx, sy, (sx + x) * 0.5 - d.w * 0.1, (sy + y) * 0.5, x, y, swT);
-        glowCircle(ctx, head.x, head.y, tile * 0.72, 'rgba(213,0,249,0.95)', 'rgba(11,7,20,0)', fade);
-        drawStar(ctx, head.x, head.y, tile * 0.42, 6, '#FFFFFF', fade * 0.9, t * 5);
-        // Impact flash & shockwave
-        if (t > 0.58) {
-          const im = sub(t, 0.58, 0.95);
-          glowCircle(ctx, x, y, tile * 1.7 * (1 - im * 0.3), `rgba(245,208,254,${0.85 * (1 - im)})`, 'rgba(106,27,154,0)');
-          strokeRing(ctx, x, y, tile * 2.1 * easeOutExpo(im), '#D500F9', tile * 0.1 * (1 - im), 1 - im);
-          drawSparks(ctx, st.sp, im);
-        }
-        drawFloatingLabel(ctx, x, y - tile * 0.95, 'THÔN THIÊN!', '#4A148C', '#D500F9', fade, easeOutBack(sub(t, 0.56, 0.8)), tile);
-      },
-    },
+    // 'dragonlord:ult' replaced by vfx5.js 3D WebP pack (Hắc Long Thôn Thiên)
 
     // 03. HUYẾT MA BÁ TƯỚC
     'vampire:skill1': {
@@ -1042,33 +962,7 @@
     },
 
     // 09. TỀ THIÊN NGỘ KHÔNG
-    'wukong:skill1': {
-      dur: 940, impactAt: 0.64,
-      setup: (d) => ({ sp: makeSparks(d.p1.x, d.p1.y, 18, ['#FFD54F', '#FFFDE7', '#FFFFFF'], 0.8, 2.4, 2, 4.5, -0.3) }),
-      draw: (ctx, t, d, st) => {
-        const p1 = d.p1;
-        const p2 = d.p2 || { x: p1.x + d.tile * 1.5, y: p1.y - d.tile * 1.5, tile: d.tile };
-        const fade = 1 - sub(t, 0.8, 1);
-        const arcT = easeInOut(sub(t, 0.14, 0.64));
-        const { cx, cy } = drawQuadBeam(ctx, p1.x, p1.y, p2.x, p2.y, -p1.tile * 1.15, arcT, '#FFD54F', '#FFFDE7', p1.tile * 0.24, fade * 0.9);
-        const cur = quadPt(p1.x, p1.y, cx, cy, p2.x, p2.y, arcT);
-        // Fluffy golden Nimbus Cloud traveling from p1 -> p2!
-        glowCircle(ctx, cur.x, cur.y, p1.tile * 0.66, '#FFFDE7', 'rgba(255,213,79,0)', fade);
-        [-0.28, 0, 0.28].forEach((ox, i) => {
-          ctx.save();
-          ctx.globalAlpha = fade;
-          ctx.fillStyle = i === 1 ? '#FFFDE7' : '#FFD54F';
-          ctx.beginPath();
-          ctx.arc(cur.x + ox * p1.tile, cur.y + (i === 1 ? -4 : 3), p1.tile * (i === 1 ? 0.28 : 0.22), 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        });
-        if (t > 0.62) strokeRing(ctx, p2.x, p2.y, p2.tile * 0.78 * easeOutExpo(sub(t, 0.62, 0.96)), '#FFD54F', 3.5, fade);
-        drawSparks(ctx, st.sp, sub(t, 0.1, 0.82));
-        drawFloatingLabel(ctx, p1.x, p1.y - p1.tile * 0.7, '-20 HP', '#B71C1C', '#FF8A80', fade, easeOutBack(sub(t, 0.08, 0.34)), p1.tile);
-        drawFloatingLabel(ctx, p2.x, p2.y - p2.tile * 0.74, 'CÂN ĐẨU VÂN!', '#B45309', '#FFD54F', fade, easeOutBack(sub(t, 0.56, 0.82)), p2.tile);
-      },
-    },
+    // 'wukong:skill1' replaced by vfx5.js WebP pack (Cân Đẩu Vân)
 
     'wukong:ult': {
       dur: 1220, impactAt: 0.44, shake: 1,
@@ -1249,34 +1143,7 @@
       },
     },
 
-    'shadow:ult': {
-      dur: 880, impactAt: 0.36, shake: 2,
-      setup: (d) => ({ sp: makeSparks(d.p1.x, d.p1.y, 26, ['#D500F9', '#FF1744', '#FFFFFF'], 1.3, 4.2, 2, 5, 0) }),
-      draw: (ctx, t, d, st) => {
-        const { x, y, tile } = d.p1;
-        const fade = 1 - sub(t, 0.72, 1);
-        const slT = easeOutExpo(sub(t, 0.14, 0.36));
-        ctx.save();
-        ctx.globalAlpha = fade;
-        ctx.lineCap = 'round';
-        const x1 = x - tile * 1.45, y1 = y + tile * 1.25;
-        const x2 = lerp(x1, x + tile * 1.45, slT);
-        const y2 = lerp(y1, y - tile * 1.25, slT);
-        ctx.strokeStyle = '#050508';
-        ctx.lineWidth = tile * 0.34;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = '#D500F9';
-        ctx.lineWidth = tile * 0.16;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = tile * 0.05;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        ctx.restore();
-        if (t > 0.28) drawSparks(ctx, st.sp, sub(t, 0.28, 0.92));
-        drawFloatingLabel(ctx, x, y - tile * 0.78, '-120 HP!', '#B71C1C', '#FF5252', fade, easeOutBack(sub(t, 0.3, 0.56)), tile);
-      },
-    },
+    // 'shadow:ult' replaced by vfx5.js WebP pack (Ảnh Bộ Xuyên Tâm)
 
     // 14. HỎA VIÊM NỮ ĐẾ
     'empress:skill1': {
@@ -1334,47 +1201,7 @@
       },
     },
 
-    'thunderlord:ult': {
-      dur: 1450, impactAt: 0.42, shake: 2,
-      setup: (d) => ({ sp: makeSparks(d.p1.x, d.p1.y, 38, ['#FFFFFF', '#FFD600', '#AA00FF'], 1.6, 5.0, 2, 5.5, 0.4) }),
-      draw: (ctx, t, d, st) => {
-        const { x, y, tile } = d.p1;
-        const fade = 1 - sub(t, 0.8, 1);
-        const cloudY = Math.max(tile * 0.7, y - tile * 2.5);
-        // Dark swirling thundercloud above exact victim cell
-        const clT = easeOutExpo(sub(t, 0, 0.32));
-        ctx.save();
-        ctx.globalAlpha = fade;
-        ctx.translate(x, cloudY);
-        ctx.scale(clT, clT);
-        for (let i = 0; i < 3; i++) {
-          glowCircle(ctx, (i - 1) * tile * 0.58, (i === 1 ? -6 : 4), tile * 0.88, i === 1 ? 'rgba(124,58,237,0.72)' : 'rgba(26,16,43,0.88)', 'rgba(15,23,42,0)');
-        }
-        strokeRing(ctx, 0, 0, tile * 0.85, '#C4B5FD', 2.5, 0.7, [12, 8], t * 9);
-        ctx.restore();
-        // Massive white-violet-gold lightning bolt striking straight down!
-        if (t >= 0.26 && t <= 0.76) {
-          const bAlpha = (0.7 + 0.3 * Math.sin(t * 70)) * fade;
-          drawLightning(ctx, x, cloudY, x, y, Math.floor(t * 18), '#AA00FF', '#FFFFFF', tile * 0.16, bAlpha);
-          glowCircle(ctx, x, y, tile * 1.55, `rgba(255,255,255,${0.85 * (1 - sub(t, 0.34, 0.78))})`, 'rgba(170,0,255,0)');
-        }
-        if (t > 0.3) {
-          const im = sub(t, 0.3, 0.82);
-          strokeRing(ctx, x, y, tile * 1.55 * easeOutExpo(im), '#FFD600', tile * 0.09 * (1 - im), 1 - im);
-          drawCracks(ctx, x, y, tile * 1.25, easeOutExpo(im), '#AA00FF', '#FFFFFF', (1 - im * 0.5) * fade);
-          drawSparks(ctx, st.sp, im);
-        }
-        if (d.missed && t > 0.42) {
-          for (let i = 0; i < 3; i++) {
-            const ang = t * 8 + (i * Math.PI * 2) / 3;
-            drawStar(ctx, x + Math.cos(ang) * tile * 0.44, y - tile * 0.46 + Math.sin(ang) * tile * 0.12, tile * 0.13, 5, '#FFD600', fade, ang);
-          }
-          drawFloatingLabel(ctx, x, y - tile * 0.84, '-80 HP • CHOÁNG', '#B71C1C', '#FFD600', fade, easeOutBack(sub(t, 0.36, 0.62)), tile);
-        } else if (t > 0.36) {
-          drawFloatingLabel(ctx, x, y - tile * 0.84, 'THIÊN LÔI TRÚNG!', '#6A1B9A', '#FFD600', fade, easeOutBack(sub(t, 0.36, 0.62)), tile);
-        }
-      },
-    },
+    // 'thunderlord:ult' replaced by vfx5.js WebP pack (Cửu Thiên Thần Lôi)
 
     // 16. ĐỘC CÔ ĐỘC SƯ
     'venom:skill1': {
@@ -1576,6 +1403,11 @@
 
   // ==================== PUBLIC PLAY API ====================
   function play(heroId, slot, opts = {}) {
+    // v18.0.0: Route the 5 upgraded skills straight to the WebP VFX pack (old code deleted!)
+    if (window.HeroVFX5 && window.HeroVFX5.hasSkill(heroId, slot)) {
+      window.HeroVFX5.play(heroId, slot, opts);
+      return;
+    }
     const def = FX[`${heroId}:${slot}`];
     const containerEl = opts.containerEl || document.getElementById('board-cinema-fx');
     if (!def || !containerEl) {
@@ -1656,6 +1488,9 @@
   }
 
   function getDuration(heroId, slot) {
+    if (window.HeroVFX5 && window.HeroVFX5.hasSkill(heroId, slot)) {
+      return window.HeroVFX5.getDuration(heroId, slot);
+    }
     return FX[`${heroId}:${slot}`]?.dur || 1000;
   }
 
