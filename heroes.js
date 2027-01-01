@@ -1935,14 +1935,23 @@
     }
   }
 
+  function getBpPhaseDurationSec() {
+    if (state.onlineMode) {
+      if (state.draftPhase === 'pick') return 20; // Chọn tướng Online: 20s
+      return 15; // Cấm tướng & Xác nhận đội hình Online: 15s
+    }
+    return 6;
+  }
+
   function updateBpTimerBadge() {
     const el = document.getElementById('bp-timer-badge');
     if (!el) return;
     el.textContent = `⏱️ ${bpSecondsLeft}s`;
-    el.classList.toggle('is-urgent', bpSecondsLeft <= 2);
+    el.classList.toggle('is-urgent', bpSecondsLeft <= (state.onlineMode ? 5 : 2));
   }
 
   function shouldRunBpTimer() {
+    if (state.onlineMode && state.draftPhase === 'ready') return true;
     if (state.draftPhase !== 'ban' && state.draftPhase !== 'pick') return false;
     if (state.onlineMode) {
       if (state.draftPhase === 'ban' && state.onlineMyBanDone) return false;
@@ -1954,7 +1963,7 @@
   function startBanPickTurnTimer() {
     clearBanPickTimer();
     if (!shouldRunBpTimer()) return;
-    bpSecondsLeft = 6;
+    bpSecondsLeft = getBpPhaseDurationSec();
     updateBpTimerBadge();
     bpTurnTimer = setInterval(() => {
       if (!shouldRunBpTimer()) {
@@ -1965,6 +1974,10 @@
       updateBpTimerBadge();
       if (bpSecondsLeft <= 0) {
         clearBanPickTimer();
+        if (state.onlineMode && state.draftPhase === 'ready') {
+          document.getElementById('btn-bp-launch')?.click();
+          return;
+        }
         const avail = HERO_ROSTER.filter((h) => !state.bannedIds.includes(h.id) && (state.draftPhase !== 'pick' || h.id !== state.oppHeroId));
         if (avail.length > 0) {
           const randHero = avail[Math.floor(Math.random() * avail.length)];
@@ -2005,15 +2018,20 @@
     if (!grid) return;
 
     if (state.draftPhase === 'ban') {
-      const timerHtml = shouldRunBpTimer() ? ` <span id="bp-timer-badge" class="bp-timer-badge ${bpSecondsLeft <= 2 ? 'is-urgent' : ''}">⏱️ ${bpSecondsLeft}s</span>` : '';
-      phaseBanner.innerHTML = `🚫 BƯỚC 1/2: <strong>CẤM TƯỚNG (BAN)</strong> — 6 giây mỗi lượt (hết giờ tự chọn ngẫu nhiên)!${timerHtml}`;
+      const banSec = state.onlineMode ? 15 : 6;
+      const timerHtml = shouldRunBpTimer() ? ` <span id="bp-timer-badge" class="bp-timer-badge ${bpSecondsLeft <= (state.onlineMode ? 5 : 2) ? 'is-urgent' : ''}">⏱️ ${bpSecondsLeft}s</span>` : '';
+      phaseBanner.innerHTML = `🚫 BƯỚC 1/2: <strong>CẤM TƯỚNG (BAN)</strong> — ${banSec} giây mỗi lượt (hết giờ tự chọn ngẫu nhiên)!${timerHtml}`;
       phaseBanner.dataset.phase = 'ban';
     } else if (state.draftPhase === 'pick') {
-      const timerHtml = shouldRunBpTimer() ? ` <span id="bp-timer-badge" class="bp-timer-badge ${bpSecondsLeft <= 2 ? 'is-urgent' : ''}">⏱️ ${bpSecondsLeft}s</span>` : '';
-      phaseBanner.innerHTML = `⚔️ BƯỚC 2/2: <strong>CHỌN CHIẾN THẦN (PICK)</strong> — 6 giây chọn 1 trong ${HERO_ROSTER.length - state.bannedIds.length} tướng!${timerHtml}`;
+      const pickSec = state.onlineMode ? 20 : 6;
+      const timerHtml = shouldRunBpTimer() ? ` <span id="bp-timer-badge" class="bp-timer-badge ${bpSecondsLeft <= (state.onlineMode ? 5 : 2) ? 'is-urgent' : ''}">⏱️ ${bpSecondsLeft}s</span>` : '';
+      phaseBanner.innerHTML = `⚔️ BƯỚC 2/2: <strong>CHỌN CHIẾN THẦN (PICK)</strong> — ${pickSec} giây chọn 1 trong ${HERO_ROSTER.length - state.bannedIds.length} tướng!${timerHtml}`;
       phaseBanner.dataset.phase = 'pick';
     } else {
-      phaseBanner.innerHTML = `🔥 <strong>ĐỘI HÌNH SẴN SÀNG!</strong> Kiểm tra 3 Chiêu & Địa Hình Biến Dị rồi bấm <strong>KHAI TRẬN CHIẾN THẦN</strong>!`;
+      const timerHtml = shouldRunBpTimer() ? ` <span id="bp-timer-badge" class="bp-timer-badge ${bpSecondsLeft <= 5 ? 'is-urgent' : ''}">⏱️ ${bpSecondsLeft}s</span>` : '';
+      phaseBanner.innerHTML = state.onlineMode
+        ? `🔥 <strong>ĐỘI HÌNH SẴN SÀNG!</strong> Bấm <strong>XÁC NHẬN & CHỌN MÀU CỜ</strong> (tự động chuyển sau 15s)!${timerHtml}`
+        : `🔥 <strong>ĐỘI HÌNH SẴN SÀNG!</strong> Kiểm tra 3 Chiêu & Địa Hình Biến Dị rồi bấm <strong>KHAI TRẬN CHIẾN THẦN</strong>!`;
       phaseBanner.dataset.phase = 'ready';
     }
 
@@ -2146,7 +2164,9 @@
       state.onlineOppPickDone = true;
       if (state.onlineMyPickDone && state.onlineOppPickDone) {
         state.draftPhase = 'ready';
-        clearBanPickTimer();
+        renderDraftUI();
+        startBanPickTurnTimer();
+        return;
       }
       renderDraftUI();
     } else if (msg.action === 'launch') {
@@ -2187,6 +2207,9 @@
         state.onlineSendFn?.({ type: 'bp_sync', action: 'pick', heroId: state.previewHeroId });
         if (state.onlineMyPickDone && state.onlineOppPickDone) {
           state.draftPhase = 'ready';
+          renderDraftUI();
+          startBanPickTurnTimer();
+          return;
         }
         renderDraftUI();
       }

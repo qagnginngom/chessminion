@@ -1,5 +1,5 @@
 // Đông Tây Đối Quyết: Cờ Vua vs Cờ Tướng (9x10)
-const APP_VERSION = '12.7.1';
+const APP_VERSION = '12.8.0';
 // Dán link raw tới file version.json của bạn (ví dụ trên GitHub/Gist) để bản tải offline tự kiểm tra khi có mạng:
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/qagnginngom/chessminion/refs/heads/main/version.json';
 // Dán link Discord Webhook / Formspree / Google Apps Script của bạn vào đây để nhận báo cáo mặc định:
@@ -2786,6 +2786,7 @@ function disconnectOnline() {
   stopMatchmaking(false);
   clearOnlineBotTimers();
   stopOnlineAfkTimer();
+  clearNegotiationPhaseTimer();
   onlineBotActive = false;
   onlineBotProfile = null;
   onlineIsMatchmade = false;
@@ -2840,12 +2841,84 @@ function checkOnlineReadyPhase() {
   updateNegotiationUI();
 }
 
+// ==================== V12.8.0: 15s ONLINE READY (CANCEL ON TIMEOUT) & COLOR PICK (AUTO-PICK) TIMERS ====================
+let negPhaseTimer = null;
+let negPhaseKind = ''; // 'ready' | 'color'
+let negPhaseSeconds = 15;
+
+function clearNegotiationPhaseTimer() {
+  if (negPhaseTimer) {
+    clearInterval(negPhaseTimer);
+    negPhaseTimer = null;
+  }
+  negPhaseKind = '';
+}
+
+function cancelMatchOnReadyTimeout(fromRemote = false) {
+  clearNegotiationPhaseTimer();
+  if (!fromRemote && conn && conn.open) {
+    try { conn.send({ type: 'ready_timeout' }); } catch (e) { /* ignore */ }
+  }
+  disconnectOnline();
+  document.body.classList.remove('in-arena');
+  document.body.classList.add('in-lobby');
+  window.HeroArena?.showToastBanner('⏱️ HỦY TRẬN ĐẤU!', 'Quá 15 giây chưa bấm Sẵn Sàng — đã quay về Sảnh Chính!');
+}
+
+function ensureNegotiationPhaseTimer(kind) {
+  if (negPhaseKind === kind && negPhaseTimer) return;
+  clearNegotiationPhaseTimer();
+  negPhaseKind = kind;
+  negPhaseSeconds = 15;
+  negPhaseTimer = setInterval(() => {
+    if (gameMode !== 'online' || !onlineConnected) {
+      clearNegotiationPhaseTimer();
+      return;
+    }
+    if (kind === 'ready' && myOnlineReady && oppOnlineReady) {
+      clearNegotiationPhaseTimer();
+      return;
+    }
+    if (kind === 'color' && sidesAgreed) {
+      clearNegotiationPhaseTimer();
+      return;
+    }
+    negPhaseSeconds--;
+    const negTitle = document.getElementById('neg-title-label');
+    if (negTitle) {
+      negTitle.textContent = kind === 'ready'
+        ? `⚔️ ĐÃ TÌM THẤY TRẬN ĐẤU! • ⏱️ ${Math.max(0, negPhaseSeconds)}s`
+        : `🎨 CHỌN MÀU CỜ (TRÙNG MÀU → TỰ RANDOM) • ⏱️ ${Math.max(0, negPhaseSeconds)}s`;
+    }
+    if (negPhaseSeconds <= 0) {
+      clearNegotiationPhaseTimer();
+      if (kind === 'ready') {
+        cancelMatchOnReadyTimeout(false);
+      } else if (kind === 'color') {
+        if (!myPref) {
+          const autoSide = Math.random() < 0.5 ? SIDE_CHESS : SIDE_XIANGQI;
+          myPref = autoSide;
+          if (conn && conn.open) conn.send({ type: 'pick_side', side: autoSide });
+          checkNegotiationAgreement();
+        }
+        // If opponent still hasn't picked at 0s and we are Host, resolve sides immediately
+        if (!sidesAgreed && isHost) {
+          const hostSide = myPref || (Math.random() < 0.5 ? SIDE_CHESS : SIDE_XIANGQI);
+          if (conn && conn.open) conn.send({ type: 'random_sides', hostSide });
+          applyRandomSides(hostSide);
+        }
+      }
+    }
+  }, 1000);
+}
+
 function updateNegotiationUI() {
   if (gameMode === 'online') {
     // Once connected, hide the waiting room/matchmaking bar completely so the board gets MAXIMUM space!
     onlineBarEl.classList.toggle('hidden', onlineConnected);
   }
   if (gameMode !== 'online' || !onlineConnected) {
+    clearNegotiationPhaseTimer();
     negotiationBarEl.classList.add('hidden');
     return;
   }
@@ -2856,8 +2929,9 @@ function updateNegotiationUI() {
   btnPickChess.classList.toggle('btn-pick-active-chess', myPref === SIDE_CHESS);
   btnPickXiangqi.classList.toggle('btn-pick-active-xiangqi', myPref === SIDE_XIANGQI);
 
-  // Phase 1: Giant Centered Floating READY Overlay
+  // Phase 1: Giant Centered Floating READY Overlay (15s -> Cancel match if not ready!)
   if (!myOnlineReady || !oppOnlineReady) {
+    ensureNegotiationPhaseTimer('ready');
     negotiationBarEl.classList.remove('hidden');
     if (btnReady) {
       btnReady.classList.remove('hidden');
@@ -2868,9 +2942,9 @@ function updateNegotiationUI() {
     btnPickXiangqi.classList.add('hidden');
     btnPickRandom.classList.add('hidden');
     btnRenegotiate.classList.add('hidden');
-    if (negTitle) negTitle.textContent = '⚔️ ĐÃ TÌM THẤY TRẬN ĐẤU!';
+    if (negTitle) negTitle.textContent = `⚔️ ĐÃ TÌM THẤY TRẬN ĐẤU! • ⏱️ ${negPhaseSeconds}s`;
     const oppTag = remoteOppName || 'Đối thủ';
-    negSummaryEl.textContent = `Bạn: ${myOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'} • ${oppTag} (GATO ${remoteOppGato}): ${oppOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'}`;
+    negSummaryEl.textContent = `Bạn: ${myOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'} • ${oppTag} (GATO ${remoteOppGato}): ${oppOnlineReady ? '✅ Sẵn sàng' : '⏳ Chưa'} (Quá 15s tự hủy trận)`;
     negSummaryEl.className = 'neg-summary';
     return;
   }
@@ -2879,24 +2953,27 @@ function updateNegotiationUI() {
 
   // Phase 1.5: Online Ban/Pick modal is open -> hide Ready overlay so Ban/Pick is unobstructed
   if (onlineMap === 'hero' && !onlineBanPickDone) {
+    clearNegotiationPhaseTimer();
     negotiationBarEl.classList.add('hidden');
     return;
   }
 
   // Phase 3: Match Live -> Hide overlay completely!
   if (sidesAgreed) {
+    clearNegotiationPhaseTimer();
     negotiationBarEl.classList.add('hidden');
     return;
   }
 
-  // Phase 2: Giant Centered Floating Color Pick Overlay (auto-random on conflict)
+  // Phase 2: Giant Centered Floating Color Pick Overlay (15s -> Auto-pick color!)
+  ensureNegotiationPhaseTimer('color');
   negotiationBarEl.classList.remove('hidden');
   btnPickChess.classList.remove('hidden');
   btnPickXiangqi.classList.remove('hidden');
   btnPickRandom.classList.remove('hidden');
   btnRenegotiate.classList.add('hidden');
   if (negTitle) {
-    negTitle.textContent = '🎨 CHỌN MÀU CỜ (TRÙNG MÀU → TỰ RANDOM)';
+    negTitle.textContent = `🎨 CHỌN MÀU CỜ (TRÙNG MÀU → TỰ RANDOM) • ⏱️ ${negPhaseSeconds}s`;
   }
 
   if (myPref && oppPref && myPref === oppPref) {
@@ -3062,6 +3139,8 @@ function setupConnection(connection) {
     } else if (data.type === 'ready_state') {
       oppOnlineReady = Boolean(data.ready);
       checkOnlineReadyPhase();
+    } else if (data.type === 'ready_timeout') {
+      cancelMatchOnReadyTimeout(true);
     } else if (data.type === 'bp_sync') {
       window.HeroArena?.handleRemoteBanPick(data);
     } else if (data.type === 'hero_skill_sync' && Array.isArray(data.board)) {

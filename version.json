@@ -1,6 +1,6 @@
 {
-  "version": "12.7.1",
+  "version": "12.8.0",
   "releasedAt": "2027-01-01",
-  "notes": "v12.7.1: Thêm nút ⚡ GHÉP TRẬN TIẾP ngay màn hình kết trận Online; giảm tầm dịch chuyển Cân Đẩu Vân của Ngộ Không xuống phạm vi 1 ô; cập nhật đội hình Cờ Vua trong Cờ Lai 9×10 (Hậu ở ô 10 cạnh Vua, Cận Vệ đứng trước Vua, 6 Tốt đối xứng 2 cánh).",
+  "notes": "v12.8.0: Đồng bộ bộ đếm thời gian chuẩn cho các bước trước trận Online — Sẵn sàng 15s (hết giờ hủy trận), Cấm tướng 15s (tự chọn), Chọn tướng 20s (tự chọn), Xác nhận đội hình 15s và Chọn màu cờ 15s (tự động chọn).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
