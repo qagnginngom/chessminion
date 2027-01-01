@@ -130,19 +130,19 @@
       avatar: 'assets/avatars/valkyrie.jpg',
       quote: 'Thánh Kiếm phong ấn mọi kẻ thù — dù mạnh đến đâu cũng phải dừng bước!',
       skill1: {
-        name: 'Khiên Thánh Quang',
+        name: 'Khiên Phản Kiếm',
         type: '🛡️ Thủ',
         cost: 50,
         cd: 3,
         target: 'ally',
-        desc: 'Tốn 50 NL. Bọc Khiên Thánh cho 1 quân mình (trừ Vua/Tướng): miễn nhiễm hoàn toàn 1 lần bị ăn!',
+        desc: 'Tốn 50 NL. Bọc Khiên Phản Kiếm cho 1 quân mình (trừ Vua/Tướng): miễn nhiễm 1 lần bị ăn và phản ngay -40 HP lên kẻ tấn công khi vỡ khiên!',
       },
       ult: {
         name: 'Thánh Kiếm Phán Quyết',
         type: '💥 Sát Chiêu',
         cost: 120,
         target: 'enemy_nonroyal',
-        desc: 'Tốn 120 NL. Đóng băng 2 lượt quân địch bất kỳ (trừ Vua/Tướng) + bọc Khiên cho 2 đồng minh!',
+        desc: 'Tốn 120 NL. Đóng băng 2 lượt quân địch bất kỳ (trừ Vua/Tướng) + bọc 2 Khiên Phản Kiếm (-40 HP khi vỡ) cho đồng minh!',
       },
     },
     {
@@ -335,7 +335,7 @@
         cost: 50,
         cd: 3,
         target: 'ally',
-        desc: 'Tốn 50 NL. Bọc Khiên Thánh Quang cho 1 quân đồng minh (trừ Vua/Tướng) miễn nhiễm 1 lần bị ăn!',
+        desc: 'Tốn 50 NL. Bọc Khiên Thánh Quang cho 1 quân đồng minh (trừ Vua/Tướng) miễn nhiễm 1 lần bị ăn và hồi ngay +30 HP!',
       },
       ult: {
         name: 'Thánh Quang Phục Sinh',
@@ -1884,8 +1884,8 @@
           }
         }
       }
-      allies.slice(0, 2).forEach((a) => state.shields.push({ r: a.r, c: a.c, side: tgt.side }));
-      showToastBanner(`❄️ THÁNH KIẾM PHÁN QUYẾT (-${energySpent} NL)!`, 'Đóng băng mục tiêu 2 lượt & bọc Khiên cho 2 đồng minh!');
+      allies.slice(0, 2).forEach((a) => state.shields.push({ r: a.r, c: a.c, side: tgt.side, reflectDmg: 40 }));
+      showToastBanner(`❄️ THÁNH KIẾM PHÁN QUYẾT (-${energySpent} NL)!`, 'Đóng băng mục tiêu 2 lượt & bọc 2 Khiên Phản Kiếm (-40 HP) cho đồng minh!');
     } else if (hero.id === 'ronin' && tgt.slot === 'skill1' && tgt.firstCell) {
       const p1 = board[tgt.firstCell.r][tgt.firstCell.c];
       const p2 = board[r][c];
@@ -2409,6 +2409,7 @@
 
   function maybeAiCastSkill(aiSide, board, rows, cols, capturedList, onRender) {
     if (!state.enabled) return false;
+    if ((state.silenceTurns?.[aiSide] || 0) > 0) return false;
     const hero = getHeroForSide(aiSide);
     const curEnergy = state.energy[aiSide] || 0;
 
@@ -3457,9 +3458,9 @@
     function heroMatchesRole(h, roleKey) {
       if (roleKey === 'all') return true;
       const rt = (h.roleTag || '') + ' ' + (h.role || '');
-      if (roleKey === 'atk') return /Công|Hút Máu|Cuồng Nộ|Đấu Sĩ|Chúa Tể/i.test(rt);
-      if (roleKey === 'magic') return /Phép|Thời Không|Tu Tiên|Kiếm Khách|Biến Hóa/i.test(rt);
-      if (roleKey === 'def') return /Thủ|Hồi Máu|Hộ Vệ|Hỗ Trợ|Khống Chế/i.test(rt);
+      if (roleKey === 'atk') return /Công|Hút Máu|Cuồng Nộ|Đấu Sĩ|Chúa Tể|Phản Đòn/i.test(rt);
+      if (roleKey === 'magic') return /Phép|Thời Không|Tu Tiên|Kiếm Khách|Biến Hóa|Thế Cờ|Khắc Chế/i.test(rt);
+      if (roleKey === 'def') return /Thủ|Hồi Máu|Hộ Vệ|Hỗ Trợ|Khống Chế|Địa Hình/i.test(rt);
       if (roleKey === 'trap') return /Bẫy|Độc|Sát Thủ|Sấm Sét|Pháp Sư/i.test(rt);
       return true;
     }
