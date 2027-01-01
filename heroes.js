@@ -543,6 +543,7 @@
     transformed: [], // [{ r, c, origType, side, ttl }]
     poisoned: [],    // [{ r, c, side, dmg, ttl }]
     critBuff: [],    // [{ r, c, side }] -> Berserker X2 damage buff!
+    transientFx: [], // [{ r, c, kind: 'heal'|'teleport', until }]
     turnCounter: 0,
     lastRevealedEnemyCell: null,
   };
@@ -611,6 +612,7 @@
     state.transformed = [];
     state.poisoned = [];
     state.critBuff = [];
+    state.transientFx = [];
     state.turnCounter = 0;
     state.lastRevealedEnemyCell = null;
 
@@ -631,6 +633,13 @@
   }
 
   // ==================== STATUS HELPERS ====================
+  function pushTransientFx(r, c, kind, durMs = 1400) {
+    if (!state.transientFx) state.transientFx = [];
+    const now = Date.now();
+    state.transientFx = state.transientFx.filter((fx) => fx.until > now);
+    state.transientFx.push({ r, c, kind, until: now + durMs });
+  }
+
   function isFrozenAt(r, c) {
     return state.enabled && state.frozen.some((f) => f.r === r && f.c === c && f.ttl > 0);
   }
@@ -800,6 +809,8 @@
         board[exit.r][exit.c] = movingPiece;
         board[toR][toC] = null;
         moveStatusMarkers(toR, toC, exit.r, exit.c);
+        pushTransientFx(toR, toC, 'teleport', 900);
+        pushTransientFx(exit.r, exit.c, 'teleport', 1100);
         finalR = exit.r;
         finalC = exit.c;
         showToastBanner('🌀 DỊCH CHUYỂN KHÔNG GIAN!', destPiece ? 'Xuyên cổng và hạ gục mục tiêu!' : 'Quân cờ vừa xuyên qua Cổng Dịch Chuyển!');
@@ -832,7 +843,7 @@
           });
         }
       } else if (!isRoyal) {
-        state.frozen.push({ r: finalR, c: finalC, ttl: 1 });
+        state.frozen.push({ r: finalR, c: finalC, ttl: 1, kind: trap.kind === 'frost' ? 'ice' : 'web' });
         showToastBanner(trap.kind === 'frost' ? '❄️ BẪY BĂNG KÍCH HOẠT!' : '🪤 ÁM ẢNH BẪY!', 'Quân cờ bị trói chân 1 lượt!');
         if (window.__getMyActiveSide && victim.side === window.__getMyActiveSide()) {
           const isFrost = trap.kind === 'frost';
@@ -1234,7 +1245,7 @@
           else if (!bestAlly || p.type === 'R' || p.type === 'r' || p.type === 'Q') bestAlly = { r, c };
         }
       }
-      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1 }));
+      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1, kind: 'web' }));
       if (bestAlly) state.powerTiles.push(bestAlly);
       showToastBanner('❄️ HÔ PHONG HOÁN VŨ (-105 NL)!', 'Khóa chân 2 quân địch 1 lượt & tạo Ô Tăng Lực ×2!');
     } else if (hero.id === 'empress' && slot === 'ult') {
@@ -1265,9 +1276,9 @@
           else if (!allyToShield && !hasShieldAt(r, c)) allyToShield = { r, c };
         }
       }
-      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1 }));
+      enemies.slice(0, 2).forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1, kind: 'ice' }));
       if (allyToShield) state.shields.push({ r: allyToShield.r, c: allyToShield.c, side });
-      showToastBanner('❄️ VĨNH HẰNG BĂNG GIỚI (-100 NL)!', 'Đóng băng 2 quân địch 1 lượt & tạo Khiên Băng hộ thể!');
+      showToastBanner('❄️ VĨNH HẰNG BĂNG GIỚI (-120 NL)!', 'Đóng băng 2 quân địch 1 lượt & tạo Khiên Băng hộ thể!');
     } else if (hero.id === 'archmage' && slot === 'skill1') {
       spawnDynamicTerrain(board, rows, cols);
       showToastBanner('🌀 MỞ CỔNG THỜI KHÔNG (-35 NL)!', 'Cặp Cổng Dịch Chuyển vừa được tái định vị!');
@@ -1298,7 +1309,7 @@
           if (!p || p.type === 'K' || p.type === 'k') continue;
           ensurePieceHp(p);
           if (p.side === oppSide) enemies.push({ r, c, distMid: Math.abs(r - rows / 2) });
-          else if (p.hp < p.maxHp) allies.push(p);
+          else if (p.hp < p.maxHp) allies.push({ p, r, c });
         }
       }
       enemies.sort((a, b) => a.distMid - b.distMid);
@@ -1309,9 +1320,12 @@
       });
       if (allies.length && drained > 0) {
         const healEach = Math.ceil(drained / allies.length);
-        allies.forEach((a) => { a.hp = Math.min(a.maxHp, a.hp + healEach); });
+        allies.forEach(({ p: a, r: ar, c: ac }) => {
+          a.hp = Math.min(a.maxHp, a.hp + healEach);
+          pushTransientFx(ar, ac, 'heal', 1500);
+        });
       }
-      showToastBanner('🩸 HUYẾT NGUYỆT TRẬN (-105 NL)!', `Hút máu ${Math.min(3, enemies.length)} quân địch & hồi sáng lại đồng minh!`);
+      showToastBanner('🩸 HUYẾT NGUYỆT TRẬN (-120 NL)!', `Hút máu ${Math.min(3, enemies.length)} quân địch & hồi sáng lại đồng minh!`);
     } else if (hero.id === 'healer' && slot === 'ult') {
       let healed = 0;
       const majors = [];
@@ -1320,14 +1334,21 @@
           const p = board[r][c];
           if (!p || p.side !== side) continue;
           ensurePieceHp(p);
-          if (p.hp < p.maxHp) healed++;
+          if (p.hp < p.maxHp) {
+            healed++;
+            pushTransientFx(r, c, 'heal', 1500);
+          }
           p.hp = p.maxHp;
           state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
-          if (['R', 'r', 'Q', 'c', 'N', 'h'].includes(p.type)) majors.push(p);
+          if (['R', 'r', 'Q', 'c', 'N', 'h'].includes(p.type)) majors.push({ p, r, c });
         }
       }
-      majors.slice(0, 2).forEach((m) => { m.maxHp += 50; m.hp += 50; });
-      showToastBanner('💚 THÁNH TUYỀN PHỔ ĐỘ (-95 NL)!', `Hồi sáng 100% HP toàn quân (${healed} quân hồi phục) & tăng +50 Max HP!`);
+      majors.slice(0, 2).forEach(({ p: m, r: mr, c: mc }) => {
+        m.maxHp += 50;
+        m.hp += 50;
+        pushTransientFx(mr, mc, 'heal', 1500);
+      });
+      showToastBanner('💚 THÁNH TUYỀN PHỔ ĐỘ (-120 NL)!', `Hồi sáng 100% HP toàn quân (${healed} quân hồi phục) & tăng +50 Max HP!`);
     } else if (hero.id === 'berserker' && slot === 'ult') {
       let hits = 0;
       let kills = 0;
@@ -1427,6 +1448,8 @@
       board[r][c] = moving;
       board[tgt.firstCell.r][tgt.firstCell.c] = null;
       moveStatusMarkers(tgt.firstCell.r, tgt.firstCell.c, r, c);
+      pushTransientFx(tgt.firstCell.r, tgt.firstCell.c, 'teleport', 950);
+      pushTransientFx(r, c, 'teleport', 1100);
       if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
       state.noRoyalKillTurn[tgt.side] = true;
       showToastBanner(`☁️ CÂN ĐẨU VÂN (-${energySpent} NL, -50 HP)!`, 'Dịch chuyển thành công! (Không thể ăn Vua/Tướng địch trong nước này)');
@@ -1449,7 +1472,7 @@
       showToastBanner('🛡️ KHIÊN THÁNH QUANG (-50 NL)!', 'Quân đồng minh miễn nhiễm 1 lần bị ăn!');
     } else if (hero.id === 'valkyrie' && tgt.slot === 'ult') {
       // Rebalanced Valkyrie Ult: Freeze ANY selected enemy (80-120 NL) for 2 turns + shield 2 allies!
-      state.frozen.push({ r, c, ttl: 2 });
+      state.frozen.push({ r, c, ttl: 2, kind: 'ice' });
       const allies = [];
       for (let ar = 0; ar < rows; ar++) {
         for (let ac = 0; ac < cols; ac++) {
@@ -1466,11 +1489,13 @@
       const p2 = board[r][c];
       board[tgt.firstCell.r][tgt.firstCell.c] = p2;
       board[r][c] = p1;
+      pushTransientFx(tgt.firstCell.r, tgt.firstCell.c, 'teleport', 1050);
+      pushTransientFx(r, c, 'teleport', 1050);
       showToastBanner('🌪️ HOÁN ẢNH PHONG BỘ (-45 NL)!', 'Hai quân cờ đã hoán đổi vị trí tức thì!');
     } else if (hero.id === 'cultivator' && tgt.slot === 'skill1') {
       // Rebalanced Wang Lin Skill 1: Lock enemy for 1 turn only!
-      state.frozen.push({ r, c, ttl: 1 });
-      showToastBanner('❄️ CẤM CHẾ ẤN (-55 NL)!', 'Đã khóa chân quân địch trong 1 lượt!');
+      state.frozen.push({ r, c, ttl: 1, kind: 'web' });
+      showToastBanner('🕸️ CẤM CHẾ ẤN (-55 NL)!', 'Đã trói chân quân địch trong 1 lượt!');
     } else if (hero.id === 'empress' && tgt.slot === 'skill1') {
       state.fireTiles.push({ r, c, side: tgt.side, kind: 'block', ttl: 3 });
       showToastBanner('🔥 ĐỊA NGỤC HỎA ẤN (-40 NL)!', 'Ô chiến trường bị phong tỏa bởi ngọn lửa 3 lượt!');
@@ -1543,6 +1568,7 @@
       ensurePieceHp(targetPiece);
       targetPiece.hp = targetPiece.maxHp;
       state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
+      pushTransientFx(r, c, 'heal', 1500);
       showToastBanner('💚 CAM LỘ HỒI XUÂN (-40 NL)!', 'Hồi đầy 100% HP sáng rực & giải sạch độc!');
     } else if (hero.id === 'berserker' && tgt.slot === 'skill1') {
       ensurePieceHp(targetPiece);
@@ -1756,28 +1782,91 @@
 
         if (state.portals.some((pt) => pt.r === r && pt.c === c)) cell.classList.add('tile-portal');
         if (state.powerTiles.some((pt) => pt.r === r && pt.c === c)) cell.classList.add('tile-power2x');
-        if (state.fireTiles.some((ft) => ft.r === r && ft.c === c && ft.ttl > 0)) cell.classList.add('tile-fire');
+        const hasFireTile = state.fireTiles.some((ft) => ft.r === r && ft.c === c && ft.ttl > 0);
+        if (hasFireTile) cell.classList.add('tile-fire');
         if (state.traps.some((t) => t.r === r && t.c === c && t.side === viewerSide)) cell.classList.add('tile-trap-ally');
-        if (isFrozenAt(r, c)) cell.classList.add('piece-frozen');
+        const frozenEntry = state.frozen.find((f) => f.r === r && f.c === c);
+        if (frozenEntry) {
+          if (frozenEntry.kind === 'web') cell.classList.add('piece-webbed');
+          else cell.classList.add('piece-frozen');
+        }
         if (hasShieldAt(r, c)) cell.classList.add('piece-shielded');
-        if (state.poisoned.some((po) => po.r === r && po.c === c)) cell.classList.add('piece-poisoned');
-        if (state.critBuff.some((cb) => cb.r === r && cb.c === c)) cell.classList.add('piece-crit-buff');
+        const isPoisonedCell = state.poisoned.some((po) => po.r === r && po.c === c);
+        if (isPoisonedCell) cell.classList.add('piece-poisoned');
+        const isCritCell = state.critBuff.some((cb) => cb.r === r && cb.c === c);
+        if (isCritCell) cell.classList.add('piece-crit-buff');
 
-        // Visual Dark/Light Piece HP Shading (NO ugly health bars — lost HP darkens top portion of the piece!)
+        // Visual Dark/Light Piece HP Shading + Rich Status VFX Overlays (v13.0.0)
         const pieceObj = board[r]?.[c];
-        if (state.enablePieceHp && pieceObj) {
-          ensurePieceHp(pieceObj);
+        if (pieceObj && hasFireTile) {
+          cell.classList.add('piece-burning');
+        }
+        if (pieceObj) {
           const pieceEl = cell.querySelector('.piece');
           if (pieceEl) {
-            const lostRatio = Math.max(0, Math.min(0.92, (pieceObj.maxHp - pieceObj.hp) / (pieceObj.maxHp || 1)));
-            pieceEl.title = `${pieceEl.title || ''} • ❤️ ${pieceObj.hp}/${pieceObj.maxHp} HP`;
-            if (lostRatio > 0.01) {
-              const shade = document.createElement('span');
-              shade.className = 'piece-hp-shade';
-              shade.style.height = `${Math.round(lostRatio * 100)}%`;
-              pieceEl.appendChild(shade);
+            if (state.enablePieceHp) {
+              ensurePieceHp(pieceObj);
+              const lostRatio = Math.max(0, Math.min(0.92, (pieceObj.maxHp - pieceObj.hp) / (pieceObj.maxHp || 1)));
+              pieceEl.title = `${pieceEl.title || ''} • ❤️ ${pieceObj.hp}/${pieceObj.maxHp} HP`;
+              if (lostRatio > 0.01) {
+                const shade = document.createElement('span');
+                shade.className = 'piece-hp-shade';
+                shade.style.height = `${Math.round(lostRatio * 100)}%`;
+                pieceEl.appendChild(shade);
+              }
+            }
+            // 1. Cobweb / Spiderweb overlay for Trói Chân (Rooted)
+            if (frozenEntry && frozenEntry.kind === 'web') {
+              const web = document.createElement('span');
+              web.className = 'fx-web-overlay';
+              web.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="rgba(241,245,249,0.88)" stroke-width="1.2" fill="none"><line x1="20" y1="2" x2="20" y2="38"/><line x1="2" y1="20" x2="38" y2="20"/><line x1="6" y1="6" x2="34" y2="34"/><line x1="34" y1="6" x2="6" y2="34"/><polygon points="20,9 28,12 31,20 28,28 20,31 12,28 9,20 12,12"/><polygon points="20,14 24,16 26,20 24,24 20,26 16,24 14,20 16,16"/></g></svg>';
+              cell.appendChild(web);
+            }
+            // 2. Crystalline Ice Block overlay for Đóng Băng (Frozen)
+            if (frozenEntry && frozenEntry.kind !== 'web') {
+              const ice = document.createElement('span');
+              ice.className = 'fx-ice-cube';
+              cell.appendChild(ice);
+            }
+            // 3. Flickering Flames overlay for Thiêu Đốt (Burning)
+            if (hasFireTile) {
+              const fl = document.createElement('span');
+              fl.className = 'fx-burn-flames';
+              fl.innerHTML = '<i></i><i></i><i></i>';
+              cell.appendChild(fl);
+            }
+            // 4. Mystical Violet-Emerald Cursed Flame Aura for Độc (Poisoned)
+            if (isPoisonedCell) {
+              const ps = document.createElement('span');
+              ps.className = 'fx-poison-aura';
+              ps.innerHTML = '<i></i><i></i><i></i>';
+              cell.appendChild(ps);
+            }
+            // 5. Super Saiyan Golden Ki Aura for Cuồng Chiến (Berserker Crit Buff)
+            if (isCritCell) {
+              const ss = document.createElement('span');
+              ss.className = 'fx-saiyan-aura';
+              ss.innerHTML = '<i></i><i></i><i></i>';
+              cell.appendChild(ss);
             }
           }
+        }
+
+        // 6 & 7. Transient Heal (+HP crosses) & Teleport (Spatial Vortex) VFX
+        const nowFx = Date.now();
+        if (state.transientFx && state.transientFx.length) {
+          state.transientFx.forEach((fx) => {
+            if (fx.until > nowFx && fx.r === r && fx.c === c) {
+              const fxEl = document.createElement('span');
+              if (fx.kind === 'heal') {
+                fxEl.className = 'fx-heal-burst';
+                fxEl.innerHTML = '<b>+</b><b>+</b><b>+</b>';
+              } else if (fx.kind === 'teleport') {
+                fxEl.className = 'fx-teleport-vortex';
+              }
+              cell.appendChild(fxEl);
+            }
+          });
         }
 
         // Show temporary transform badge (e.g. Wukong 3-turn Rook or Thunder 3-turn Pawn)

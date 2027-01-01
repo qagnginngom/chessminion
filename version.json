@@ -1,6 +1,6 @@
 {
-  "version": "12.10.0",
+  "version": "13.0.0",
   "releasedAt": "2027-01-01",
-  "notes": "v12.10.0: Thêm Bảng Bách Khoa 16 Chiến Thần & Kỹ Năng (lọc theo vai trò, tìm kiếm chiêu thức, xem mọi lúc từ Sảnh Chính, Hướng Dẫn hoặc trong trận đấu).",
+  "notes": "v13.0.0: Cảnh báo lặp thế 2/3 (nhắc trước khi hòa cờ) + Bộ 7 hiệu ứng trạng thái quân cờ siêu mãn nhãn (Lửa thiêu đốt, Màng nhện trói chân, Cục băng đóng băng, Độc tím-lục huyền bí, Dấu cộng hồi máu, Hào quang Super Saiyan Cuồng Chiến & Vòng xoáy Dịch Chuyển).",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }
