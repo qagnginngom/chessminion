@@ -342,7 +342,7 @@
         type: '💥 Sát Chiêu',
         cost: 120,
         target: 'instant',
-        desc: 'Tốn 120 NL. Hồi sinh quân đồng minh mạnh nhất đã bị ăn, đặt vào ô trống gần Vua/Tướng của bạn!',
+        desc: 'Tốn 120 NL. Chọn tùy ý 1 quân đã bị hạ từ CẢ 2 BÊN (quân mình hoặc quân địch) để hồi sinh về phe bạn tại ô trống ngẫu nhiên xung quanh Vua/Tướng!',
       },
     },
     {
@@ -1333,19 +1333,31 @@
       state.extraTurns[side] += 1;
       showToastBanner('⏳ NGƯNG ĐỌNG THỜI KHÔNG (-120 NL)!', 'Bạn nhận thêm 1 lượt đi liên tiếp!');
     } else if (hero.id === 'paladin' && slot === 'ult') {
-      const lostList = capturedList?.[side] || [];
-      const fallbackType = side === 'chess' ? 'N' : 'c';
-      const reviveType = lostList.length ? lostList[lostList.length - 1] : fallbackType;
-      const homeRowMin = side === 'chess' ? rows - 3 : 0;
-      const homeRowMax = side === 'chess' ? rows - 1 : 2;
-      const spots = randomEmptyCells(board, rows, cols, 1, homeRowMin, homeRowMax);
-      if (spots.length) {
-        const st = getPieceStats(reviveType);
-        board[spots[0].r][spots[0].c] = { type: reviveType, side, revealed: true, hp: st.hp, maxHp: st.hp };
-        if (lostList.length) lostList.pop();
-        showToastBanner('✨ THÁNH QUANG PHỤC SINH (-115 NL)!', 'Một chiến binh đồng minh vừa hồi sinh trở lại bàn cờ!');
+      // AI / automatic fallback: pick the strongest fallen piece from EITHER side!
+      const candidates = [];
+      [side, oppSide].forEach((srcSide) => {
+        const list = capturedList?.[srcSide] || [];
+        list.forEach((t, idx) => {
+          if (t === 'K' || t === 'k') return;
+          candidates.push({ srcSide, idx, type: t, val: (REVIVE_PIECE_INFO[t]?.val || 1) });
+        });
+      });
+      candidates.sort((a, b) => b.val - a.val);
+      const spot = findRandomSpotNearRoyal(board, rows, cols, side);
+      if (spot) {
+        const chosen = candidates[0];
+        const rawType = chosen ? chosen.type : (side === 'chess' ? 'N' : 'c');
+        const finalType = mapReviveTypeForSide(rawType, side);
+        const st = getPieceStats(finalType);
+        board[spot.r][spot.c] = { type: finalType, side, revealed: true, hp: st.hp, maxHp: st.hp };
+        if (chosen && capturedList?.[chosen.srcSide]) {
+          capturedList[chosen.srcSide].splice(chosen.idx, 1);
+        }
+        pushTransientFx(spot.r, spot.c, 'heal', 1600);
+        const info = REVIVE_PIECE_INFO[finalType] || { sym: '✨', name: 'Chiến binh' };
+        showToastBanner('✨ THÁNH QUANG PHỤC SINH (-120 NL)!', `Hồi sinh ${info.sym} ${info.name} tại ô ngẫu nhiên xung quanh Vua/Tướng!`);
       } else {
-        showToastBanner('⚠️ KHÔNG CÒN Ô TRỐNG!', 'Không có ô trống gần Vua/Tướng để hồi sinh!');
+        showToastBanner('⚠️ KHÔNG CÒN Ô TRỐNG!', 'Không có ô trống quanh Vua/Tướng để hồi sinh!');
       }
     } else if (hero.id === 'vampire' && slot === 'ult') {
       const enemies = [];
@@ -1681,6 +1693,149 @@
     onRender?.();
   }
 
+  // ==================== V13.3.0: PALADIN 2-SIDE REVIVE PICKER ====================
+  const REVIVE_PIECE_INFO = {
+    Q: { sym: '♕', name: 'Hậu', val: 9 },
+    R: { sym: '♖', name: 'Xe', val: 8 },
+    N: { sym: '♘', name: 'Mã', val: 5 },
+    B: { sym: '♗', name: 'Tượng', val: 4 },
+    G: { sym: '🛡️', name: 'Vệ Sĩ', val: 3 },
+    P: { sym: '♙', name: 'Tốt', val: 2 },
+    r: { sym: '車', name: 'Xe', val: 8 },
+    c: { sym: '炮', name: 'Pháo', val: 7 },
+    h: { sym: '馬', name: 'Mã', val: 5 },
+    e: { sym: '相', name: 'Tượng', val: 3 },
+    a: { sym: '仕', name: 'Sĩ', val: 3 },
+    p: { sym: '兵', name: 'Tốt', val: 2 },
+  };
+
+  function mapReviveTypeForSide(rawType, targetSide) {
+    const isChessType = rawType === rawType.toUpperCase();
+    // In pure Chess or pure Xiangqi, both sides already use the same faction piece set
+    if (typeof window.gameVariant === 'string' && window.gameVariant !== 'hybrid') return rawType;
+    if (targetSide === 'chess' && !isChessType) {
+      return { r: 'R', c: 'Q', h: 'N', e: 'B', a: 'G', p: 'P' }[rawType] || 'N';
+    }
+    if (targetSide === 'xiangqi' && isChessType) {
+      return { Q: 'c', R: 'r', N: 'h', B: 'e', G: 'a', P: 'p' }[rawType] || 'h';
+    }
+    return rawType;
+  }
+
+  function findRandomSpotNearRoyal(board, rows, cols, side) {
+    let kr = side === 'chess' ? rows - 1 : 0;
+    let kc = Math.floor(cols / 2);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const p = board[r]?.[c];
+        if (p && p.side === side && (p.type === 'K' || p.type === 'k')) {
+          kr = r;
+          kc = c;
+          break;
+        }
+      }
+    }
+    for (const radius of [1, 2]) {
+      const ring = [];
+      for (let dr = -radius; dr <= radius; dr++) {
+        for (let dc = -radius; dc <= radius; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = kr + dr;
+          const nc = kc + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !board[nr]?.[nc]) {
+            ring.push({ r: nr, c: nc });
+          }
+        }
+      }
+      if (ring.length) return ring[Math.floor(Math.random() * ring.length)];
+    }
+    const homeRowMin = side === 'chess' ? rows - 3 : 0;
+    const homeRowMax = side === 'chess' ? rows - 1 : 2;
+    const fallback = randomEmptyCells(board, rows, cols, 1, homeRowMin, homeRowMax);
+    return fallback[0] || null;
+  }
+
+  function openPaladinRevivePicker(side, hero, board, rows, cols, capturedList, overrideCost, fromCopySlot, onRender) {
+    const oppSide = side === 'chess' ? 'xiangqi' : 'chess';
+    const ownLost = (capturedList?.[side] || []).map((t, idx) => ({ t, idx, srcSide: side })).filter((x) => x.t !== 'K' && x.t !== 'k');
+    const oppLost = (capturedList?.[oppSide] || []).map((t, idx) => ({ t, idx, srcSide: oppSide })).filter((x) => x.t !== 'K' && x.t !== 'k');
+
+    if (!ownLost.length && !oppLost.length) {
+      showToastBanner('⚠️ CHƯA CÓ QUÂN BỊ HẠ!', 'Chưa có quân cờ nào của 2 bên tử trận để hồi sinh!');
+      return;
+    }
+    const modal = document.getElementById('paladin-revive-modal');
+    const bodyEl = document.getElementById('paladin-revive-body');
+    const closeBtn = document.getElementById('btn-close-paladin-revive');
+    if (!modal || !bodyEl) {
+      executeInstantSkill(side, 'ult', hero, board, rows, cols, capturedList, overrideCost, fromCopySlot);
+      onRender?.();
+      return;
+    }
+
+    const renderGroup = (items, isEnemy) => {
+      if (!items.length) return '<div class="pr-empty">Chưa có quân nào bị hạ.</div>';
+      return `<div class="pr-grid">${items.map((item) => {
+        const rawInfo = REVIVE_PIECE_INFO[item.t] || { sym: item.t, name: item.t };
+        const finalType = mapReviveTypeForSide(item.t, side);
+        const finalInfo = REVIVE_PIECE_INFO[finalType] || rawInfo;
+        const convHtml = finalType !== item.t ? `<span class="pr-convert">→ ${finalInfo.sym} ${finalInfo.name}</span>` : '';
+        return `<button type="button" class="pr-btn ${isEnemy ? 'is-enemy' : ''}" data-pr-side="${item.srcSide}" data-pr-idx="${item.idx}">
+          <span class="pr-sym">${rawInfo.sym}</span>
+          <span class="pr-name">${rawInfo.name}</span>
+          ${convHtml}
+        </button>`;
+      }).join('')}</div>`;
+    };
+
+    bodyEl.innerHTML = `
+      <div>
+        <div class="pr-section-title">🛡️ Quân Phe Mình Đã Hạ (${ownLost.length})</div>
+        ${renderGroup(ownLost, false)}
+      </div>
+      <div>
+        <div class="pr-section-title is-enemy">⚔️ Quân Phe Địch Đã Hạ — Thu Phục Về Phe Mình (${oppLost.length})</div>
+        ${renderGroup(oppLost, true)}
+      </div>
+    `;
+
+    const closeModal = () => { modal.classList.add('hidden'); };
+    if (closeBtn) closeBtn.onclick = closeModal;
+    modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+
+    bodyEl.onclick = (e) => {
+      const btn = e.target.closest('.pr-btn');
+      if (!btn) return;
+      const srcSide = btn.dataset.prSide;
+      const idx = Number(btn.dataset.prIdx);
+      const list = capturedList?.[srcSide];
+      if (!list || idx < 0 || idx >= list.length) {
+        closeModal();
+        return;
+      }
+      const spot = findRandomSpotNearRoyal(board, rows, cols, side);
+      if (!spot) {
+        closeModal();
+        showToastBanner('⚠️ KHÔNG CÒN Ô TRỐNG!', 'Xung quanh Vua/Tướng đã kín chỗ, không thể hồi sinh!');
+        return;
+      }
+      const rawType = list.splice(idx, 1)[0];
+      const finalType = mapReviveTypeForSide(rawType, side);
+      const st = getPieceStats(finalType);
+      board[spot.r][spot.c] = { type: finalType, side, revealed: true, hp: st.hp, maxHp: st.hp };
+      pushTransientFx(spot.r, spot.c, 'heal', 1600);
+      const cost = overrideCost !== null ? overrideCost : hero.ult.cost;
+      const finalInfo = REVIVE_PIECE_INFO[finalType] || { sym: '✨', name: 'Chiến binh' };
+      window.__recordHeroSkillHistory?.(`✨ ${hero.name}: Phục Sinh ${finalInfo.sym} ${finalInfo.name} (-${cost} NL)`, side);
+      closeModal();
+      showToastBanner('✨ THÁNH QUANG PHỤC SINH!', `Đã hồi sinh ${finalInfo.sym} ${finalInfo.name} tại ô ngẫu nhiên xung quanh Vua/Tướng!`);
+      finishSkillCast(side, 'ult', hero, cost, Boolean(fromCopySlot));
+      onRender?.();
+    };
+
+    modal.classList.remove('hidden');
+  }
+
   function triggerCopySkill(side, board, rows, cols, capturedList, onRender) {
     if (!state.enabled) return;
     const copied = state.copiedSkill[side];
@@ -1695,6 +1850,10 @@
         state.targeting = null;
         updateSkillHUD();
         onRender?.();
+        return;
+      }
+      if (srcHero.id === 'paladin' && srcSlot === 'ult') {
+        openPaladinRevivePicker(side, srcHero, board, rows, cols, capturedList, 0, true, onRender);
         return;
       }
       if (srcSkill.target === 'instant') {
@@ -1742,6 +1901,11 @@
       state.targeting = null;
       updateSkillHUD();
       onRender?.();
+      return;
+    }
+
+    if (hero.id === 'paladin' && slot === 'ult') {
+      openPaladinRevivePicker(side, hero, board, rows, cols, capturedList, null, false, onRender);
       return;
     }
 
@@ -2753,9 +2917,9 @@
           F('3/3 • Bảo toàn quân chủ lực an toàn!', [P(1, 2, '♘', 'ally', { tag: 'SỐNG SÓT', tagType: 'heal' }), P(0, 2, '炮', 'enemy')]),
         ],
         'paladin:ult': [
-          F('1/3 • Hậu (♕) đã tử trận — kích hoạt Phục Sinh!', [P(2, 2, '♔', 'ally')], [T(2, 3, 'highlight')]),
-          F('2/3 • Ánh sáng Quang Minh chiếu xuống cạnh Vua!', [P(2, 2, '♔', 'ally'), P(2, 3, '♕', 'ally', { fx: 'heal', burst: '✨', tag: 'PHỤC SINH!', tagType: 'buff' })]),
-          F('3/3 • Quân mạnh nhất đã bị ăn quay lại chiến trường!', [P(2, 2, '♔', 'ally'), P(2, 3, '♕', 'ally', { hun: true, tag: 'TRỞ LẠI!', tagType: 'heal' })]),
+          F('1/3 • Mở bảng chọn tùy ý 1 quân đã bị hạ từ CẢ 2 BÊN!', [P(2, 2, '♔', 'ally')], [T(2, 3, 'highlight'), T(1, 2, 'highlight'), T(2, 1, 'highlight')]),
+          F('2/3 • Ánh sáng Quang Minh hồi sinh quân đã chọn về phe bạn!', [P(2, 2, '♔', 'ally'), P(2, 3, '♕', 'ally', { fx: 'heal', burst: '✨', tag: 'PHỤC SINH!', tagType: 'buff' })]),
+          F('3/3 • Xuất hiện ở ô trống ngẫu nhiên xung quanh Vua/Tướng!', [P(2, 2, '♔', 'ally'), P(2, 3, '♕', 'ally', { hun: true, tag: 'QUANH VUA!', tagType: 'heal' })]),
         ],
         'vampire:skill1': [
           F('1/3 • Chọn quân địch để hút sinh lực (45 NL)', [P(0, 3, '車', 'enemy', { hp: 100 }), P(2, 1, '♘', 'ally', { hp: 40, wounded: true })], [T(0, 3, 'highlight')]),

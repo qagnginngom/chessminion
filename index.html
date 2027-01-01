@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=13.2.2" />
+  <link rel="stylesheet" href="style.css?v=13.3.0" />
 </head>
 <body class="in-lobby" data-board-skin="wood" data-space-fx="spirit" data-cursor-fx="gold">
   <!-- Dual-Realm Atmospheric Nebulas & Rotating Yin-Yang Bagua (Bát Quái Âm Dương) -->
@@ -1974,13 +1974,27 @@
     </div>
   </div>
 
+  <!-- PALADIN ULT REVIVE PICKER MODAL (v13.3.0: Chọn tùy ý quân đã bị hạ từ cả 2 bên) -->
+  <div id="paladin-revive-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content paladin-revive-content">
+      <div class="modal-header">
+        <div>
+          <h2>✨ Thánh Quang Phục Sinh</h2>
+          <p class="pr-sub">Chọn tùy ý 1 quân đã bị hạ từ <strong>cả 2 bên</strong> để hồi sinh về phe bạn ở ô trống ngẫu nhiên quanh Vua/Tướng!</p>
+        </div>
+        <button type="button" id="btn-close-paladin-revive" class="btn-close" aria-label="Hủy">✕</button>
+      </div>
+      <div id="paladin-revive-body" class="pr-body"></div>
+    </div>
+  </div>
+
   <!-- FLOATING HERO SKILL & TERRAIN TOAST -->
   <div id="hero-toast-banner" class="hero-toast-banner hidden" role="status"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="engine.js?v=13.2.2"></script>
-  <script src="heroes.js?v=13.2.2"></script>
-  <script src="game.js?v=13.2.2"></script>
-  <script src="chess4p.js?v=13.2.2"></script>
+  <script src="engine.js?v=13.3.0"></script>
+  <script src="heroes.js?v=13.3.0"></script>
+  <script src="game.js?v=13.3.0"></script>
+  <script src="chess4p.js?v=13.3.0"></script>
 </body>
 </html>
