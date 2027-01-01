@@ -36,8 +36,8 @@
       }
     }
     const dist = Math.hypot(targetR - royalR, targetC - royalC);
-    if (dist <= 3.5) return 80;
-    if (dist <= 5.5) return 65;
+    if (dist <= 3.5) return 70;
+    if (dist <= 5.5) return 60;
     if (dist <= 7.5) return 50;
     return 40;
   }
@@ -85,7 +85,7 @@
         costLabel: '50-80 NL',
         cd: 3,
         target: 'ally_then_empty_near2',
-        desc: 'Tốn 50–80 NL tùy quân dịch chuyển (Tốt/Sĩ: 50, Tượng: 60, Mã/Pháo: 70, Xe/Hậu: 80) và mất 50 HP của quân đó. Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn ô trống bán kính 2 ô để dịch chuyển. Sau khi dịch chuyển KHÔNG thể ăn Vua/Tướng địch trong nước đó!',
+        desc: 'Tốn 50–80 NL tùy quân dịch chuyển (Tốt/Sĩ: 50, Tượng: 60, Mã/Pháo: 70, Xe/Hậu: 80) và mất 20 HP của quân đó. Chọn 1 quân mình (trừ Vua/Tướng) rồi chọn ô trống bán kính 2 ô để dịch chuyển. Sau khi dịch chuyển KHÔNG thể ăn Vua/Tướng địch trong nước đó!',
       },
       ult: {
         name: '72 Phép Biến Hóa',
@@ -117,7 +117,7 @@
         type: '💥 Sát Chiêu',
         cost: 120,
         target: 'enemy_nonroyal',
-        desc: 'Tốn 120 NL. Ám sát tức thì 1 quân địch bất kỳ (trừ Vua/Tướng)!',
+        desc: 'Tốn 120 NL. Gây -120 HP cố định lên 1 quân địch bất kỳ (trừ Vua/Tướng) — mục tiêu dính bẫy hoặc mất máu trước sẽ bị hạ gục tức thì!',
       },
     },
     {
@@ -292,7 +292,7 @@
         type: '💥 Sát Chiêu',
         cost: 120,
         target: 'enemy_nonroyal',
-        desc: 'Tốn 120 NL. Giáng Thiên Lôi xuống 1 quân địch (trừ Vua/Tướng) với tỉ lệ tiêu diệt 80% → 40% tùy khoảng cách (trượt vẫn gây Choáng 1 lượt)!',
+        desc: 'Tốn 120 NL. Giáng Thiên Lôi xuống 1 quân địch (trừ Vua/Tướng) với tỉ lệ tiêu diệt 70% → 40% tùy khoảng cách (trượt vẫn gây -80 HP + Choáng 1 lượt)!',
       },
     },
     {
@@ -317,7 +317,7 @@
         type: '💥 Sát Chiêu',
         cost: 120,
         target: 'instant',
-        desc: 'Tốn 120 NL. Ngưng đọng thời gian đối thủ — bạn lập tức nhận thêm 1 lượt đi liên tiếp!',
+        desc: 'Tốn 120 NL. Ngưng đọng thời gian đối thủ — bạn lập tức nhận thêm 1 lượt đi liên tiếp (cấm chiếu bí / ăn Vua–Tướng trong lượt thêm)!',
       },
     },
     {
@@ -392,7 +392,7 @@
         type: '💥 Sát Chiêu',
         cost: 120,
         target: 'instant',
-        desc: 'Tốn 120 NL. Hồi đầy 100% HP & giải độc cho TOÀN BỘ quân đồng minh trên bàn cờ + tăng +50 Max HP cho 2 quân chủ lực!',
+        desc: 'Tốn 120 NL. Hồi 65% Max HP & giải độc cho TOÀN BỘ quân đồng minh trên bàn cờ + tăng +50 Max HP cho 2 quân chủ lực!',
       },
     },
     {
@@ -443,6 +443,106 @@
         cost: 120,
         target: 'instant',
         desc: 'Tốn 120 NL. Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên tối đa 3 quân địch có lượng máu cao nhất (trừ Vua/Tướng)!',
+      },
+    },
+    {
+      id: 'wuchang',
+      name: 'Hắc Bạch Vô Thường',
+      title: 'Khắc Chế • Phá Buff',
+      role: 'Khắc Chế',
+      roleTag: '⚖️ Phép',
+      accent: '#e2e8f0',
+      avatar: 'assets/avatars/wuchang.jpg',
+      quote: 'Sinh tử vô thường — mọi hào quang hộ thể trước mặt ta đều tan biến!',
+      skill1: {
+        name: 'Câu Hồn Tác',
+        type: '⚖️ Phá Buff',
+        cost: 50,
+        cd: 3,
+        target: 'enemy_nonroyal',
+        desc: 'Tốn 50 NL. Gỡ sạch Khiên / Chiến Hồn / Cuồng Nộ / Biến Hóa trên 1 quân địch (trừ Vua/Tướng). Gỡ được ≥1 buff → hoàn ngay +20 NL!',
+      },
+      ult: {
+        name: 'Quỷ Môn Tịch Diệt',
+        type: '💥 Sát Chiêu',
+        cost: 120,
+        target: 'instant',
+        desc: 'Tốn 120 NL. Áp 2 lượt Khóa Chiêu + Suy Kiệt NL (địch chỉ nhận +6 NL/nước thay vì +12/+24) và xóa sạch bẫy ẩn địch trong bán kính 2 ô!',
+      },
+    },
+    {
+      id: 'oracle',
+      name: 'Thiên Cơ Lão Nhân',
+      title: 'Phép • Thế Cờ',
+      role: 'Thế Cờ',
+      roleTag: '🔮 Phép',
+      accent: '#38bdf8',
+      avatar: 'assets/avatars/oracle.jpg',
+      quote: 'Thiên cơ bất khả lộ — một nét ấn định đoạt cả cục diện!',
+      skill1: {
+        name: 'Khóa Lộ Ấn',
+        type: '🔮 Ấn Ký',
+        cost: 45,
+        cd: 3,
+        target: 'empty',
+        desc: 'Tốn 45 NL. Đánh dấu 1 ô lộ thiên trong 2 lượt. Quân địch đi qua hoặc dừng vào ô bị khóa chân 1 lượt + Chặn Hồi +15 HP lượt kế!',
+      },
+      ult: {
+        name: 'Hoán Vị Thiên Cơ',
+        type: '💥 Sát Chiêu',
+        cost: 120,
+        target: 'two_enemies_near3',
+        desc: 'Tốn 120 NL. Đổi chỗ 2 quân cùng phe của địch cách nhau ≤ 3 ô (trừ Vua/Tướng) + gây -35 HP chấn động lên cả 2 quân đó!',
+      },
+    },
+    {
+      id: 'stoneguard',
+      name: 'Sơn Thần Hộ Pháp',
+      title: 'Thủ • Địa Hình',
+      role: 'Địa Hình',
+      roleTag: '🪨 Thủ',
+      accent: '#d97706',
+      avatar: 'assets/avatars/stoneguard.jpg',
+      quote: 'Bất động như sơn — một bức thạch bích chặn đứng thiên quân vạn mã!',
+      skill1: {
+        name: 'Thạch Bích',
+        type: '🪨 Địa Hình',
+        cost: 45,
+        cd: 3,
+        target: 'empty',
+        desc: 'Tốn 45 NL. Dựng 1 tường đá trên ô trống trong 2 lượt (chặn Xe/Hậu đi xuyên, làm ngòi Pháo được; không thể ăn/chiếu vào tường)!',
+      },
+      ult: {
+        name: 'Địa Chấn Đẩy Lùi',
+        type: '💥 Sát Chiêu',
+        cost: 120,
+        target: 'any_cell',
+        desc: 'Tốn 120 NL. Chọn 1 ô tâm: đẩy lùi mọi quân địch xung quanh (1 ô, trừ Vua/Tướng) ra ngoài 1 ô. Quân va tường/mép bàn/quân khác chịu -65 HP + Chặn Hồi 2 lượt!',
+      },
+    },
+    {
+      id: 'ironcavalry',
+      name: 'Thiết Kỵ Thống Lĩnh',
+      title: 'Công • Phản Đòn',
+      role: 'Phản Đòn',
+      roleTag: '⚔️ Công',
+      accent: '#f43f5e',
+      avatar: 'assets/avatars/ironcavalry.jpg',
+      quote: 'Kẻ nào dám chạm vào Thiết Kỵ của ta sẽ phải trả giá bằng máu!',
+      skill1: {
+        name: 'Xung Phong Bộ',
+        type: '⚔️ Xung Phong',
+        cost: 40,
+        cd: 3,
+        target: 'ally_charge',
+        desc: 'Tốn 40 NL. Chọn 1 quân Tốt/Mã/Tượng/Tịnh lướt thẳng tiến 2 ô trống về phía sân địch (cấm chiếu bí / ăn Vua–Tướng ngay nước đó)!',
+      },
+      ult: {
+        name: 'Quân Lệnh Phản Công',
+        type: '💥 Sát Chiêu',
+        cost: 120,
+        target: 'instant',
+        desc: 'Tốn 120 NL. Hiệu lực 2 lượt (tối đa 2 lần): khi bị ăn 1 quân, kẻ ăn chịu -70 HP & mất thưởng +24 NL (chỉ nhận +12); đồng minh gần nhất +60 HP; phe mình thêm +16 NL (tổng +30 NL kèm +14 bù mặc định)!',
       },
     },
   ];
@@ -544,7 +644,13 @@
     transformed: [], // [{ r, c, origType, side, ttl }]
     poisoned: [],    // [{ r, c, side, dmg, ttl }]
     critBuff: [],    // [{ r, c, side }] -> Berserker X2 damage buff!
-    transientFx: [], // [{ r, c, kind: 'heal'|'teleport', until }]
+    transientFx: [], // [{ r, c, kind: 'heal'|'teleport'|'shatter', until }]
+    silenceTurns: { chess: 0, xiangqi: 0 },     // Wuchang Ult: block casting skills
+    drainTurns: { chess: 0, xiangqi: 0 },       // Wuchang Ult: +6 NL per move only
+    sealTiles: [],                              // Oracle S1: [{ r, c, side, ttl }]
+    stoneWalls: [],                             // Stoneguard S1: [{ r, c, side, ttl }]
+    healBlock: [],                              // [{ r, c, ttl }] -> blocks +15 HP regen
+    counterOrder: { chess: null, xiangqi: null }, // Ironcavalry Ult: { turns, charges }
     turnCounter: 0,
     lastRevealedEnemyCell: null,
   };
@@ -614,6 +720,12 @@
     state.poisoned = [];
     state.critBuff = [];
     state.transientFx = [];
+    state.silenceTurns = { chess: 0, xiangqi: 0 };
+    state.drainTurns = { chess: 0, xiangqi: 0 };
+    state.sealTiles = [];
+    state.stoneWalls = [];
+    state.healBlock = [];
+    state.counterOrder = { chess: null, xiangqi: null };
     state.turnCounter = 0;
     state.lastRevealedEnemyCell = null;
 
@@ -701,6 +813,24 @@
     state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
   }
 
+  function isStoneWallAt(r, c) {
+    return (state.stoneWalls || []).some((w) => w.r === r && w.c === c && w.ttl > 0);
+  }
+
+  function isPathBlockedByStoneWall(r1, c1, r2, c2) {
+    const dr = Math.sign(r2 - r1);
+    const dc = Math.sign(c2 - c1);
+    if (dr !== 0 && dc !== 0 && Math.abs(r2 - r1) !== Math.abs(c2 - c1)) return false;
+    let cr = r1 + dr;
+    let cc = c1 + dc;
+    while (cr !== r2 || cc !== c2) {
+      if (isStoneWallAt(cr, cc)) return true;
+      cr += dr;
+      cc += dc;
+    }
+    return false;
+  }
+
   // ==================== EXTRA MOVES FROM POWER TILE (×2) & WIND BUFF ====================
   function augmentLegalMoves(board, r, c, baseMoves, rows, cols) {
     if (!state.enabled) return baseMoves;
@@ -709,7 +839,41 @@
 
     if (isFrozenAt(r, c)) return [];
 
-    let moves = baseMoves.filter((m) => !isFireBlockedFor(m.r, m.c, p.side));
+    let moves = baseMoves.filter((m) => {
+      if (isFireBlockedFor(m.r, m.c, p.side)) return false;
+      if (isStoneWallAt(m.r, m.c)) return false;
+      // Sliding pieces (except Cannon jumping & Knight/Horse) cannot pass through Stone Walls
+      if (p.type !== 'N' && p.type !== 'h' && p.type !== 'c' && isPathBlockedByStoneWall(r, c, m.r, m.c)) {
+        return false;
+      }
+      return true;
+    });
+
+    // Cannon ('c') CAN use a Stone Wall as a jump screen to capture an enemy behind it!
+    if (p.type === 'c' && state.stoneWalls && state.stoneWalls.some((w) => w.ttl > 0)) {
+      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        let screens = 0;
+        for (let step = 1; step < Math.max(rows, cols); step++) {
+          const nr = r + dr * step;
+          const nc = c + dc * step;
+          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) break;
+          const wall = isStoneWallAt(nr, nc);
+          const occ = board[nr]?.[nc];
+          if (wall) {
+            screens++;
+            if (screens > 1) break;
+            continue;
+          }
+          if (occ) {
+            if (screens === 1 && occ.side !== p.side && !isFireBlockedFor(nr, nc, p.side)) {
+              if (!moves.some((m) => m.r === nr && m.c === nc)) moves.push({ r: nr, c: nc });
+            }
+            screens++;
+            if (screens > 1) break;
+          }
+        }
+      }
+    }
 
     if (isPowerBoosted(r, c, p.side)) {
       const addIfValid = (nr, nc) => {
@@ -830,11 +994,76 @@
       }
     }
 
-    // 1. Gain Energy (0 .. 120): +12 per move, +24 on capture, +14 when losing a piece
+    // 1. Gain Energy (0 .. 120): +12 per move, +24 on capture (+6 only if Wuchang Drain active!), +14 when losing a piece
     const oppSide = moverSide === 'chess' ? 'xiangqi' : 'chess';
-    state.energy[moverSide] = Math.min(MAX_ENERGY, state.energy[moverSide] + (capturedPiece ? 24 : 12));
+    const isDrained = (state.drainTurns?.[moverSide] || 0) > 0;
+    const counterOrd = state.counterOrder?.[oppSide];
+    const triggerCounter = Boolean(capturedPiece && counterOrd && counterOrd.turns > 0 && counterOrd.charges > 0);
+    const moverGain = isDrained ? 6 : (capturedPiece && !triggerCounter ? 24 : 12);
+    state.energy[moverSide] = Math.min(MAX_ENERGY, state.energy[moverSide] + moverGain);
     if (capturedPiece) {
       state.energy[oppSide] = Math.min(MAX_ENERGY, state.energy[oppSide] + 14);
+    }
+
+    // Ironcavalry Ult: Quân Lệnh Phản Công!
+    if (triggerCounter) {
+      counterOrd.charges -= 1;
+      if (counterOrd.charges <= 0) state.counterOrder[oppSide] = null;
+      const killerDied = applyDirectDamage(board, toR, toC, 70);
+      state.energy[oppSide] = Math.min(MAX_ENERGY, state.energy[oppSide] + 16); // +16 extra (+30 total with +14 loss bonus)
+      let bestAlly = null;
+      let bestDist = 999;
+      for (let ar = 0; ar < rows; ar++) {
+        for (let ac = 0; ac < cols; ac++) {
+          const ap = board[ar]?.[ac];
+          if (ap && ap.side === oppSide && ap.type !== 'K' && ap.type !== 'k') {
+            const d = Math.hypot(ar - toR, ac - toC);
+            if (d < bestDist) {
+              bestDist = d;
+              bestAlly = { p: ap, r: ar, c: ac };
+            }
+          }
+        }
+      }
+      if (bestAlly) {
+        ensurePieceHp(bestAlly.p);
+        bestAlly.p.hp = Math.min(bestAlly.p.maxHp, bestAlly.p.hp + 60);
+        pushTransientFx(bestAlly.r, bestAlly.c, 'heal', 1500);
+      }
+      showToastBanner(
+        '⚔️ QUÂN LỆNH PHẢN CÔNG!',
+        `Kẻ ăn chịu -70 HP${killerDied ? ' (tử trận!)' : ''} & mất thưởng +24 NL • Đồng minh +60 HP • Phe phản công +30 NL!`
+      );
+    }
+
+    // Oracle S1: Check Khóa Lộ Ấn (passing through or landing on an enemy open seal tile!)
+    if (state.sealTiles && state.sealTiles.length && board[toR]?.[toC]) {
+      const hitSealIdx = state.sealTiles.findIndex((st) => {
+        if (st.side === moverSide || st.ttl <= 0) return false;
+        if (st.r === toR && st.c === toC) return true;
+        // Check orthogonal/diagonal path between (fromR, fromC) and (toR, toC)
+        const dr = Math.sign(toR - fromR);
+        const dc = Math.sign(toC - fromC);
+        if (dr === 0 || dc === 0 || Math.abs(toR - fromR) === Math.abs(toC - fromC)) {
+          let cr = fromR + dr;
+          let cc = fromC + dc;
+          while (cr !== toR || cc !== toC) {
+            if (st.r === cr && st.c === cc) return true;
+            cr += dr;
+            cc += dc;
+          }
+        }
+        return false;
+      });
+      if (hitSealIdx !== -1) {
+        state.sealTiles.splice(hitSealIdx, 1);
+        const victim = board[toR]?.[toC];
+        if (victim && victim.type !== 'K' && victim.type !== 'k') {
+          state.frozen.push({ r: toR, c: toC, ttl: 1, kind: 'web' });
+          state.healBlock.push({ r: toR, c: toC, ttl: 1 });
+          showToastBanner('🔮 DẪM KHÓA LỘ ẤN!', 'Quân cờ bị khóa chân 1 lượt & Chặn Hồi +15 HP lượt kế!');
+        }
+      }
     }
 
     // 2. Check Portal Teleport!
@@ -951,7 +1180,8 @@
             if (p.hp < p.maxHp) {
               const isPoisoned = state.poisoned.some((po) => po.r === r && po.c === c);
               const isBurning = state.fireTiles.some((f) => f.r === r && f.c === c && f.kind === 'burn' && f.ttl > 0);
-              if (!isPoisoned && !isBurning) {
+              const isHealBlocked = (state.healBlock || []).some((hb) => hb.r === r && hb.c === c && hb.ttl > 0);
+              if (!isPoisoned && !isBurning && !isHealBlocked) {
                 p.hp = Math.min(p.maxHp, p.hp + 15);
               }
             }
@@ -972,6 +1202,26 @@
             showToastBanner('🔥 THIÊU CHÁY TRONG BIỂN LỬA!', 'Một quân cờ không rời khỏi Vệt Lửa đã bị đốt tới chết!');
           }
         }
+      }
+
+      // Tick Wuchang Silence / Drain, Oracle SealTiles, Stoneguard StoneWalls, HealBlock & Ironcavalry CounterOrder
+      if (state.silenceTurns?.[moverSide] > 0) state.silenceTurns[moverSide]--;
+      if (state.drainTurns?.[moverSide] > 0) state.drainTurns[moverSide]--;
+      if (state.counterOrder?.[moverSide]) {
+        state.counterOrder[moverSide].turns -= 1;
+        if (state.counterOrder[moverSide].turns <= 0) state.counterOrder[moverSide] = null;
+      }
+      if (state.sealTiles) {
+        state.sealTiles.forEach((st) => { st.ttl -= 0.5; });
+        state.sealTiles = state.sealTiles.filter((st) => st.ttl > 0);
+      }
+      if (state.stoneWalls) {
+        state.stoneWalls.forEach((w) => { w.ttl -= 0.5; });
+        state.stoneWalls = state.stoneWalls.filter((w) => w.ttl > 0);
+      }
+      if (state.healBlock) {
+        state.healBlock.forEach((hb) => { hb.ttl -= 0.5; });
+        state.healBlock = state.healBlock.filter((hb) => hb.ttl > 0);
       }
 
       // Tick Berserker Super Saiyan Buff (2 own turns)
@@ -1163,6 +1413,25 @@
         return !p && dist >= 1 && dist <= 2;
       }
     }
+    if (skill.target === 'two_enemies_near3') {
+      if (!p || p.side === tgt.side || isRoyal) return false;
+      if (tgt.step === 1 && tgt.firstCell) {
+        if (tgt.firstCell.r === r && tgt.firstCell.c === c) return false;
+        const dist = Math.max(Math.abs(r - tgt.firstCell.r), Math.abs(c - tgt.firstCell.c));
+        return dist <= 3;
+      }
+      return true;
+    }
+    if (skill.target === 'any_cell') {
+      return true;
+    }
+    if (skill.target === 'ally_charge') {
+      if (!p || p.side !== tgt.side || !['P', 'p', 'N', 'h', 'B', 'e'].includes(p.type)) return false;
+      const dir = tgt.side === 'chess' ? -1 : 1;
+      const r1 = r + dir;
+      const r2 = r + dir * 2;
+      return r2 >= 0 && r2 < rows && !board[r1]?.[c] && !board[r2]?.[c] && !isStoneWallAt(r1, c) && !isStoneWallAt(r2, c);
+    }
     return false;
   }
 
@@ -1226,6 +1495,15 @@
       transformed: state.transformed.map((tr) => ({ ...tr })),
       poisoned: state.poisoned.map((po) => ({ ...po })),
       critBuff: state.critBuff.map((cb) => ({ ...cb })),
+      silenceTurns: state.silenceTurns ? { ...state.silenceTurns } : { chess: 0, xiangqi: 0 },
+      drainTurns: state.drainTurns ? { ...state.drainTurns } : { chess: 0, xiangqi: 0 },
+      sealTiles: (state.sealTiles || []).map((st) => ({ ...st })),
+      stoneWalls: (state.stoneWalls || []).map((w) => ({ ...w })),
+      healBlock: (state.healBlock || []).map((hb) => ({ ...hb })),
+      counterOrder: {
+        chess: state.counterOrder?.chess ? { ...state.counterOrder.chess } : null,
+        xiangqi: state.counterOrder?.xiangqi ? { ...state.counterOrder.xiangqi } : null,
+      },
       turnCounter: state.turnCounter,
       lastRevealedEnemyCell: state.lastRevealedEnemyCell ? { ...state.lastRevealedEnemyCell } : null,
       lastHitEvent: state.lastHitEvent ? { ...state.lastHitEvent } : null,
@@ -1257,6 +1535,17 @@
     state.transformed = (snap.transformed || []).map((tr) => ({ ...tr }));
     state.poisoned = (snap.poisoned || []).map((po) => ({ ...po }));
     state.critBuff = (snap.critBuff || []).map((cb) => ({ ...cb }));
+    state.silenceTurns = snap.silenceTurns ? { ...snap.silenceTurns } : { chess: 0, xiangqi: 0 };
+    state.drainTurns = snap.drainTurns ? { ...snap.drainTurns } : { chess: 0, xiangqi: 0 };
+    state.sealTiles = (snap.sealTiles || []).map((st) => ({ ...st }));
+    state.stoneWalls = (snap.stoneWalls || []).map((w) => ({ ...w }));
+    state.healBlock = (snap.healBlock || []).map((hb) => ({ ...hb }));
+    state.counterOrder = snap.counterOrder
+      ? {
+          chess: snap.counterOrder.chess ? { ...snap.counterOrder.chess } : null,
+          xiangqi: snap.counterOrder.xiangqi ? { ...snap.counterOrder.xiangqi } : null,
+        }
+      : { chess: null, xiangqi: null };
     state.turnCounter = snap.turnCounter || 0;
     state.lastRevealedEnemyCell = snap.lastRevealedEnemyCell ? { ...snap.lastRevealedEnemyCell } : null;
     state.targeting = null;
@@ -1333,8 +1622,10 @@
       showToastBanner('🌀 MỞ CỔNG THỜI KHÔNG (-35 NL)!', 'Cặp Cổng Dịch Chuyển vừa được tái định vị!');
     } else if (hero.id === 'archmage' && slot === 'ult') {
       state.extraTurns[side] += 1;
+      if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
+      state.noRoyalKillTurn[side] = true;
       triggerCinemaClock();
-      showToastBanner('⏳ NGƯNG ĐỌNG THỜI KHÔNG (-120 NL)!', 'Bạn nhận thêm 1 lượt đi liên tiếp!');
+      showToastBanner('⏳ NGƯNG ĐỌNG THỜI KHÔNG (-120 NL)!', 'Nhận thêm 1 lượt đi liên tiếp (cấm chiếu bí / ăn Vua–Tướng trong lượt thêm)!');
     } else if (hero.id === 'paladin' && slot === 'ult') {
       // AI / automatic fallback: pick the strongest fallen piece from EITHER side!
       const candidates = [];
@@ -1396,21 +1687,22 @@
           const p = board[r][c];
           if (!p || p.side !== side) continue;
           ensurePieceHp(p);
+          const healAmt = Math.round(p.maxHp * 0.65);
           if (p.hp < p.maxHp) {
             healed++;
             pushTransientFx(r, c, 'heal', 1500);
           }
-          p.hp = p.maxHp;
+          p.hp = Math.min(p.maxHp, p.hp + healAmt);
           state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
           if (['R', 'r', 'Q', 'c', 'N', 'h'].includes(p.type)) majors.push({ p, r, c });
         }
       }
       majors.slice(0, 2).forEach(({ p: m, r: mr, c: mc }) => {
         m.maxHp += 50;
-        m.hp += 50;
+        m.hp = Math.min(m.maxHp, m.hp + 50);
         pushTransientFx(mr, mc, 'heal', 1500);
       });
-      showToastBanner('💚 THÁNH TUYỀN PHỔ ĐỘ (-120 NL)!', `Hồi sáng 100% HP toàn quân (${healed} quân hồi phục) & tăng +50 Max HP!`);
+      showToastBanner('💚 THÁNH TUYỀN PHỔ ĐỘ (-120 NL)!', `Hồi +65% Max HP & giải độc toàn quân (${healed} quân hồi phục) + tăng +50 Max HP cho 2 chủ lực!`);
     } else if (hero.id === 'berserker' && slot === 'ult') {
       let hits = 0;
       let kills = 0;
@@ -1441,7 +1733,32 @@
         state.poisoned = state.poisoned.filter((po) => !(po.r === e.r && po.c === e.c));
         state.poisoned.push({ r: e.r, c: e.c, side: oppSide, dmg: 35, ttl: 3 });
       });
-      showToastBanner('☠️ VẠN ĐỘC PHỆ TÂM (-100 NL)!', `Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên ${Math.min(3, enemies.length)} quân địch!`);
+      showToastBanner('☠️ VẠN ĐỘC PHỆ TÂM (-120 NL)!', `Gieo Cổ Độc 3 lượt (-35 HP/lượt) lên ${Math.min(3, enemies.length)} quân địch!`);
+    } else if (hero.id === 'wuchang' && slot === 'ult') {
+      if (!state.silenceTurns) state.silenceTurns = { chess: 0, xiangqi: 0 };
+      if (!state.drainTurns) state.drainTurns = { chess: 0, xiangqi: 0 };
+      state.silenceTurns[oppSide] = 2;
+      state.drainTurns[oppSide] = 2;
+      const beforeTraps = state.traps.length;
+      state.traps = state.traps.filter((t) => {
+        if (t.side === side) return true;
+        for (let rr = 0; rr < rows; rr++) {
+          for (let cc = 0; cc < cols; cc++) {
+            const p = board[rr]?.[cc];
+            if (p && p.side === side && Math.max(Math.abs(rr - t.r), Math.abs(cc - t.c)) <= 2) return false;
+          }
+        }
+        return true;
+      });
+      const cleared = beforeTraps - state.traps.length;
+      showToastBanner(
+        '⚖️ QUỶ MÔN TỊCH DIỆT (-120 NL)!',
+        `Áp 2 lượt Khóa Chiêu + Suy Kiệt NL (+6 NL/nước)${cleared ? ` & xóa ${cleared} bẫy ẩn địch!` : '!'}`
+      );
+    } else if (hero.id === 'ironcavalry' && slot === 'ult') {
+      if (!state.counterOrder) state.counterOrder = { chess: null, xiangqi: null };
+      state.counterOrder[side] = { turns: 2, charges: 2 };
+      showToastBanner('⚔️ QUÂN LỆNH PHẢN CÔNG (-120 NL)!', '2 lượt (tối đa 2 lần): bị ăn quân sẽ phản -70 HP kẻ ăn, hồi +60 HP đồng minh & +30 NL!');
     }
 
     finishSkillCast(side, slot, hero, cost, fromCopySlot);
@@ -1460,7 +1777,7 @@
     const hero = getHero(tgt.heroId);
     const skill = tgt.slot === 'ult' ? hero.ult : hero.skill1;
 
-    if ((skill.target === 'two_allies' || skill.target === 'ally_then_empty_near2' || skill.target === 'two_river_enemies') && tgt.step === 0) {
+    if ((skill.target === 'two_allies' || skill.target === 'ally_then_empty_near2' || skill.target === 'two_river_enemies' || skill.target === 'two_enemies_near3') && tgt.step === 0) {
       if (skill.target === 'two_river_enemies') {
         // Count how many other valid river enemies exist; if only 1 exists, fire immediately on 1 target!
         let otherCount = 0;
@@ -1483,7 +1800,11 @@
       } else {
         tgt.step = 1;
         tgt.firstCell = { r, c };
-        showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' : 'Bấm vào ô trống bán kính 2 ô để dịch chuyển (-50 HP quân dịch chuyển)!');
+        const step2Msg =
+          skill.target === 'two_allies' ? 'Bấm vào quân đồng minh thứ 2 để hoán đổi!' :
+          skill.target === 'two_enemies_near3' ? 'Bấm vào quân địch thứ 2 cách nhau ≤ 3 ô để Hoán Vị & gây -35 HP!' :
+          'Bấm vào ô trống bán kính 2 ô để dịch chuyển (-20 HP quân dịch chuyển)!';
+        showToastBanner('🎯 CHỌN MỤC TIÊU THỨ 2', step2Msg);
         onRender?.();
         return true;
       }
@@ -1505,7 +1826,7 @@
       const moving = board[tgt.firstCell.r][tgt.firstCell.c];
       if (moving) {
         ensurePieceHp(moving);
-        moving.hp = Math.max(1, moving.hp - 50);
+        moving.hp = Math.max(1, moving.hp - 20);
       }
       board[r][c] = moving;
       board[tgt.firstCell.r][tgt.firstCell.c] = null;
@@ -1514,7 +1835,7 @@
       pushTransientFx(r, c, 'teleport', 1100);
       if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
       state.noRoyalKillTurn[tgt.side] = true;
-      showToastBanner(`☁️ CÂN ĐẨU VÂN (-${energySpent} NL, -50 HP)!`, 'Dịch chuyển thành công! (Không thể ăn Vua/Tướng địch trong nước này)');
+      showToastBanner(`☁️ CÂN ĐẨU VÂN (-${energySpent} NL, -20 HP)!`, 'Dịch chuyển thành công! (Không thể ăn Vua/Tướng địch trong nước này)');
     } else if (hero.id === 'wukong' && tgt.slot === 'ult') {
       // Rebalanced Wukong Ult: 3-turn temporary Rook transformation!
       const origType = targetPiece.type;
@@ -1526,10 +1847,11 @@
       state.traps.push({ r, c, side: tgt.side, kind: 'shadow', ttl: 5 });
       showToastBanner('🪤 ĐẶT ÁM ẢNH BẪY (-45 NL)!', 'Bẫy ẩn trói chân 1 lượt đã được gài!');
     } else if (hero.id === 'shadow' && tgt.slot === 'ult') {
-      board[r][c] = null;
-      removeStatusAt(r, c);
-      pushTransientFx(r, c, 'shatter', 1450);
-      showToastBanner(`💥 ẢNH BỘ XUYÊN TÂM (-${energySpent} NL)!`, 'Ám sát mục tiêu thành công!');
+      const killed = applyDirectDamage(board, r, c, 120);
+      showToastBanner(
+        `💥 ẢNH BỘ XUYÊN TÂM (-${energySpent} NL)!`,
+        killed ? 'Gây -120 HP cố định — hạ gục mục tiêu thành công!' : 'Gây -120 HP cố định lên mục tiêu (địch vẫn trụ được)!'
+      );
     } else if (hero.id === 'valkyrie' && tgt.slot === 'skill1') {
       state.shields.push({ r, c, side: tgt.side });
       showToastBanner('🛡️ KHIÊN THÁNH QUANG (-50 NL)!', 'Quân đồng minh miễn nhiễm 1 lần bị ăn!');
@@ -1608,8 +1930,12 @@
         pushTransientFx(r, c, 'shatter', 1450);
         showToastBanner(`⚡ THIÊN LÔI TRÚNG ĐÍCH (${chance}%)!`, 'Sét đánh vỡ vụn thành tro hoàn toàn mục tiêu!');
       } else {
-        state.frozen.push({ r, c, ttl: 1 });
-        showToastBanner(`⚡ THIÊN LÔI SƯỢT QUA (${chance}%)!`, 'Mục tiêu né được đòn chí mạng nhưng bị Choáng 1 lượt!');
+        const killedByMiss = applyDirectDamage(board, r, c, 80);
+        if (!killedByMiss) state.frozen.push({ r, c, ttl: 1, kind: 'ice' });
+        showToastBanner(
+          `⚡ THIÊN LÔI SƯỢT QUA (${chance}%)!`,
+          killedByMiss ? 'Sát thương lan -80 HP vẫn hạ gục mục tiêu!' : 'Gây -80 HP & làm Choáng mục tiêu 1 lượt!'
+        );
       }
     } else if (hero.id === 'paladin' && tgt.slot === 'skill1') {
       state.shields.push({ r, c, side: tgt.side });
@@ -1667,6 +1993,104 @@
       state.poisoned = state.poisoned.filter((po) => !(po.r === r && po.c === c));
       state.poisoned.push({ r, c, side: targetPiece.side, dmg: 35, ttl: 3 });
       showToastBanner('☠️ CỔ ĐỘC TRÚNG ĐÍCH (-45 NL)!', 'Quân địch trúng độc — mất 35 HP mỗi lượt trong 3 lượt!');
+    } else if (hero.id === 'wuchang' && tgt.slot === 'skill1') {
+      let stripped = 0;
+      const shBefore = state.shields.length;
+      state.shields = state.shields.filter((s) => !(s.r === r && s.c === c));
+      if (state.shields.length < shBefore) stripped++;
+      if (state.hunBuffCell && state.hunBuffCell.r === r && state.hunBuffCell.c === c) {
+        state.hunBuffCell = null;
+        stripped++;
+      }
+      const cbBefore = state.critBuff.length;
+      state.critBuff = state.critBuff.filter((cb) => !(cb.r === r && cb.c === c));
+      if (state.critBuff.length < cbBefore) stripped++;
+      const trIdx = state.transformed.findIndex((tr) => tr.r === r && tr.c === c);
+      if (trIdx !== -1) {
+        const tr = state.transformed.splice(trIdx, 1)[0];
+        if (board[r]?.[c]) board[r][c].type = tr.origType;
+        stripped++;
+      }
+      if (stripped > 0) {
+        energySpent = Math.max(0, energySpent - 20);
+        showToastBanner(`⚖️ CÂU HỒN TÁC (-${energySpent} NL)!`, `Đã gỡ sạch ${stripped} buff trên mục tiêu & hoàn ngay +20 NL!`);
+      } else {
+        showToastBanner(`⚖️ CÂU HỒN TÁC (-${energySpent} NL)!`, 'Mục tiêu không có buff nào để gỡ.');
+      }
+    } else if (hero.id === 'oracle' && tgt.slot === 'skill1') {
+      if (!state.sealTiles) state.sealTiles = [];
+      state.sealTiles = state.sealTiles.filter((st) => !(st.r === r && st.c === c));
+      state.sealTiles.push({ r, c, side: tgt.side, ttl: 2 });
+      showToastBanner('🔮 KHÓA LỘ ẤN (-45 NL)!', 'Ô lộ thiên đã đánh dấu 2 lượt — địch đi qua/dừng sẽ bị khóa chân & Chặn Hồi!');
+    } else if (hero.id === 'oracle' && tgt.slot === 'ult' && tgt.firstCell) {
+      const r1 = tgt.firstCell.r;
+      const c1 = tgt.firstCell.c;
+      const p1 = board[r1][c1];
+      const p2 = board[r][c];
+      board[r1][c1] = p2;
+      board[r][c] = p1;
+      pushTransientFx(r1, c1, 'teleport', 1050);
+      pushTransientFx(r, c, 'teleport', 1050);
+      let kills = 0;
+      if (applyDirectDamage(board, r1, c1, 35)) kills++;
+      if (applyDirectDamage(board, r, c, 35)) kills++;
+      showToastBanner('🔮 HOÁN VỊ THIÊN CƠ (-120 NL)!', `Đổi chỗ 2 quân địch & gây -35 HP chấn động lên cả hai${kills ? ` (${kills} hạ gục)` : ''}!`);
+    } else if (hero.id === 'stoneguard' && tgt.slot === 'skill1') {
+      if (!state.stoneWalls) state.stoneWalls = [];
+      state.stoneWalls = state.stoneWalls.filter((w) => !(w.r === r && w.c === c));
+      state.stoneWalls.push({ r, c, side: tgt.side, ttl: 2 });
+      showToastBanner('🪨 THẠCH BÍCH (-45 NL)!', 'Tường đá đã dựng lên trong 2 lượt (chặn Xe/Hậu, làm ngòi Pháo được)!');
+    } else if (hero.id === 'stoneguard' && tgt.slot === 'ult') {
+      let pushed = 0;
+      let slammed = 0;
+      let kills = 0;
+      const ring = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const er = r + dr;
+          const ec = c + dc;
+          const ep = board[er]?.[ec];
+          if (ep && ep.side !== tgt.side && ep.type !== 'K' && ep.type !== 'k') {
+            ring.push({ er, ec, dr, dc });
+          }
+        }
+      }
+      ring.forEach(({ er, ec, dr, dc }) => {
+        const nr = er + dr;
+        const nc = ec + dc;
+        const blocked = nr < 0 || nr >= rows || nc < 0 || nc >= cols || Boolean(board[nr]?.[nc]) || isStoneWallAt(nr, nc);
+        if (!blocked) {
+          board[nr][nc] = board[er][ec];
+          board[er][ec] = null;
+          moveStatusMarkers(er, ec, nr, nc);
+          pushed++;
+        } else {
+          slammed++;
+          if (applyDirectDamage(board, er, ec, 65)) {
+            kills++;
+          } else {
+            if (!state.healBlock) state.healBlock = [];
+            state.healBlock.push({ r: er, c: ec, ttl: 2 });
+          }
+        }
+      });
+      showToastBanner(
+        '🪨 ĐỊA CHẤN ĐẨY LÙI (-120 NL)!',
+        `Đẩy lùi ${pushed} địch • ${slammed} địch va tường/mép bàn chịu -65 HP & Chặn Hồi 2 lượt${kills ? ` (${kills} hạ gục)` : ''}!`
+      );
+    } else if (hero.id === 'ironcavalry' && tgt.slot === 'skill1') {
+      const dir = tgt.side === 'chess' ? -1 : 1;
+      const nr = r + dir * 2;
+      const mover = board[r][c];
+      board[nr][c] = mover;
+      board[r][c] = null;
+      moveStatusMarkers(r, c, nr, c);
+      pushTransientFx(r, c, 'teleport', 900);
+      pushTransientFx(nr, c, 'teleport', 1000);
+      if (!state.noRoyalKillTurn) state.noRoyalKillTurn = { chess: false, xiangqi: false };
+      state.noRoyalKillTurn[tgt.side] = true;
+      showToastBanner('⚔️ XUNG PHONG BỘ (-40 NL)!', 'Lướt thẳng tiến 2 ô trống! (Cấm chiếu bí / ăn Vua–Tướng ngay nước này)');
     }
 
     finishSkillCast(tgt.side, tgt.slot, hero, energySpent, Boolean(tgt.fromCopySlot));
@@ -1845,6 +2269,10 @@
 
   function triggerCopySkill(side, board, rows, cols, capturedList, onRender) {
     if (!state.enabled) return;
+    if ((state.silenceTurns?.[side] || 0) > 0) {
+      showToastBanner('⚖️ ĐANG BỊ KHÓA CHIÊU!', `Quỷ Môn Tịch Diệt đang khóa toàn bộ kỹ năng còn ${state.silenceTurns[side]} lượt!`);
+      return;
+    }
     const copied = state.copiedSkill[side];
 
     // Case A: Already holding a copied enemy skill -> CAST IT (0 extra energy, already paid 60 NL!)
@@ -1890,6 +2318,10 @@
 
   function triggerSkill(side, slot, board, rows, cols, capturedList, onRender) {
     if (!state.enabled) return;
+    if ((state.silenceTurns?.[side] || 0) > 0) {
+      showToastBanner('⚖️ ĐANG BỊ KHÓA CHIÊU!', `Quỷ Môn Tịch Diệt đang khóa toàn bộ kỹ năng còn ${state.silenceTurns[side]} lượt!`);
+      return;
+    }
     const hero = getHeroForSide(side);
     const isUlt = slot === 'ult';
     const skill = isUlt ? hero.ult : hero.skill1;
@@ -2277,6 +2709,8 @@
 
         if (state.portals.some((pt) => pt.r === r && pt.c === c)) cell.classList.add('tile-portal');
         if (state.powerTiles.some((pt) => pt.r === r && pt.c === c)) cell.classList.add('tile-power2x');
+        if ((state.sealTiles || []).some((st) => st.r === r && st.c === c && st.ttl > 0)) cell.classList.add('tile-seal');
+        if ((state.stoneWalls || []).some((w) => w.r === r && w.c === c && w.ttl > 0)) cell.classList.add('tile-stone-wall');
         const hasFireTile = state.fireTiles.some((ft) => ft.r === r && ft.c === c && ft.ttl > 0);
         if (hasFireTile) cell.classList.add('tile-fire');
         if (state.traps.some((t) => t.r === r && t.c === c && t.side === viewerSide)) cell.classList.add('tile-trap-ally');
@@ -2403,13 +2837,13 @@
   let boardWeatherTimer = null;
 
   function getHeroWeatherKind(heroId, slot) {
-    if (heroId === 'empress' || heroId === 'dragonlord') return 'fire';
+    if (heroId === 'empress' || heroId === 'dragonlord' || heroId === 'ironcavalry') return 'fire';
     if (heroId === 'frostqueen' || (heroId === 'valkyrie' && slot === 'ult')) return 'ice';
     if (heroId === 'venom') return 'poison';
-    if (heroId === 'shadow' || heroId === 'cultivator') return 'web';
-    if (heroId === 'berserker' || heroId === 'thunderlord' || heroId === 'lubu') return 'saiyan';
+    if (heroId === 'shadow' || heroId === 'cultivator' || heroId === 'wuchang') return 'web';
+    if (heroId === 'berserker' || heroId === 'thunderlord' || heroId === 'lubu' || heroId === 'stoneguard') return 'saiyan';
     if (heroId === 'healer' || heroId === 'paladin' || heroId === 'vampire' || heroId === 'valkyrie') return 'heal';
-    if (heroId === 'wukong' || heroId === 'ronin' || heroId === 'archmage') return 'teleport';
+    if (heroId === 'wukong' || heroId === 'ronin' || heroId === 'archmage' || heroId === 'oracle') return 'teleport';
     return 'saiyan';
   }
 
@@ -3081,8 +3515,8 @@
         ],
         'wukong:skill1': [
           F('1/3 • Chọn Mã (70 NL) — phạm vi dịch chuyển 2 ô', [P(2, 1, '♘', 'ally', { hp: 100 }), P(0, 3, '車', 'enemy')], [T(1, 3, 'highlight')]),
-          F('2/3 • Tốn -50 HP & mở Xoáy Cân Đẩu Vân!', [P(2, 1, '♘', 'ally', { fx: 'teleport', hp: 66, tag: '-50 HP', tagType: 'dmg' }), P(0, 3, '車', 'enemy')], [T(1, 3, 'highlight')]),
-          F('3/3 • Dịch chuyển tức thì qua ô đích!', [P(1, 3, '♘', 'ally', { fx: 'teleport', hp: 66, tag: 'DỊCH CHUYỂN!', tagType: 'cc' }), P(0, 3, '車', 'enemy')]),
+          F('2/3 • Tốn -20 HP & mở Xoáy Cân Đẩu Vân!', [P(2, 1, '♘', 'ally', { fx: 'teleport', hp: 86, tag: '-20 HP', tagType: 'dmg' }), P(0, 3, '車', 'enemy')], [T(1, 3, 'highlight')]),
+          F('3/3 • Dịch chuyển tức thì qua ô đích!', [P(1, 3, '♘', 'ally', { fx: 'teleport', hp: 86, tag: 'DỊCH CHUYỂN!', tagType: 'cc' }), P(0, 3, '車', 'enemy')]),
         ],
         'wukong:ult': [
           F('1/3 • Chọn 1 quân Tốt (♙) đồng minh', [P(1, 2, '♙', 'ally', { tag: 'TỐT', tagType: 'buff' }), P(0, 4, '炮', 'enemy')], [T(1, 2, 'highlight')]),
@@ -3095,9 +3529,9 @@
           F('3/3 • Màng nhện giăng kín — Trói Chân 1 lượt!', [P(1, 2, '車', 'enemy', { fx: 'web', tag: 'TRÓI CHÂN 1L', tagType: 'cc' }), P(2, 2, '♖', 'ally')]),
         ],
         'shadow:ult': [
-          F('1/3 • Chọn 1 quân địch bất kỳ (trừ Vua/Tướng)', [P(0, 2, '車', 'enemy'), P(2, 2, '♘', 'ally')], [T(0, 2, 'highlight')]),
-          F('2/3 • Ảnh Bộ Xuyên Tâm lao vào ám sát!', [P(0, 2, '車', 'enemy', { burst: '🗡️', tag: 'ÁM SÁT!', tagType: 'dmg' }), P(2, 2, '♘', 'ally')]),
-          F('3/3 • Quân địch vỡ vụn thành tro ngay lập tức!', [P(0, 2, '', 'enemy', { fx: 'shatter' }), P(2, 2, '♘', 'ally')]),
+          F('1/3 • Chọn 1 quân địch bất kỳ (trừ Vua/Tướng)', [P(0, 2, '車', 'enemy', { hp: 60, wounded: true }), P(2, 2, '♘', 'ally')], [T(0, 2, 'highlight')]),
+          F('2/3 • Ảnh Bộ Xuyên Tâm gây -120 HP cố định!', [P(0, 2, '車', 'enemy', { hp: 0, burst: '🗡️', tag: '-120 HP!', tagType: 'dmg' }), P(2, 2, '♘', 'ally')]),
+          F('3/3 • Địch mất máu/dính bẫy sẽ vỡ vụn thành tro!', [P(0, 2, '', 'enemy', { fx: 'shatter' }), P(2, 2, '♘', 'ally')]),
         ],
         'valkyrie:skill1': [
           F('1/3 • Bọc Khiên Thánh Quang cho quân Hậu', [P(1, 2, '♕', 'ally', { shield: true, tag: '+KHIÊN', tagType: 'cc' }), P(0, 2, '車', 'enemy')]),
@@ -3205,9 +3639,9 @@
           F('3/3 • Quân đồng minh sáng rực hoàn hảo như mới!', [P(1, 2, '♖', 'ally', { hp: 100, fx: 'heal' })]),
         ],
         'healer:ult': [
-          F('1/3 • Nhiều quân đồng minh bị mất máu nặng', [P(2, 1, '♖', 'ally', { hp: 35, wounded: true, fx: 'poison' }), P(2, 2, '♕', 'ally', { hp: 45, wounded: true }), P(2, 3, '♘', 'ally', { hp: 40, wounded: true })]),
-          F('2/3 • Thánh Tuyền Phổ Độ hồi 100% HP toàn quân!', [P(2, 1, '♖', 'ally', { hp: 100, fx: 'heal', tag: '+50 MAX HP', tagType: 'heal' }), P(2, 2, '♕', 'ally', { hp: 100, fx: 'heal', tag: '+50 MAX HP', tagType: 'heal' }), P(2, 3, '♘', 'ally', { hp: 100, fx: 'heal', tag: '100% HP', tagType: 'heal' })]),
-          F('3/3 • Toàn bộ quân hồi đầy máu & sạch độc!', [P(2, 1, '♖', 'ally', { hp: 100, fx: 'heal' }), P(2, 2, '♕', 'ally', { hp: 100, fx: 'heal' }), P(2, 3, '♘', 'ally', { hp: 100, fx: 'heal' })]),
+          F('1/3 • Nhiều quân đồng minh bị mất máu nặng', [P(2, 1, '♖', 'ally', { hp: 25, wounded: true, fx: 'poison' }), P(2, 2, '♕', 'ally', { hp: 30, wounded: true }), P(2, 3, '♘', 'ally', { hp: 30, wounded: true })]),
+          F('2/3 • Thánh Tuyền Phổ Độ hồi +65% Max HP toàn quân & giải độc!', [P(2, 1, '♖', 'ally', { hp: 90, fx: 'heal', tag: '+65% & +50 MAX', tagType: 'heal' }), P(2, 2, '♕', 'ally', { hp: 95, fx: 'heal', tag: '+65% & +50 MAX', tagType: 'heal' }), P(2, 3, '♘', 'ally', { hp: 95, fx: 'heal', tag: '+65% HP', tagType: 'heal' })]),
+          F('3/3 • Toàn đội hồi phục mạnh mẽ & sạch độc!', [P(2, 1, '♖', 'ally', { hp: 90, fx: 'heal' }), P(2, 2, '♕', 'ally', { hp: 95, fx: 'heal' }), P(2, 3, '♘', 'ally', { hp: 95, fx: 'heal' })]),
         ],
         'berserker:skill1': [
           F('1/3 • Chọn 1 quân mình hóa Cuồng Nộ (-40% HP)', [P(1, 2, '♖', 'ally', { hp: 100 }), P(0, 2, '車', 'enemy', { hp: 100 }), P(1, 3, '馬', 'enemy', { hp: 100 }), P(0, 4, '炮', 'enemy', { hp: 100 })], [T(1, 2, 'highlight')]),
@@ -3228,6 +3662,46 @@
           F('1/3 • Kích hoạt Vạn Độc Phệ Tâm (120 NL)', [P(0, 1, '車', 'enemy', { hp: 100 }), P(0, 2, '馬', 'enemy', { hp: 100 }), P(0, 3, '炮', 'enemy', { hp: 100 })]),
           F('2/3 • Gieo Cổ Độc lên 3 quân địch nhiều máu nhất!', [P(0, 1, '車', 'enemy', { hp: 80, fx: 'poison', tag: '-35 HP', tagType: 'dmg' }), P(0, 2, '馬', 'enemy', { hp: 75, fx: 'poison', tag: '-35 HP', tagType: 'dmg' }), P(0, 3, '炮', 'enemy', { hp: 75, fx: 'poison', tag: '-35 HP', tagType: 'dmg' })]),
           F('3/3 • Khí độc rút máu liên tục 3 lượt trên cả 3 mục tiêu!', [P(0, 1, '車', 'enemy', { hp: 48, wounded: true, fx: 'poison' }), P(0, 2, '馬', 'enemy', { hp: 42, wounded: true, fx: 'poison' }), P(0, 3, '炮', 'enemy', { hp: 42, wounded: true, fx: 'poison' })]),
+        ],
+        'wuchang:skill1': [
+          F('1/3 • Xe địch đang bọc Khiên & Cuồng Nộ', [P(0, 2, '車', 'enemy', { shield: true, fx: 'saiyan' }), P(2, 2, '♖', 'ally')], [T(0, 2, 'highlight')]),
+          F('2/3 • Câu Hồn Tác gỡ sạch mọi buff trên mục tiêu!', [P(0, 2, '車', 'enemy', { burst: '⚖️', tag: 'PHÁ BUFF!', tagType: 'dmg' }), P(2, 2, '♖', 'ally', { tag: '+20 NL HOÀN!', tagType: 'heal' })]),
+          F('3/3 • Mục tiêu mất sạch Khiên/Buff & bạn được hoàn +20 NL!', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')]),
+        ],
+        'wuchang:ult': [
+          F('1/3 • Địch gài bẫy ẩn & tích đầy năng lượng', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(1, 2, 'trap')]),
+          F('2/3 • Quỷ Môn Tịch Diệt áp Khóa Chiêu 2L + Suy Kiệt NL!', [P(0, 2, '車', 'enemy', { fx: 'web', burst: '⚖️', tag: 'KHÓA CHIÊU & +6 NL', tagType: 'dmg' }), P(2, 2, '♖', 'ally', { tag: 'XÓA BẪY!', tagType: 'cc' })]),
+          F('3/3 • Đối thủ bị câm lặng kỹ năng 2 lượt & sạch bẫy quanh quân mình!', [P(0, 2, '車', 'enemy', { fx: 'web' }), P(2, 2, '♖', 'ally')]),
+        ],
+        'oracle:skill1': [
+          F('1/3 • Đánh dấu Khóa Lộ Ấn lộ thiên 2 lượt trên ô trống', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(1, 2, 'highlight')]),
+          F('2/3 • Xe địch đi qua ô Khóa Lộ Ấn!', [P(1, 2, '車', 'enemy', { fx: 'web', burst: '🔮', tag: 'KHÓA CHÂN + CHẶN HỒI!', tagType: 'cc' }), P(2, 2, '♖', 'ally')]),
+          F('3/3 • Địch bị khóa chân 1 lượt & Chặn Hồi +15 HP lượt kế!', [P(1, 2, '車', 'enemy', { fx: 'web' }), P(2, 2, '♖', 'ally')]),
+        ],
+        'oracle:ult': [
+          F('1/3 • Chọn 2 quân địch cách nhau ≤ 3 ô', [P(0, 1, '車', 'enemy', { hp: 100 }), P(1, 3, '炮', 'enemy', { hp: 100 })], [T(0, 1, 'highlight'), T(1, 3, 'highlight')]),
+          F('2/3 • Hoán Vị Thiên Cơ đổi chỗ 2 quân địch & gây -35 HP!', [P(0, 1, '炮', 'enemy', { fx: 'teleport', hp: 76, tag: '-35 HP', tagType: 'dmg' }), P(1, 3, '車', 'enemy', { fx: 'teleport', hp: 82, tag: '-35 HP', tagType: 'dmg' })]),
+          F('3/3 • Thế cờ địch bị xáo trộn hoàn toàn!', [P(0, 1, '炮', 'enemy', { hp: 76, wounded: true }), P(1, 3, '車', 'enemy', { hp: 82, wounded: true })]),
+        ],
+        'stoneguard:skill1': [
+          F('1/3 • Chọn 1 ô trống chặn đường Xe địch', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(1, 2, 'highlight')]),
+          F('2/3 • Thạch Bích dựng tường đá 2 lượt!', [P(0, 2, '車', 'enemy', { tag: 'BỊ CHẶN!', tagType: 'dmg' }), P(2, 2, '♖', 'ally')], [T(1, 2, 'trap')]),
+          F('3/3 • Chặn Xe/Hậu xuyên qua nhưng Pháo vẫn làm ngòi bắn được!', [P(0, 2, '車', 'enemy'), P(2, 2, '♖', 'ally')], [T(1, 2, 'trap')]),
+        ],
+        'stoneguard:ult': [
+          F('1/3 • Chọn ô tâm giữa đội hình địch', [P(0, 2, '車', 'enemy', { hp: 100 }), P(1, 3, '馬', 'enemy', { hp: 100 })], [T(1, 2, 'highlight')]),
+          F('2/3 • Địa Chấn Đẩy Lùi hất văng địch ra ngoài 1 ô!', [P(0, 2, '車', 'enemy', { hp: 67, wounded: true, burst: '🪨', tag: 'VA MÉP -65 HP!', tagType: 'dmg' }), P(1, 4, '馬', 'enemy', { hp: 100, tag: 'ĐẨY LÙI!', tagType: 'cc' })]),
+          F('3/3 • Quân va mép/tường/quân khác chịu -65 HP & Chặn Hồi 2 lượt!', [P(0, 2, '車', 'enemy', { hp: 67, wounded: true }), P(1, 4, '馬', 'enemy', { hp: 100 })]),
+        ],
+        'ironcavalry:skill1': [
+          F('1/3 • Chọn Tốt/Mã/Tượng có 2 ô phía trước trống', [P(2, 2, '♘', 'ally')], [T(1, 2, 'highlight'), T(0, 2, 'highlight')]),
+          F('2/3 • Xung Phong Bộ lướt thẳng tiến 2 ô trống!', [P(0, 2, '♘', 'ally', { fx: 'teleport', burst: '⚔️', tag: 'XUNG PHONG 2 Ô!', tagType: 'buff' })]),
+          F('3/3 • Áp sát tức thì (cấm ăn Vua/Tướng ngay nước này)!', [P(0, 2, '♘', 'ally')]),
+        ],
+        'ironcavalry:ult': [
+          F('1/3 • Kích hoạt Quân Lệnh Phản Công (2 lượt, tối đa 2 lần)', [P(0, 2, '車', 'enemy', { hp: 100 }), P(1, 2, '♙', 'ally'), P(2, 3, '♖', 'ally', { hp: 50, wounded: true })]),
+          F('2/3 • Xe địch ăn Tốt → bị phản đòn -70 HP & mất thưởng +24 NL!', [P(1, 2, '車', 'enemy', { hp: 65, wounded: true, burst: '⚔️', tag: '-70 HP PHẢN!', tagType: 'dmg' }), P(2, 3, '♖', 'ally', { hp: 85, fx: 'heal', tag: '+60 HP & +30 NL!', tagType: 'heal' })]),
+          F('3/3 • Đồng minh gần nhất hồi +60 HP & phe bạn nhận +30 NL!', [P(1, 2, '車', 'enemy', { hp: 65, wounded: true }), P(2, 3, '♖', 'ally', { hp: 85, fx: 'heal' })]),
         ],
       };
       return map[k] || map['lubu:skill1'];
