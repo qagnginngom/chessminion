@@ -1,6 +1,6 @@
 {
-  "version": "15.0.0",
+  "version": "16.0.0",
   "releasedAt": "2027-01-01",
-  "notes": "v15.0.0: Bản cập nhật 20 CHIẾN THẦN — Thêm 4 Chiến Thần mới đầy đủ chân dung & Video Minh Họa (Hắc Bạch Vô Thường, Thiên Cơ Lão Nhân, Sơn Thần Hộ Pháp, Thiết Kỵ Thống Lĩnh) + Cân bằng 5 tướng sẵn có (Ảnh Sư -120 HP cố định, Dược Sư hồi 65% Max HP, Lôi Thần 70%→40% & trượt -80 HP + Choáng, Ngộ Không giảm tự mất máu xuống -20 HP, Thời Không giữ cấm chiếu bí lượt thêm).",
+  "notes": "v16.0.0: Đại nâng cấp Hệ Thống Hiệu Ứng 40 Kỹ Năng (vfx40.js) theo đúng đặc tả 20 Chiến Thần × 2 Chiêu — hoạt ảnh 60 FPS GPU-accelerated (lưỡi kích Lữ Bố, Hắc Long lao xuống, nanh huyết & Trăng Máu, Thánh Kiếm từ trời, Trụ sáng phục sinh, Hoa sen Dược Sư, Cân Đẩu Vân parabol, Hoán Ảnh số 8, Cấm Chế 4 đinh vàng, Xích đen–trắng Câu Hồn Tác, Bát Quái Thiên Cơ, Thạch Bích trồi đất, Phản Công thiết kỵ...) kèm rung nhẹ bàn cờ & chữ sát thương nổi!",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

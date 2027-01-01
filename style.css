@@ -11030,6 +11030,212 @@ body.is-mobile-perf .p5-ingame-slash-edge {
   font-style: italic;
 }
 
+/* ==================== V16.0.0: 40-SKILL VFX ENGINE KEYFRAMES (60 FPS GPU-ACCELERATED) ==================== */
+.vfx40-svg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 24;
+  animation: v40LayerFade 1.35s ease-out forwards;
+}
+.vfx40-svg-layer svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@keyframes v40LayerFade {
+  0%   { opacity: 0; }
+  10%  { opacity: 1; }
+  82%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Board micro-shake (180-260ms, only for Ults / heavy impacts) */
+.vfx40-shake-light {
+  animation: v40ShakeLight 0.19s ease-in-out;
+}
+.vfx40-shake-heavy {
+  animation: v40ShakeHeavy 0.26s ease-in-out;
+}
+@keyframes v40ShakeLight {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1.5px); }
+  50% { transform: translate(2.5px, -1.5px); }
+  75% { transform: translate(-1.5px, -1px); }
+}
+@keyframes v40ShakeHeavy {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-3.5px, 2.5px); }
+  40% { transform: translate(3.5px, -2.5px); }
+  60% { transform: translate(-3px, -2px); }
+  80% { transform: translate(2.5px, 2px); }
+}
+
+/* Floating Combat Numbers / Status Badges */
+.vfx40-float {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 30;
+  animation: v40FloatUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.vfx40-float span {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+.vfx40-float.tone-dmg span { background: linear-gradient(135deg, #dc2626, #991b1b); border: 1px solid #fca5a5; }
+.vfx40-float.tone-heal span { background: linear-gradient(135deg, #10b981, #047857); border: 1px solid #86efac; }
+.vfx40-float.tone-buff span { background: linear-gradient(135deg, #f59e0b, #b45309); border: 1px solid #fef08a; }
+.vfx40-float.tone-cc span { background: linear-gradient(135deg, #0ea5e9, #4338ca); border: 1px solid #bae6fd; }
+@keyframes v40FloatUp {
+  0%   { transform: translate(-50%, 6px) scale(0.55); opacity: 0; }
+  22%  { transform: translate(-50%, -10px) scale(1.12); opacity: 1; }
+  75%  { transform: translate(-50%, -22px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -34px) scale(0.95); opacity: 0; }
+}
+
+/* SVG Element Motion Primitives */
+.v40-halberd-wrap {
+  animation: v40HalberdIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40HalberdIn {
+  0%   { transform: scale(1.55) rotate(-42deg); opacity: 0; }
+  55%  { transform: scale(1.06) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.v40-guide-arrow {
+  animation: v40GuidePulse 0.45s ease-in-out infinite alternate;
+}
+@keyframes v40GuidePulse {
+  from { opacity: 0.55; }
+  to   { opacity: 1; }
+}
+
+.v40-draw-line {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: v40DrawStroke 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40DrawStroke {
+  to { stroke-dashoffset: 0; }
+}
+
+.v40-pop-ring {
+  animation: v40PopRing 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40PopRing {
+  0%   { transform: scale(0.25); opacity: 0; }
+  65%  { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.95; }
+}
+
+.v40-impact-ring {
+  animation: v40ImpactRing 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40ImpactRing {
+  0%   { transform: scale(0.2); opacity: 1; }
+  65%  { transform: scale(1.08); opacity: 0.9; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+
+.v40-x2-pop {
+  animation: v40X2Pop 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40X2Pop {
+  0%   { transform: scale(0.3); opacity: 0; }
+  35%  { transform: scale(1.16); opacity: 1; }
+  75%  { transform: scale(1); opacity: 1; }
+  100% { transform: translateY(-28px) scale(0.95); opacity: 0; }
+}
+
+.v40-wave-out {
+  animation: v40ImpactRing 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.v40-push-arrows {
+  animation: v40GuidePulse 0.25s ease-in-out 3 alternate;
+}
+
+.v40-bh-spin {
+  animation: v40BhSpin 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes v40BhSpin {
+  0%   { transform: scale(0.25) rotate(0deg); opacity: 0; }
+  45%  { transform: scale(1.08) rotate(180deg); opacity: 1; }
+  100% { transform: scale(0.3) rotate(360deg); opacity: 0; }
+}
+
+.v40-dragon-swoop {
+  stroke-dasharray: 1500;
+  stroke-dashoffset: 1500;
+  animation: v40DrawStroke 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+}
+
+.v40-fangs {
+  animation: v40FangsBite 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40FangsBite {
+  0%   { transform: scale(1.48); opacity: 0; }
+  60%  { transform: scale(0.94); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.9; }
+}
+
+.v40-crack-burst {
+  animation: v40PopRing 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.v40-sky-drop {
+  animation: v40SkyDrop 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40SkyDrop {
+  0%   { transform: translateY(-220px); opacity: 0; }
+  75%  { transform: translateY(8px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.v40-pillar {
+  animation: v40Pillar 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40Pillar {
+  0%   { transform: scaleX(0.08); opacity: 0; }
+  22%  { transform: scaleX(1.06); opacity: 1; }
+  78%  { transform: scaleX(1); opacity: 0.95; }
+  100% { transform: scaleX(0); opacity: 0; }
+}
+
+.v40-seal-slam {
+  animation: v40SealSlam 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40SealSlam {
+  0%   { transform: scale(1.55) rotate(80deg); opacity: 0; }
+  70%  { transform: scale(0.96) rotate(-4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.v40-slash-fast {
+  stroke-dasharray: 500;
+  stroke-dashoffset: 500;
+  animation: v40DrawStroke 0.22s cubic-bezier(0.16, 1, 0.3, 1) 0.12s forwards;
+}
+
+.v40-rise-up {
+  animation: v40RiseUp 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes v40RiseUp {
+  0%   { transform: translateY(48px) scaleY(0.15); opacity: 0; }
+  70%  { transform: translateY(-4px) scaleY(1.08); opacity: 1; }
+  100% { transform: translateY(0) scaleY(1); opacity: 1; }
+}
+
 
 
 

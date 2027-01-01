@@ -931,8 +931,14 @@
     const shieldIdx = state.shields.findIndex((s) => s.r === toR && s.c === toC);
     if (shieldIdx === -1) return false;
 
-    state.shields.splice(shieldIdx, 1);
-    showToastBanner('🛡️ KHIÊN THÁNH ĐỠ ĐÒN!', 'Quân phòng thủ đã chặn đứng đòn tấn công!');
+    const shield = state.shields.splice(shieldIdx, 1)[0];
+    if (shield.reflectDmg && board[fromR]?.[fromC]) {
+      const killed = applyDirectDamage(board, fromR, fromC, shield.reflectDmg);
+      window.HeroVFX40?.spawnFloatText(document.getElementById('board-cinema-fx'), ((fromC + 0.5) / 9) * 100, ((fromR + 0.5) / 10) * 100, `-${shield.reflectDmg} PHẢN KIẾM!`, 'dmg', 80, 900);
+      showToastBanner('⚔️ KHIÊN PHẢN KIẾM!', killed ? 'Vỡ khiên phản -40 HP hạ gục kẻ tấn công!' : 'Vỡ khiên chặn đòn & phản -40 HP lên kẻ tấn công!');
+    } else {
+      showToastBanner('🛡️ KHIÊN THÁNH ĐỠ ĐÒN!', 'Quân phòng thủ đã chặn đứng đòn tấn công!');
+    }
     return true;
   }
 
@@ -1030,6 +1036,12 @@
         bestAlly.p.hp = Math.min(bestAlly.p.maxHp, bestAlly.p.hp + 60);
         pushTransientFx(bestAlly.r, bestAlly.c, 'heal', 1500);
       }
+      window.HeroVFX40?.play('ironcavalry', 'ult', {
+        side: oppSide, rows, cols,
+        p1: { r: toR, c: toC },
+        p2: bestAlly ? { r: bestAlly.r, c: bestAlly.c } : null,
+        isCounterProc: true,
+      });
       showToastBanner(
         '⚔️ QUÂN LỆNH PHẢN CÔNG!',
         `Kẻ ăn chịu -70 HP${killerDied ? ' (tử trận!)' : ''} & mất thưởng +24 NL • Đồng minh +60 HP • Phe phản công +30 NL!`
@@ -1761,6 +1773,11 @@
       showToastBanner('⚔️ QUÂN LỆNH PHẢN CÔNG (-120 NL)!', '2 lượt (tối đa 2 lần): bị ăn quân sẽ phản -70 HP kẻ ăn, hồi +60 HP đồng minh & +30 NL!');
     }
 
+    window.HeroVFX40?.play(hero.id, slot, {
+      side, rows, cols,
+      p1: state.portals?.[0] || null,
+      p2: state.portals?.[1] || null,
+    });
     finishSkillCast(side, slot, hero, cost, fromCopySlot);
   }
 
@@ -1853,8 +1870,8 @@
         killed ? 'Gây -120 HP cố định — hạ gục mục tiêu thành công!' : 'Gây -120 HP cố định lên mục tiêu (địch vẫn trụ được)!'
       );
     } else if (hero.id === 'valkyrie' && tgt.slot === 'skill1') {
-      state.shields.push({ r, c, side: tgt.side });
-      showToastBanner('🛡️ KHIÊN THÁNH QUANG (-50 NL)!', 'Quân đồng minh miễn nhiễm 1 lần bị ăn!');
+      state.shields.push({ r, c, side: tgt.side, reflectDmg: 40 });
+      showToastBanner('🛡️ KHIÊN PHẢN KIẾM (-50 NL)!', 'Miễn nhiễm 1 lần bị ăn & phản -40 HP lên kẻ tấn công khi vỡ khiên!');
     } else if (hero.id === 'valkyrie' && tgt.slot === 'ult') {
       // Rebalanced Valkyrie Ult: Freeze ANY selected enemy (80-120 NL) for 2 turns + shield 2 allies!
       state.frozen.push({ r, c, ttl: 2, kind: 'ice' });
@@ -1939,7 +1956,12 @@
       }
     } else if (hero.id === 'paladin' && tgt.slot === 'skill1') {
       state.shields.push({ r, c, side: tgt.side });
-      showToastBanner('✨ HỘ THỂ QUANG MINH (-50 NL)!', 'Bọc Khiên Thánh miễn nhiễm 1 lần bị ăn!');
+      if (targetPiece) {
+        ensurePieceHp(targetPiece);
+        targetPiece.hp = Math.min(targetPiece.maxHp, targetPiece.hp + 30);
+        pushTransientFx(r, c, 'heal', 1200);
+      }
+      showToastBanner('✨ HỘ THỂ QUANG MINH (-50 NL)!', 'Bọc Khiên Thánh miễn nhiễm 1 lần bị ăn & hồi ngay +30 HP!');
     } else if (hero.id === 'vampire' && tgt.slot === 'skill1') {
       const killed = applyDirectDamage(board, r, c, 60);
       let weakest = null;
@@ -2093,6 +2115,13 @@
       showToastBanner('⚔️ XUNG PHONG BỘ (-40 NL)!', 'Lướt thẳng tiến 2 ô trống! (Cấm chiếu bí / ăn Vua–Tướng ngay nước này)');
     }
 
+    window.HeroVFX40?.play(hero.id, tgt.slot, {
+      side: tgt.side,
+      rows,
+      cols,
+      p1: tgt.firstCell || { r, c },
+      p2: tgt.firstCell ? { r, c } : (hero.id === 'ironcavalry' && tgt.slot === 'skill1' ? { r: r + (tgt.side === 'chess' ? -2 : 2), c } : null),
+    });
     finishSkillCast(tgt.side, tgt.slot, hero, energySpent, Boolean(tgt.fromCopySlot));
     onRender?.();
     return true;
@@ -2255,6 +2284,7 @@
       const st = getPieceStats(finalType);
       board[spot.r][spot.c] = { type: finalType, side, revealed: true, hp: st.hp, maxHp: st.hp };
       pushTransientFx(spot.r, spot.c, 'heal', 1600);
+      window.HeroVFX40?.play('paladin', 'ult', { side, rows, cols, p1: spot });
       const cost = overrideCost !== null ? overrideCost : hero.ult.cost;
       const finalInfo = REVIVE_PIECE_INFO[finalType] || { sym: '✨', name: 'Chiến binh' };
       window.__recordHeroSkillHistory?.(`✨ ${hero.name}: Phục Sinh ${finalInfo.sym} ${finalInfo.name} (-${cost} NL)`, side);
@@ -3801,13 +3831,37 @@
       if (idx !== demoLastFrameIdx && demoActiveFrames[idx]) {
         demoLastFrameIdx = idx;
         renderDemoFrame(demoActiveFrames[idx]);
-        // Show weather + cinema burst ONLY during the cast moment (frame 2 / idx === 1)!
+        // Show weather + cinema + bespoke 40-Skill VFX burst ONLY during the cast moment (frame 2 / idx === 1)!
         renderWeatherFx(document.getElementById('sdm-weather-fx'), idx === 1 ? demoWeatherKind : null);
         const cinemaEl = document.getElementById('sdm-cinema-fx');
         if (cinemaEl) {
-          if (idx === 1 && demoCinemaKind === 'thunder') renderCinemaThunder(cinemaEl, 50, 52);
-          else if (idx === 1 && demoCinemaKind === 'clock') renderCinemaClock(cinemaEl);
-          else if (idx === 0) cinemaEl.innerHTML = '';
+          if (idx === 0) {
+            cinemaEl.innerHTML = '';
+          } else if (idx === 1) {
+            cinemaEl.innerHTML = '';
+            if (demoCinemaKind === 'thunder') renderCinemaThunder(cinemaEl, 50, 52);
+            else if (demoCinemaKind === 'clock') renderCinemaClock(cinemaEl);
+            const f1 = demoActiveFrames[0];
+            const f2 = demoActiveFrames[1];
+            const pieces = f2?.pieces || f1?.pieces || [];
+            const enemies = pieces.filter((x) => x.side === 'enemy').map((x) => ({ r: x.r, c: x.c }));
+            const allies = pieces.filter((x) => x.side !== 'enemy').map((x) => ({ r: x.r, c: x.c }));
+            const p1 = (f1?.tiles?.[0] ? { r: f1.tiles[0].r, c: f1.tiles[0].c } : null) || enemies[0] || allies[0] || { r: 1, c: 2 };
+            const p2 = (f1?.tiles?.[1] ? { r: f1.tiles[1].r, c: f1.tiles[1].c } : null) || (allies[0] && (allies[0].r !== p1.r || allies[0].c !== p1.c) ? allies[0] : enemies[1]) || null;
+            window.HeroVFX40?.play(demoHeroId, demoSlot, {
+              containerEl: cinemaEl,
+              rows: 3,
+              cols: 5,
+              isFlipped: false,
+              side: 'chess',
+              p1,
+              p2,
+              targets: enemies,
+              allies,
+              refunded: demoHeroId === 'wuchang',
+              isCounterProc: demoHeroId === 'ironcavalry' && demoSlot === 'ult',
+            });
+          }
         }
       }
       demoRafId = requestAnimationFrame(tickSkillDemo);
@@ -3815,6 +3869,8 @@
 
     let demoWeatherKind = null;
     let demoCinemaKind = null;
+    let demoHeroId = null;
+    let demoSlot = null;
 
     function openSkillDemo(heroId, slot) {
       const hero = HERO_MAP[heroId];
@@ -3843,6 +3899,8 @@
       if (ppBtn) ppBtn.textContent = '⏸ Tạm dừng';
 
       stopSkillDemo();
+      demoHeroId = heroId;
+      demoSlot = slot;
       demoActiveFrames = getSkillDemoFrames(heroId, slot);
       demoWeatherKind = getHeroWeatherKind(heroId, slot);
       demoCinemaKind =
