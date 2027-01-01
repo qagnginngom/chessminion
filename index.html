@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v12.9.1)</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=12.9.1" />
-  <link rel="shortcut icon" type="image/svg+xml" href="favicon.svg?v=12.9.1" />
+  <title>Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng (v12.10.0)</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=12.10.0" />
+  <link rel="shortcut icon" type="image/svg+xml" href="favicon.svg?v=12.10.0" />
   <link rel="apple-touch-icon" href="assets/avatars/lubu.jpg" />
   <meta name="theme-color" content="#0b101d" />
   <meta property="og:title" content="Đông Tây Đối Quyết — Cờ Vua vs Cờ Tướng" />
@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cinzel:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=12.9.1" />
+  <link rel="stylesheet" href="style.css?v=12.10.0" />
 </head>
 <body class="in-lobby" data-board-skin="wood" data-space-fx="spirit" data-cursor-fx="gold">
   <!-- Dual-Realm Atmospheric Nebulas & Rotating Yin-Yang Bagua (Bát Quái Âm Dương) -->
@@ -492,12 +492,13 @@
 
           <div class="p5-status-row">
             <span class="p5-status-pill">ONLINE: SẴN SÀNG</span>
+            <button type="button" id="lobby-btn-hero-codex" class="p5-mini-link is-codex">⚡ Tướng &amp; Skill</button>
             <button type="button" id="lobby-btn-gato-profile" class="p5-mini-link">🐱 Hồ Sơ GATO</button>
             <button type="button" id="lobby-btn-report" class="p5-mini-link">📊 Chiến tích</button>
             <button type="button" id="lobby-btn-settings" class="p5-mini-link">🧠 Gemini</button>
             <button type="button" id="btn-check-update" class="p5-mini-link">🔄 Cập nhật</button>
           </div>
-          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v12.9.1</span> • Cloud Auth RLS • Xoay Góc Nhìn MOBA.</p>
+          <p class="p5-footnote">Sảnh Kỳ Đạo <span id="app-version-label">v12.10.0</span> • Cloud Auth RLS • Xoay Góc Nhìn MOBA.</p>
         </div>
       </div>
 
@@ -830,7 +831,8 @@
                     <p><b>Cổ Điển:</b> Chuẩn 9×10. <b>Tử Chiến:</b> Bo Lôi Kiếp 5 vòng (nước 10→42) + Sĩ đi ngang + Đọc Tâm Thuật. <b>Cờ Bịp:</b> Xáo trộn &amp; úp toàn bộ 29 quân (đi theo vị trí ô, đi xong lật mặt; tự ăn Vua/Tướng mình để giải cứu về Cung!).</p>
                   </div>
                 </div>
-                <button type="button" id="lobby-btn-rules" class="btn btn-primary full-w">📖 Mở Sổ Tay Luật Đầy Đủ (Có Bảng So Sánh)</button>
+                <button type="button" id="guide-btn-hero-codex" class="btn btn-primary full-w" style="margin-bottom:8px;">⚡ Bảng 16 Chiến Thần &amp; Toàn Bộ Kỹ Năng</button>
+                <button type="button" id="lobby-btn-rules" class="btn btn-secondary full-w">📖 Mở Sổ Tay Luật Đầy Đủ (Có Bảng So Sánh)</button>
               </div>
             </div>
 
@@ -1597,7 +1599,10 @@
     <div class="modal-content rules-content rules-modal-wide">
       <div class="modal-header">
         <h2>📖 Sổ Tay Luật Chơi — Đông Tây Đối Quyết</h2>
-        <button id="btn-close-rules" class="btn-close" aria-label="Đóng">✕</button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" id="rules-btn-hero-codex" class="btn btn-primary btn-sm">⚡ Bảng 16 Tướng &amp; Skill</button>
+          <button id="btn-close-rules" class="btn-close" aria-label="Đóng">✕</button>
+        </div>
       </div>
 
       <!-- Rules Navigation Tabs -->
@@ -1899,13 +1904,39 @@
     </div>
   </div>
 
+  <!-- HERO & SKILLS CODEX MODAL (v12.10.0: Bách Khoa 16 Chiến Thần & Toàn Bộ Kỹ Năng) -->
+  <div id="hero-codex-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content hero-codex-content">
+      <div class="modal-header">
+        <div>
+          <h2>⚡ Bách Khoa 16 Chiến Thần &amp; Kỹ Năng</h2>
+          <p class="hc-subtitle">Tối đa 120 NL • Chiêu 2 chung: <strong>🎭 Sao Chép Chiêu (60 NL, hồi 7 nước)</strong> • Toàn bộ Sát Chiêu: <strong>💥 120 NL</strong></p>
+        </div>
+        <button type="button" id="btn-close-hero-codex" class="btn-close" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="hc-toolbar">
+        <div class="hc-filters" id="hc-filters">
+          <button type="button" class="hc-filter-btn active" data-hc-role="all">Tất cả (16)</button>
+          <button type="button" class="hc-filter-btn" data-hc-role="atk">⚔️ Công</button>
+          <button type="button" class="hc-filter-btn" data-hc-role="magic">✨ Phép</button>
+          <button type="button" class="hc-filter-btn" data-hc-role="def">🛡️ Thủ &amp; Hồi</button>
+          <button type="button" class="hc-filter-btn" data-hc-role="trap">🪤 Bẫy &amp; Độc</button>
+        </div>
+        <input type="text" id="hc-search-input" class="room-input no-upper hc-search" placeholder="🔍 Tìm tên tướng hoặc chiêu (VD: Ngộ Không, độc, băng...)" />
+      </div>
+
+      <div id="hc-hero-grid" class="hc-hero-grid"></div>
+    </div>
+  </div>
+
   <!-- FLOATING HERO SKILL & TERRAIN TOAST -->
   <div id="hero-toast-banner" class="hero-toast-banner hidden" role="status"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="engine.js?v=12.9.1"></script>
-  <script src="heroes.js?v=12.9.1"></script>
-  <script src="game.js?v=12.9.1"></script>
-  <script src="chess4p.js?v=12.9.1"></script>
+  <script src="engine.js?v=12.10.0"></script>
+  <script src="heroes.js?v=12.10.0"></script>
+  <script src="game.js?v=12.10.0"></script>
+  <script src="chess4p.js?v=12.10.0"></script>
 </body>
 </html>

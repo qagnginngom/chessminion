@@ -2288,6 +2288,100 @@
     });
 
     document.getElementById('btn-bp-close')?.addEventListener('click', closeBanPickModal);
+
+    // ==================== V12.10.0: HERO & SKILLS CODEX MODAL ====================
+    let codexRole = 'all';
+    let codexQuery = '';
+
+    function heroMatchesRole(h, roleKey) {
+      if (roleKey === 'all') return true;
+      const rt = (h.roleTag || '') + ' ' + (h.role || '');
+      if (roleKey === 'atk') return /Công|Hút Máu|Cuồng Nộ|Đấu Sĩ|Chúa Tể/i.test(rt);
+      if (roleKey === 'magic') return /Phép|Thời Không|Tu Tiên|Kiếm Khách|Biến Hóa/i.test(rt);
+      if (roleKey === 'def') return /Thủ|Hồi Máu|Hộ Vệ|Hỗ Trợ|Khống Chế/i.test(rt);
+      if (roleKey === 'trap') return /Bẫy|Độc|Sát Thủ|Sấm Sét|Pháp Sư/i.test(rt);
+      return true;
+    }
+
+    function renderHeroCodex() {
+      const grid = document.getElementById('hc-hero-grid');
+      if (!grid) return;
+      const q = codexQuery.trim().toLowerCase();
+      const filtered = HERO_ROSTER.filter((h) => {
+        if (!heroMatchesRole(h, codexRole)) return false;
+        if (!q) return true;
+        const hay = `${h.name} ${h.title} ${h.role} ${h.skill1.name} ${h.skill1.desc} ${h.ult.name} ${h.ult.desc}`.toLowerCase();
+        return hay.includes(q);
+      });
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="hc-empty">Không tìm thấy Chiến Thần nào khớp với "<strong>${codexQuery}</strong>".</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map((h) => {
+        const s1Cost = h.skill1.costLabel || `${h.skill1.cost} NL`;
+        const ultCost = h.ult.costLabel || `${h.ult.cost} NL`;
+        return `
+          <article class="hc-card" style="--h-accent:${h.accent}">
+            <div class="hc-card-head">
+              <img class="hc-card-avatar" src="${h.avatar}" alt="${h.name}" loading="lazy" />
+              <div class="hc-card-meta">
+                <div class="hc-card-top">
+                  <h3>${h.name}</h3>
+                  <span class="hc-role-pill">${h.roleTag} • ${h.role}</span>
+                </div>
+                <div class="hc-card-title">${h.title}</div>
+                <p class="hc-card-quote">"${h.quote}"</p>
+              </div>
+            </div>
+            <div class="hc-skill">
+              <div class="hc-skill-head">
+                <span class="hc-sk-tag">CHIÊU 1 • ${h.skill1.type}</span>
+                <span class="hc-sk-cost">⚡ ${s1Cost} • Hồi ${h.skill1.cd || 3} lượt</span>
+              </div>
+              <strong>${h.skill1.name}</strong>
+              <p>${h.skill1.desc}</p>
+            </div>
+            <div class="hc-skill is-ult">
+              <div class="hc-skill-head">
+                <span class="hc-sk-tag">💥 SÁT CHIÊU</span>
+                <span class="hc-sk-cost">⚡ ${ultCost}</span>
+              </div>
+              <strong>${h.ult.name}</strong>
+              <p>${h.ult.desc}</p>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openHeroCodexModal() {
+      const modal = document.getElementById('hero-codex-modal');
+      if (!modal) return;
+      document.getElementById('rules-modal')?.classList.add('hidden');
+      renderHeroCodex();
+      modal.classList.remove('hidden');
+    }
+
+    document.getElementById('lobby-btn-hero-codex')?.addEventListener('click', openHeroCodexModal);
+    document.getElementById('guide-btn-hero-codex')?.addEventListener('click', openHeroCodexModal);
+    document.getElementById('rules-btn-hero-codex')?.addEventListener('click', openHeroCodexModal);
+    document.getElementById('btn-close-hero-codex')?.addEventListener('click', () => {
+      document.getElementById('hero-codex-modal')?.classList.add('hidden');
+    });
+    document.getElementById('hero-codex-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'hero-codex-modal') e.target.classList.add('hidden');
+    });
+    document.getElementById('hc-filters')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-hc-role]');
+      if (!btn) return;
+      codexRole = btn.dataset.hcRole || 'all';
+      document.querySelectorAll('#hc-filters .hc-filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderHeroCodex();
+    });
+    document.getElementById('hc-search-input')?.addEventListener('input', (e) => {
+      codexQuery = e.target.value || '';
+      renderHeroCodex();
+    });
   }
 
   document.addEventListener('DOMContentLoaded', bindBanPickEvents);
