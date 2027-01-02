@@ -257,9 +257,12 @@
     ctx.font = `900 ${fs}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = Math.max(3.5, fs * 0.26);
-    ctx.strokeStyle = 'rgba(10, 8, 18, 0.92)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = Math.max(4, fs * 0.28);
+    ctx.strokeStyle = 'rgba(10, 8, 18, 0.94)';
     ctx.strokeText(text, 0, 0);
+    ctx.shadowBlur = 0;
     const g = ctx.createLinearGradient(0, -fs * 0.6, 0, fs * 0.6);
     g.addColorStop(0, '#FFFFFF');
     g.addColorStop(0.35, colorBorder);
@@ -1401,6 +1404,188 @@
     return Math.max(2, d.tile * f);
   }
 
+  // ==================== V18.1: UNIVERSAL 35-SKILL CINEMA ENHANCER ====================
+  const HERO_THEMES = {
+    lubu:        { main: '#ff5722', bright: '#ffd54f', dark: '#2a0808', smoke: 'rgba(65,18,12,',   flash: 'rgba(255,214,130,' },
+    berserker:   { main: '#ef4444', bright: '#fca5a5', dark: '#28070a', smoke: 'rgba(60,12,16,',   flash: 'rgba(255,190,190,' },
+    ironcavalry: { main: '#f97316', bright: '#fde047', dark: '#241106', smoke: 'rgba(58,36,20,',   flash: 'rgba(255,228,175,' },
+    dragonlord:  { main: '#a855f7', bright: '#f0abfc', dark: '#140624', smoke: 'rgba(38,14,62,',   flash: 'rgba(240,200,255,' },
+    shadow:      { main: '#dc2626', bright: '#f472b6', dark: '#1a0514', smoke: 'rgba(36,10,32,',   flash: 'rgba(255,180,210,' },
+    wuchang:     { main: '#9333ea', bright: '#67e8f9', dark: '#0e0720', smoke: 'rgba(24,18,52,',   flash: 'rgba(210,235,255,' },
+    vampire:     { main: '#e11d48', bright: '#fda4af', dark: '#26050d', smoke: 'rgba(54,10,24,',   flash: 'rgba(255,185,205,' },
+    ronin:       { main: '#f43f5e', bright: '#fecdd3', dark: '#1f0710', smoke: 'rgba(48,14,26,',   flash: 'rgba(255,220,228,' },
+    frostqueen:  { main: '#38bdf8', bright: '#e0f2fe', dark: '#051a2e', smoke: 'rgba(22,58,88,',   flash: 'rgba(210,245,255,' },
+    thunderlord: { main: '#60a5fa', bright: '#fde047', dark: '#081028', smoke: 'rgba(24,38,76,',   flash: 'rgba(235,248,255,' },
+    archmage:    { main: '#818cf8', bright: '#e0e7ff', dark: '#0f1030', smoke: 'rgba(30,28,74,',   flash: 'rgba(225,232,255,' },
+    paladin:     { main: '#f59e0b', bright: '#fef08a', dark: '#241803', smoke: 'rgba(64,46,16,',   flash: 'rgba(255,246,195,' },
+    valkyrie:    { main: '#fbbf24', bright: '#ffffff', dark: '#221706', smoke: 'rgba(62,48,22,',   flash: 'rgba(255,248,210,' },
+    empress:     { main: '#eab308', bright: '#fde68a', dark: '#211404', smoke: 'rgba(58,40,14,',   flash: 'rgba(255,242,188,' },
+    wukong:      { main: '#f59e0b', bright: '#fef08a', dark: '#261404', smoke: 'rgba(72,48,18,',   flash: 'rgba(255,240,175,' },
+    oracle:      { main: '#a78bfa', bright: '#fde68a', dark: '#150c2b', smoke: 'rgba(42,28,72,',   flash: 'rgba(242,232,255,' },
+    healer:      { main: '#10b981', bright: '#a7f3d0', dark: '#042018', smoke: 'rgba(14,56,42,',   flash: 'rgba(205,255,235,' },
+    cultivator:  { main: '#14b8a6', bright: '#ccfbf1', dark: '#041f1e', smoke: 'rgba(16,58,56,',   flash: 'rgba(210,255,248,' },
+    venom:       { main: '#84cc16', bright: '#d9f99d', dark: '#111e04', smoke: 'rgba(34,54,12,',   flash: 'rgba(230,255,180,' },
+    stoneguard:  { main: '#d97706', bright: '#fed7aa', dark: '#221304', smoke: 'rgba(64,40,18,',   flash: 'rgba(255,228,185,' },
+  };
+
+  function getTheme(heroId) {
+    return HERO_THEMES[heroId] || { main: '#f59e0b', bright: '#fef08a', dark: '#1b1208', smoke: 'rgba(48,36,24,', flash: 'rgba(255,240,200,' };
+  }
+
+  function createCinemaBurstFX(theme, isUlt, tile) {
+    const fx = { rings: [], smokes: [], shards: [], embers: [], flashA: 0 };
+    fx.trigger = (x, y, secondaryPts = []) => {
+      fx.flashA = isUlt ? 0.62 : 0.32;
+      fx.rings.push({ x, y, r: tile * 0.25, maxR: tile * (isUlt ? 3.8 : 2.3), w: isUlt ? 11 : 6, col: theme.bright, age: 0, life: isUlt ? 0.56 : 0.40 });
+      if (isUlt) {
+        fx.rings.push({ x, y, r: tile * 0.15, maxR: tile * 4.9, w: 8, col: theme.main, age: -0.06, life: 0.64 });
+      }
+      const smokeN = isUlt ? 10 : 5;
+      for (let i = 0; i < smokeN; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 25 + Math.random() * (isUlt ? 95 : 55);
+        fx.smokes.push({
+          x: x + (Math.random() - 0.5) * tile * 0.8,
+          y: y + (Math.random() - 0.5) * tile * 0.5,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 26,
+          r0: tile * (0.24 + Math.random() * 0.20),
+          r1: tile * (isUlt ? 1.15 : 0.72),
+          age: 0,
+          life: 0.55 + Math.random() * 0.45,
+        });
+      }
+      const shardN = isUlt ? 14 : 6;
+      for (let i = 0; i < shardN; i++) {
+        const a = -Math.PI * (0.1 + Math.random() * 0.8);
+        const spd = 95 + Math.random() * (isUlt ? 240 : 140);
+        fx.shards.push({
+          x, y,
+          vx: Math.cos(a) * spd * (Math.random() < 0.5 ? -1 : 1) * 0.85,
+          vy: Math.sin(a) * spd,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 14,
+          sz: 3.5 + Math.random() * (isUlt ? 6.5 : 4.0),
+          age: 0,
+          life: 0.45 + Math.random() * 0.35,
+        });
+      }
+      const embN = isUlt ? 32 : 14;
+      for (let i = 0; i < embN; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 65 + Math.random() * (isUlt ? 270 : 165);
+        fx.embers.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 30,
+          r: 1.6 + Math.random() * (isUlt ? 3.8 : 2.6),
+          col: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? theme.bright : theme.main),
+          age: 0,
+          life: 0.36 + Math.random() * 0.42,
+        });
+      }
+      // Subtle ring on secondary hit targets
+      secondaryPts.slice(0, 6).forEach((pt) => {
+        fx.rings.push({ x: pt.x, y: pt.y, r: tile * 0.2, maxR: tile * 1.65, w: 4.5, col: theme.bright, age: 0, life: 0.38 });
+      });
+    };
+    fx.render = (ctx, dt, w, h, p1, vigAlpha) => {
+      // Soft radial vignette dimming around focal point
+      if (vigAlpha > 0.01) {
+        ctx.save();
+        const vg = ctx.createRadialGradient(p1.x, p1.y, tile * 0.9, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, `rgba(6,4,14,${(vigAlpha * (isUlt ? 0.58 : 0.34)).toFixed(3)})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+      // Volumetric smoke puffs
+      for (let i = fx.smokes.length - 1; i >= 0; i--) {
+        const s = fx.smokes[i];
+        s.age += dt;
+        if (s.age >= s.life) { fx.smokes.splice(i, 1); continue; }
+        const u = s.age / s.life;
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        s.vx *= 0.94; s.vy *= 0.96;
+        const r = lerp(s.r0, s.r1, easeOutExpo(u));
+        const a = (u < 0.2 ? u / 0.2 : 1 - (u - 0.2) / 0.8) * 0.40;
+        ctx.save();
+        const sg = ctx.createRadialGradient(s.x, s.y, r * 0.08, s.x, s.y, r);
+        sg.addColorStop(0, `${theme.smoke}${a.toFixed(3)})`);
+        sg.addColorStop(1, `${theme.smoke}0)`);
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      // Shockwave rings
+      for (let i = fx.rings.length - 1; i >= 0; i--) {
+        const rg = fx.rings[i];
+        rg.age += dt;
+        if (rg.age < 0) continue;
+        if (rg.age >= rg.life) { fx.rings.splice(i, 1); continue; }
+        const u = easeOutExpo(rg.age / rg.life);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = (1 - u) * 0.82;
+        ctx.strokeStyle = rg.col;
+        ctx.lineWidth = Math.max(1.2, rg.w * (1 - u * 0.72));
+        ctx.beginPath();
+        ctx.ellipse(rg.x, rg.y, rg.maxR * u, rg.maxR * u * 0.72, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Debris shards
+      for (let i = fx.shards.length - 1; i >= 0; i--) {
+        const sh = fx.shards[i];
+        sh.age += dt;
+        if (sh.age >= sh.life) { fx.shards.splice(i, 1); continue; }
+        sh.vy += 580 * dt;
+        sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.rot += sh.vrot * dt;
+        ctx.save();
+        ctx.globalAlpha = 1 - sh.age / sh.life;
+        ctx.translate(sh.x, sh.y); ctx.rotate(sh.rot);
+        ctx.fillStyle = theme.dark; ctx.strokeStyle = theme.bright; ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-sh.sz * 0.5, -sh.sz * 0.35);
+        ctx.lineTo(sh.sz * 0.55, -sh.sz * 0.45);
+        ctx.lineTo(sh.sz * 0.6, sh.sz * 0.35);
+        ctx.lineTo(-sh.sz * 0.35, sh.sz * 0.5);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      // Additive sparks
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = fx.embers.length - 1; i >= 0; i--) {
+        const em = fx.embers[i];
+        em.age += dt;
+        if (em.age >= em.life) { fx.embers.splice(i, 1); continue; }
+        em.x += em.vx * dt; em.y += em.vy * dt;
+        em.vx *= 0.93; em.vy *= 0.93;
+        const a = 1 - em.age / em.life;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = em.col;
+        ctx.beginPath(); ctx.arc(em.x, em.y, em.r * (0.4 + 0.6 * a), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      // Impact flash
+      if (fx.flashA > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fg = ctx.createRadialGradient(p1.x, p1.y, 0, p1.x, p1.y, Math.max(w, h) * 0.65);
+        fg.addColorStop(0, `${theme.flash}${fx.flashA.toFixed(3)})`);
+        fg.addColorStop(1, `${theme.flash}0)`);
+        ctx.fillStyle = fg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+        fx.flashA = Math.max(0, fx.flashA - dt * 2.8);
+      }
+    };
+    return fx;
+  }
+
   // ==================== PUBLIC PLAY API ====================
   function play(heroId, slot, opts = {}) {
     // v18.0.0: Route the 5 upgraded skills straight to the WebP VFX pack (old code deleted!)
@@ -1464,17 +1649,34 @@
 
     const stateObj = def.setup ? def.setup(data) : {};
     const impactRatio = typeof opts.impactRatio === 'number' ? opts.impactRatio : (def.impactAt || 0.45);
+    const isUlt = slot === 'ult';
+    const theme = getTheme(heroId);
+    const cfx = createCinemaBurstFX(theme, isUlt, data.tile);
     let impactFired = false;
-    const start = performance.now();
+    let elapsed = 0;
+    let hitstop = 0;
+    let lastNow = performance.now();
 
     function frame(now) {
-      const t = clamp01((now - start) / def.dur);
+      const rawDt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
+      if (hitstop > 0) hitstop -= rawDt;
+      else elapsed += rawDt * 1000;
+
+      const t = clamp01(elapsed / def.dur);
+      const vigAlpha = t < 0.14 ? t / 0.14 : (t > 0.78 ? (1 - t) / 0.22 : 1);
       ctx.clearRect(0, 0, w, h);
+
+      // Vignette + volumetric smoke/shockwaves/sparks layer
+      cfx.render(ctx, rawDt, w, h, p1, vigAlpha);
+      // Original unique procedural skill choreography drawn crisply on top
       def.draw(ctx, t, data, stateObj);
 
       if (!impactFired && t >= impactRatio) {
         impactFired = true;
-        if (def.shake) microShake(containerEl, def.shake >= 2);
+        hitstop = isUlt ? 0.052 : 0.026;
+        cfx.trigger(p1.x, p1.y, data.targets.concat(data.p2 ? [data.p2] : []));
+        if (def.shake) microShake(containerEl, def.shake >= 2 || isUlt);
         opts.onImpact?.();
       }
       if (t < 1) {

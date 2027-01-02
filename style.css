@@ -12,7 +12,7 @@
   --palace-tint: rgba(224, 82, 82, 0.14);
   --river-bg: #2a475e;
   --selected-bg: rgba(245, 197, 66, 0.65);
-  --last-move-bg: rgba(104, 181, 255, 0.35);
+  --last-move-bg: rgba(250, 204, 21, 0.28);
 }
 
 * {
@@ -1135,7 +1135,7 @@ body.fullscreen-mode .board-frame {
 }
 
 .cell.last-move {
-  background-color: #9ec5e6 !important;
+  background-color: rgba(250, 204, 21, 0.28) !important;
 }
 
 .cell.selected {
@@ -1526,7 +1526,7 @@ body.fullscreen-mode .board-frame {
 .fp-cell.light { background: #ead8bd; }
 .fp-cell.dark { background: #c29d6d; }
 .fp-cell.selected { background: #f3c85c !important; }
-.fp-cell.last-move { background: #96c2e8 !important; }
+.fp-cell.last-move { background: rgba(250, 204, 21, 0.30) !important; }
 
 .fp-cell.valid-move::after {
   content: '';
@@ -3962,118 +3962,15 @@ body[data-cursor-fx="fire"] .card::before {
   z-index: 1;
 }
 
-/* ==================== HIỆU ỨNG THIÊN HÀ (GALAXY VORTEX) TRÊN Ô VỪA ĐI ==================== */
+/* ==================== Ô VỪA ĐI (NỀN VÀNG NHẸ CỔ ĐIỂN) ==================== */
 .cell.last-move,
 .fp-cell.last-move {
-  background: radial-gradient(circle at 50% 50%, #1d1042 0%, #0b1029 62%, #050714 100%) !important;
-  box-shadow:
-    inset 0 0 12px rgba(168, 85, 247, 0.72),
-    inset 0 0 4px rgba(56, 189, 248, 0.75) !important;
+  background: rgba(250, 204, 21, 0.30) !important;
+  box-shadow: inset 0 0 0 1px rgba(217, 174, 42, 0.34) !important;
 }
 
 .galaxy-tile-fx {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 1;
-  border-radius: 2px;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(91, 33, 182, 0.45) 0%, rgba(15, 23, 42, 0.85) 72%, rgba(4, 7, 19, 0.96) 100%);
-  box-shadow:
-    inset 0 0 10px rgba(192, 132, 252, 0.65),
-    inset 0 0 3px rgba(56, 189, 248, 0.85);
-}
-
-/* Swirling Spiral Milky-Way Nebula Arms */
-.galaxy-tile-fx::before {
-  content: '';
-  position: absolute;
-  top: -45%;
-  left: -45%;
-  width: 190%;
-  height: 190%;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    rgba(56, 189, 248, 0.78) 32deg,
-    rgba(232, 121, 249, 0.82) 72deg,
-    rgba(250, 204, 21, 0.45) 102deg,
-    transparent 148deg,
-    rgba(99, 102, 241, 0.78) 208deg,
-    rgba(244, 114, 182, 0.76) 248deg,
-    rgba(125, 211, 252, 0.52) 280deg,
-    transparent 332deg,
-    transparent 360deg
-  );
-  filter: blur(3.5px);
-  animation: galaxySpiralSpin 4.6s linear infinite;
-}
-
-/* Crisp Twinkling Starfield Cluster */
-.galaxy-tile-fx::after {
-  content: '';
-  position: absolute;
-  inset: -12%;
-  background-image:
-    radial-gradient(1.6px 1.6px at 20% 24%, #ffffff 90%, transparent),
-    radial-gradient(1.4px 1.4px at 76% 22%, #bae6fd 90%, transparent),
-    radial-gradient(1.8px 1.8px at 82% 74%, #fde047 90%, transparent),
-    radial-gradient(1.4px 1.4px at 26% 78%, #f5d0fe 90%, transparent),
-    radial-gradient(1.3px 1.3px at 52% 16%, #ffffff 90%, transparent),
-    radial-gradient(1.5px 1.5px at 15% 52%, #7dd3fc 90%, transparent),
-    radial-gradient(1.5px 1.5px at 86% 46%, #ffffff 90%, transparent),
-    radial-gradient(1.4px 1.4px at 48% 85%, #c4b5fd 90%, transparent);
-  animation: galaxyStarPulse 2.1s ease-in-out infinite alternate, galaxySpiralSpin 18s linear infinite reverse;
-}
-
-/* Glowing Galactic Core & Tilted Accretion Halo */
-.galaxy-core {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 68%;
-  height: 36%;
-  transform: translate(-50%, -50%) rotate(-28deg);
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    #ffffff 0%,
-    #f5d0fe 22%,
-    rgba(56, 189, 248, 0.72) 52%,
-    transparent 78%
-  );
-  box-shadow:
-    0 0 12px rgba(232, 121, 249, 0.95),
-    0 0 20px rgba(56, 189, 248, 0.75);
-  animation: galaxyCoreBreathe 1.8s ease-in-out infinite alternate;
-}
-
-/* Under the landed piece's feet: expand nebula halo brightly around the piece rim! */
-.galaxy-tile-fx.is-dest::before {
-  filter: blur(2.5px) brightness(1.22);
-  animation-duration: 3.6s;
-}
-
-.galaxy-tile-fx.is-dest .galaxy-core {
-  width: 96%;
-  height: 96%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.2) 45%,
-    rgba(232, 121, 249, 0.85) 62%,
-    rgba(56, 189, 248, 0.8) 74%,
-    transparent 90%
-  );
-}
-
-.cell.galaxy-to .piece,
-.fp-cell.last-move .fp-piece {
-  box-shadow:
-    0 3.5px 0 rgba(30, 27, 75, 0.9),
-    0 0 14px rgba(192, 132, 252, 0.85),
-    0 0 24px rgba(56, 189, 248, 0.55) !important;
+  display: none !important;
 }
 
 @keyframes galaxySpiralSpin {

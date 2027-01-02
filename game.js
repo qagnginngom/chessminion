@@ -7283,30 +7283,8 @@ if (btnSendReport) {
     return bEl.children[vr * COLS + vc] || null;
   }
 
-  // Inject Swirling Galaxy (Thiên Hà) Layers into Last-Move Origin & Destination Squares for the Current Turn!
-  function decorateGalaxyLastMove() {
-    if (typeof lastMove === 'undefined' || !lastMove) return;
-    const fxMode = body.getAttribute('data-cursor-fx') || profile.cursorFx || 'gold';
-    if (fxMode === 'off') return;
-
-    const fromCell = getBoardCellEl(lastMove.fromR, lastMove.fromC);
-    if (fromCell && !fromCell.querySelector('.galaxy-tile-fx')) {
-      fromCell.classList.add('galaxy-from');
-      const gx = document.createElement('div');
-      gx.className = 'galaxy-tile-fx is-origin';
-      gx.innerHTML = '<span class="galaxy-core"></span>';
-      fromCell.insertBefore(gx, fromCell.firstChild);
-    }
-
-    const toCell = getBoardCellEl(lastMove.toR, lastMove.toC);
-    if (toCell && !toCell.querySelector('.galaxy-tile-fx')) {
-      toCell.classList.add('galaxy-to');
-      const gx = document.createElement('div');
-      gx.className = 'galaxy-tile-fx is-dest';
-      gx.innerHTML = '<span class="galaxy-core"></span>';
-      toCell.insertBefore(gx, toCell.firstChild);
-    }
-  }
+  // Last-move squares use clean classic pale-yellow CSS highlight (galaxy vortex removed).
+  function decorateGalaxyLastMove() {}
 
   if (typeof window.render === 'function') {
     const origRender = window.render;
@@ -7318,24 +7296,7 @@ if (btnSendReport) {
     decorateGalaxyLastMove();
   }
 
-  // Also decorate 4-Player Board (.fp-cell.last-move) automatically!
-  const fpBoardEl = document.getElementById('fourp-board');
-  if (fpBoardEl && typeof MutationObserver !== 'undefined') {
-    const fpObs = new MutationObserver(() => {
-      const fxMode = body.getAttribute('data-cursor-fx') || profile.cursorFx || 'gold';
-      if (fxMode === 'off') return;
-      fpBoardEl.querySelectorAll('.fp-cell.last-move').forEach((cell) => {
-        if (!cell.querySelector('.galaxy-tile-fx')) {
-          const hasPiece = Boolean(cell.querySelector('.fp-piece'));
-          const gx = document.createElement('div');
-          gx.className = `galaxy-tile-fx ${hasPiece ? 'is-dest' : 'is-origin'}`;
-          gx.innerHTML = '<span class="galaxy-core"></span>';
-          cell.insertBefore(gx, cell.firstChild);
-        }
-      });
-    });
-    fpObs.observe(fpBoardEl, { childList: true });
-  }
+  // (4-player board also uses clean classic pale-yellow .fp-cell.last-move highlight.)
 
   function boardCoordToCanvasPx(r, c, bWidth, bHeight) {
     const flipped = typeof isBoardFlipped === 'function' && isBoardFlipped();
@@ -8011,51 +7972,7 @@ if (btnSendReport) {
 
       const cellW = bRect.width / (typeof COLS !== 'undefined' ? COLS : 9);
 
-      // A0. 60fps Orbiting Galaxy Stardust (Thiên Hà) on Current Turn's Last-Move Squares (Desktop only!)
-      if (!isMobilePerf && typeof lastMove !== 'undefined' && lastMove && flights.length === 0) {
-        const starColors = ['#ffffff', '#7dd3fc', '#f0abfc', '#fde047'];
-        // 1. Tilted Spiral Galaxy Orbiting Stars inside the Origin Footprint Square
-        const pFrom = boardCoordToCanvasPx(lastMove.fromR, lastMove.fromC, bRect.width, bRect.height);
-        bCtx.save();
-        bCtx.translate(pFrom.x, pFrom.y);
-        bCtx.rotate(-0.48); // -28 deg galactic plane tilt
-        for (let s = 0; s < 10; s++) {
-          const orbitR = cellW * (0.14 + (s % 4) * 0.085);
-          const spd = 0.0022 + (3 - (s % 4)) * 0.0007;
-          const ang = now * spd + (s * Math.PI * 2) / 10;
-          const sx = Math.cos(ang) * orbitR;
-          const sy = Math.sin(ang) * orbitR * 0.54;
-          const twinkle = 0.45 + 0.55 * Math.sin(now * 0.006 + s * 1.7);
-          bCtx.globalAlpha = twinkle;
-          bCtx.fillStyle = starColors[s % starColors.length];
-          bCtx.shadowColor = bCtx.fillStyle;
-          bCtx.shadowBlur = 7;
-          bCtx.beginPath();
-          bCtx.arc(sx, sy, 1.1 + (s % 2) * 0.65, 0, Math.PI * 2);
-          bCtx.fill();
-        }
-        bCtx.restore();
-
-        // 2. Orbiting Nebula Stardust Ring around the Base/Feet of the Piece that Just Moved!
-        const pTo = boardCoordToCanvasPx(lastMove.toR, lastMove.toC, bRect.width, bRect.height);
-        bCtx.save();
-        bCtx.translate(pTo.x, pTo.y);
-        for (let s = 0; s < 8; s++) {
-          const ringR = cellW * 0.45;
-          const ang = -now * 0.0024 + (s * Math.PI * 2) / 8;
-          const sx = Math.cos(ang) * ringR;
-          const sy = Math.sin(ang) * ringR;
-          const twinkle = 0.5 + 0.5 * Math.cos(now * 0.005 + s * 1.3);
-          bCtx.globalAlpha = twinkle * 0.92;
-          bCtx.fillStyle = starColors[(s + 1) % starColors.length];
-          bCtx.shadowColor = '#e879f9';
-          bCtx.shadowBlur = 8;
-          bCtx.beginPath();
-          bCtx.arc(sx, sy, 1.35, 0, Math.PI * 2);
-          bCtx.fill();
-        }
-        bCtx.restore();
-      }
+      // A0. (Galaxy stardust ring on last-move squares removed for clean classic highlight.)
 
       // A. Live Tactical Aiming Trajectory Arc when hovering valid move / capture!
       if (typeof selected !== 'undefined' && selected && hoveredBoardCell) {

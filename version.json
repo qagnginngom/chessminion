@@ -1,6 +1,6 @@
 {
-  "version": "18.0.0",
+  "version": "18.6.0",
   "releasedAt": "2027-01-02",
-  "notes": "v18.0.0: Thay thế hoàn toàn 5 hiệu ứng sát chiêu/chiến kỹ bằng bộ WebP thực chiến mới (Lữ Bố Vô Song Loạn Vũ alpha WebP, Hắc Long Thôn Thiên 3D 34 đốt, Ngộ Không Cân Đẩu Vân nhảy parabol, Ảnh Sư Ảnh Bộ Xuyên Tâm cắt đôi quân cờ, Lôi Thần Cửu Thiên Thần Lôi đảo frame sét A↔B) kèm hitstop 45-60ms, preload lười theo tướng chọn & chuẩn mix-blend-mode không viền đen!",
+  "notes": "v18.6.0: Hoàn thiện 20/20 tướng (40/40 chiêu) trong HeroVFX5 bằng bộ sprite True-Alpha WebP (không viền đen, không dùng screen blend) + hiệu ứng Canvas 2D tối ưu cho điện thoại yếu. Giới hạn tối đa 2 khiên/phe (Valkyrie, Frostqueen, Paladin). Bỏ hiệu ứng galaxy nước đi cuối, thay bằng highlight vàng nhẹ gọn gàng.",
   "downloadUrl": "https://github.com/qagnginngom/chessminion"
 }

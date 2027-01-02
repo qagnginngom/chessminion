@@ -135,14 +135,14 @@
         cost: 50,
         cd: 3,
         target: 'ally',
-        desc: 'Tốn 50 NL. Bọc Khiên Phản Kiếm cho 1 quân mình (trừ Vua/Tướng): miễn nhiễm 1 lần bị ăn và phản ngay -40 HP lên kẻ tấn công khi vỡ khiên!',
+        desc: 'Tốn 50 NL. Bọc Khiên Phản Kiếm cho 1 quân mình (trừ Vua/Tướng, tối đa 2 khiên/phe): miễn nhiễm 1 lần bị ăn và phản ngay -40 HP lên kẻ tấn công khi vỡ khiên!',
       },
       ult: {
         name: 'Thánh Kiếm Phán Quyết',
         type: '💥 Sát Chiêu',
         cost: 120,
         target: 'enemy_nonroyal',
-        desc: 'Tốn 120 NL. Đóng băng 2 lượt quân địch bất kỳ (trừ Vua/Tướng) + bọc 2 Khiên Phản Kiếm (-40 HP khi vỡ) cho đồng minh!',
+        desc: 'Tốn 120 NL. Đóng băng 2 lượt quân địch bất kỳ (trừ Vua/Tướng) + bọc Khiên Phản Kiếm (-40 HP khi vỡ) cho đồng minh (tối đa 2 khiên/phe)!',
       },
     },
     {
@@ -267,7 +267,7 @@
         type: '💥 Sát Chiêu',
         cost: 120,
         target: 'instant',
-        desc: 'Tốn 120 NL. Đóng băng 2 quân địch gần Vua/Tướng mình nhất trong 1 lượt + bọc Khiên Thánh cho 1 quân mình!',
+        desc: 'Tốn 120 NL. Đóng băng 2 quân địch gần Vua/Tướng mình nhất trong 1 lượt + bọc Khiên Thánh cho 1 quân mình (tối đa 2 khiên/phe)!',
       },
     },
     {
@@ -335,7 +335,7 @@
         cost: 50,
         cd: 3,
         target: 'ally',
-        desc: 'Tốn 50 NL. Bọc Khiên Thánh Quang cho 1 quân đồng minh (trừ Vua/Tướng) miễn nhiễm 1 lần bị ăn và hồi ngay +30 HP!',
+        desc: 'Tốn 50 NL. Bọc Khiên Thánh Quang cho 1 quân đồng minh (trừ Vua/Tướng, tối đa 2 khiên/phe) miễn nhiễm 1 lần bị ăn và hồi ngay +30 HP!',
       },
       ult: {
         name: 'Thánh Quang Phục Sinh',
@@ -754,6 +754,21 @@
 
   function hasShieldAt(r, c) {
     return state.enabled && state.shields.some((s) => s.r === r && s.c === c);
+  }
+
+  const MAX_SHIELDS_PER_SIDE = 2;
+
+  function countSideShields(side) {
+    return state.enabled ? state.shields.filter((s) => s.side === side).length : 0;
+  }
+
+  function tryAddShield(r, c, side, reflectDmg = 0) {
+    if (!state.enabled || hasShieldAt(r, c)) return false;
+    if (countSideShields(side) >= MAX_SHIELDS_PER_SIDE) return false;
+    const entry = { r, c, side };
+    if (reflectDmg > 0) entry.reflectDmg = reflectDmg;
+    state.shields.push(entry);
+    return true;
   }
 
   function isFireBlockedFor(r, c, side) {
@@ -1741,12 +1756,13 @@
           if (p && p.side === side && (p.type === 'K' || p.type === 'k')) { kr = r; kc = c; }
         }
       }
+      const canShield = countSideShields(side) < MAX_SHIELDS_PER_SIDE;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const p = board[r][c];
           if (!p || p.type === 'K' || p.type === 'k') continue;
           if (p.side === oppSide) enemies.push({ r, c, dist: Math.hypot(r - kr, c - kc) });
-          else if (!allyToShield && !hasShieldAt(r, c)) allyToShield = { r, c };
+          else if (canShield && !allyToShield && !hasShieldAt(r, c)) allyToShield = { r, c };
         }
       }
       enemies.sort((a, b) => a.dist - b.dist);
@@ -1756,8 +1772,13 @@
       vfxOpts.p1 = { r: kr, c: kc };
       applyFn = () => {
         topEnemies.forEach((e) => state.frozen.push({ r: e.r, c: e.c, ttl: 1, kind: 'ice' }));
-        if (allyToShield) state.shields.push({ r: allyToShield.r, c: allyToShield.c, side });
-        showToastBanner('❄️ VĨNH HẰNG BĂNG GIỚI (-120 NL)!', 'Đóng băng 2 quân địch gần Vua/Tướng nhất 1 lượt & bọc Khiên Băng!');
+        const shielded = allyToShield ? tryAddShield(allyToShield.r, allyToShield.c, side) : false;
+        showToastBanner(
+          '❄️ VĨNH HẰNG BĂNG GIỚI (-120 NL)!',
+          shielded
+            ? 'Đóng băng 2 quân địch gần Vua/Tướng nhất 1 lượt & bọc Khiên Thánh!'
+            : 'Đóng băng 2 quân địch gần Vua/Tướng nhất 1 lượt (đã đạt tối đa 2 khiên/phe)!'
+        );
         finishSkillCast(side, slot, hero, cost, fromCopySlot, true);
       };
     } else if (hero.id === 'archmage' && slot === 'skill1') {
@@ -2099,8 +2120,13 @@
       };
     } else if (hero.id === 'valkyrie' && castSlot === 'skill1') {
       applyFn = () => {
-        state.shields.push({ r, c, side: castSide, reflectDmg: 40 });
-        showToastBanner('🛡️ KHIÊN PHẢN KIẾM (-50 NL)!', 'Miễn nhiễm 1 lần bị ăn & phản -40 HP lên kẻ tấn công khi vỡ khiên!');
+        const added = tryAddShield(r, c, castSide, 40);
+        showToastBanner(
+          '🛡️ KHIÊN PHẢN KIẾM (-50 NL)!',
+          added
+            ? 'Miễn nhiễm 1 lần bị ăn & phản -40 HP lên kẻ tấn công khi vỡ khiên!'
+            : 'Phe bạn đã đạt giới hạn tối đa 2 khiên!'
+        );
         finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
       };
     } else if (hero.id === 'valkyrie' && castSlot === 'ult') {
@@ -2113,12 +2139,19 @@
           }
         }
       }
-      const pickedAllies = shieldAllies.slice(0, 2);
+      const slotsLeft = Math.max(0, MAX_SHIELDS_PER_SIDE - countSideShields(castSide));
+      const pickedAllies = shieldAllies.slice(0, slotsLeft);
       vfxOpts.allies = pickedAllies;
       applyFn = () => {
         state.frozen.push({ r, c, ttl: 2, kind: 'ice' });
-        pickedAllies.forEach((a) => state.shields.push({ r: a.r, c: a.c, side: castSide, reflectDmg: 40 }));
-        showToastBanner(`❄️ THÁNH KIẾM PHÁN QUYẾT (-${energySpent} NL)!`, 'Đóng băng mục tiêu 2 lượt & bọc 2 Khiên Phản Kiếm (-40 HP) cho đồng minh!');
+        let added = 0;
+        pickedAllies.forEach((a) => { if (tryAddShield(a.r, a.c, castSide, 40)) added++; });
+        showToastBanner(
+          `❄️ THÁNH KIẾM PHÁN QUYẾT (-${energySpent} NL)!`,
+          added > 0
+            ? `Đóng băng mục tiêu 2 lượt & bọc ${added} Khiên Phản Kiếm (-40 HP, tối đa 2/phe)!`
+            : 'Đóng băng mục tiêu 2 lượt (đã đạt tối đa 2 khiên/phe)!'
+        );
         finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
       };
     } else if (hero.id === 'ronin' && castSlot === 'skill1' && firstCell) {
@@ -2219,12 +2252,17 @@
       };
     } else if (hero.id === 'paladin' && castSlot === 'skill1') {
       applyFn = () => {
-        state.shields.push({ r, c, side: castSide });
+        const added = tryAddShield(r, c, castSide);
         if (board[r]?.[c]) {
           ensurePieceHp(board[r][c]);
           board[r][c].hp = Math.min(board[r][c].maxHp, board[r][c].hp + 30);
         }
-        showToastBanner('✨ HỘ THỂ QUANG MINH (-50 NL)!', 'Bọc Khiên Thánh miễn nhiễm 1 lần bị ăn & hồi ngay +30 HP!');
+        showToastBanner(
+          '✨ HỘ THỂ QUANG MINH (-50 NL)!',
+          added
+            ? 'Bọc Khiên Thánh miễn nhiễm 1 lần bị ăn & hồi ngay +30 HP!'
+            : 'Đã đạt tối đa 2 khiên/phe — hồi ngay +30 HP cho đồng minh!'
+        );
         finishSkillCast(castSide, castSlot, hero, energySpent, fromCopySlot, true);
       };
     } else if (hero.id === 'vampire' && castSlot === 'skill1') {
@@ -2690,6 +2728,11 @@
       state.targeting = null;
       updateSkillHUD();
       onRender?.();
+      return;
+    }
+
+    if (hero.id === 'valkyrie' && slot === 'skill1' && countSideShields(side) >= MAX_SHIELDS_PER_SIDE) {
+      showToastBanner('🛡️ ĐÃ ĐẠT GIỚI HẠN KHIÊN!', 'Mỗi phe chỉ được giữ tối đa 2 khiên cùng lúc!');
       return;
     }
 
@@ -3511,7 +3554,7 @@
         ],
         'ronin:ult': [
           F('1/3 • Mã đồng minh đang bị cản chân không thể nhảy', [P(2, 1, '♘', 'ally'), P(1, 1, '兵', 'enemy'), P(0, 2, '炮', 'enemy')]),
-          F('2/3 • Kích hoạt Trảm Phong Nhất Kích (2 lượt)!', [P(2, 1, '♘', 'ally', { hun: true, burst: '🌪️', tag: 'BỎ CẢN CHÂN!', tagType: 'buff' }), P(1, 1, '兵', 'enemy'), P(0, 2, '炮', 'enemy')]),
+          F('2/3 • Kích hoạt Trảm Phong Nhất Kích (2 lượt)!', [P(2, 1, '♘', 'ally', { hun: true, tag: 'BỎ CẢN CHÂN!', tagType: 'buff' }), P(1, 1, '兵', 'enemy'), P(0, 2, '炮', 'enemy')]),
           F('3/3 • Mã xuyên qua quân cản, ăn thẳng Pháo địch!', [P(0, 2, '♘', 'ally', { hun: true, burst: '⚔️', tag: 'XUYÊN CẢN!', tagType: 'buff' }), P(1, 1, '兵', 'enemy')]),
         ],
         'cultivator:skill1': [
@@ -3531,7 +3574,7 @@
         ],
         'empress:ult': [
           F('1/3 • Chọn tối đa 2 quân địch gần sông', [P(1, 1, '車', 'enemy', { hp: 100 }), P(1, 3, '馬', 'enemy', { hp: 100 })], [T(1, 1, 'highlight'), T(1, 3, 'highlight')]),
-          F('2/3 • Phượng Hoàng Liêu Nguyên đốt -45 HP & tạo Vệt Lửa!', [P(1, 1, '車', 'enemy', { fx: 'burn', hp: 72, burst: '🔥', tag: '-45 HP', tagType: 'dmg' }), P(1, 3, '馬', 'enemy', { fx: 'burn', hp: 65, burst: '🔥', tag: '-45 HP', tagType: 'dmg' })], [T(1, 1, 'fire'), T(1, 3, 'fire')]),
+          F('2/3 • Phượng Hoàng Liêu Nguyên đốt -45 HP & tạo Vệt Lửa!', [P(1, 1, '車', 'enemy', { fx: 'burn', hp: 72, tag: '-45 HP', tagType: 'dmg' }), P(1, 3, '馬', 'enemy', { fx: 'burn', hp: 65, tag: '-45 HP', tagType: 'dmg' })], [T(1, 1, 'fire'), T(1, 3, 'fire')]),
           F('3/3 • Đứng trong lửa cháy liên tục -40 HP mỗi lượt!', [P(1, 1, '車', 'enemy', { fx: 'burn', hp: 45, wounded: true, tag: '-40 HP/LƯỢT', tagType: 'dmg' }), P(1, 3, '馬', 'enemy', { fx: 'burn', hp: 35, wounded: true, tag: '-40 HP/LƯỢT', tagType: 'dmg' })], [T(1, 1, 'fire'), T(1, 3, 'fire')]),
         ],
         'dragonlord:skill1': [
